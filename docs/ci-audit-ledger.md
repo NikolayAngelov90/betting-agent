@@ -40995,3 +40995,227 @@ Code: commit `fbb5890`. Suite: 3145 passed, 1 skipped, 1 failed -- the LAPSED
 weekday-margin reminder classified above, which fails on any commit until Part B.
 
 *Recorded 2026-11-29.*
+
+---
+
+## 2026-11-29 (II) — STAGE 38: four operator decisions, each its own commit
+
+Decisions received 2026-11-29 12:06 UTC.
+
+### 1. `LATE CARD` — the margin spent, commit `71e2bba`
+
+**THE OPERATOR'S DECISION:** spend the margin for a late card, only if
+before 13:15 UTC. It was 12:06.
+* **The change:** `odds_api.safety_margin_credits` 50 → 8, which puts the
+  ceiling at 442 and makes **42 credits** spendable (21 leagues × 2).
+  * Not a tracked key: the fingerprint stayed `s5.23 / 5bca73`.
+  * On the daily-picks path the per-run cap is disabled
+    (`max_credits_per_run=0`), so the monthly ledger alone binds.
+* **Dispatched** 12:07:19 UTC (14:07 Sofia) on `71e2bba`.
+* **The gate allows the retry:** `NO_PRICED_FIXTURES` is not in
+  `COMPLETED`.
+* **2026-11-30 gets no card,** accepted by the operator.
+
+**The result: ONE CARD, 3 picks, delivered 12:28:02 UTC (14:28 Sofia).**
+* **The run:** 46260610558, `workflow_dispatch`, green, finished 12:57:45.
+* **Gate:** "FIRST RUN TODAY".
+* **API-Football:** suspended. One request, then skipped for the run, with
+  the new `::error title=API-Football unavailable::` annotation; the degraded
+  mode of Stage 37, live.
+* **The Odds API:** "claimed 42 credits for 21 league request(s). Month
+  2026-11: 442/450 used"; 6,778 price rows written.
+* **The slate:** 75 fixtures still ahead, 8 unpriced, 67 evaluated.
+* **The log line:** "Found 3 picks for 2026-11-29 (confident_value: price
+  floor 1.70, p_min 0.54)".
+* **Receipt:** `REPORT_DELIVERY report=daily picks chunks=1 sent=1
+  failed=none`.
+* **Record:** `pick_runs` holds `NO_PRICED_FIXTURES` (08:44, slate 81,
+  evaluated 0), then `PICKS_MADE` (12:27, 3 picks, slate 75, evaluated 67).
+* **The picks**, cohort `5bca73`:
+  * Over 2.5 @ 1.78, p 0.5430;
+  * Home @ 1.70, p 0.5524;
+  * Away @ 1.71, p 0.5640.
+* **The client received** the card and a settlement message (12:57). No
+  second card.
+* **A first measurement of Odds-API-only pricing on a full slate:** 3 picks
+  from 67 evaluated fixtures (4.5%). On 11-28, AF-priced, it was 15 from 49
+  (30.6%). Grain = fixture, one day each; **nothing is concluded from one
+  day.**
+
+### 3. `LOST CARD = RED` — commit `5031eac`
+
+**THE OPERATOR'S DECISION:** a run that records anything but `PICKS_MADE`,
+"no fixture qualified" (`NONE_QUALIFIED`) or `ALREADY_RAN_TODAY` ends the job
+red, so GitHub notifies.
+* **The picks step publishes the day's outcome** as the step output
+  `pick_outcome` (`pick_runs.write_step_outcome`):
+  * the recorded outcome;
+  * `ALREADY_RAN_TODAY` from the in-run guard or an idempotent skip;
+  * `LATE_FALLBACK` from the late-fallback stand-down;
+  * `NOT_RECORDED` otherwise.
+* **The colour step** reads it as `PICK_OUTCOME` and exits 1 on anything
+  outside `RUN_GREEN_OUTCOMES`. It checks this BEFORE its "all critical steps
+  OK" exit, which is how 11-29 stayed green.
+* **The colour script carries the tuple as a literal** (it runs standalone),
+  and a test pins it to `pick_runs`.
+* **NO_FIXTURES IS RED,** because the operator's list does not include it:
+  an empty slate now notifies. That also catches a discovery failure that
+  looks like an empty slate.
+* **Driven:**
+  * the colour script, with every step succeeding, over 9 outcomes:
+    `NO_PRICED_FIXTURES`, `INCOMPLETE`, `NO_FIXTURES`, `NOT_RECORDED`,
+    `LATE_FALLBACK` and an empty outcome are red; `PICKS_MADE`,
+    `NONE_QUALIFIED` and `ALREADY_RAN_TODAY` are green;
+  * end to end, the real `--picks` path publishes and the workflow's own
+    script decides: 11-29's state is **red**, a no-qualifying-fixture day is
+    **green**, a picks day is **green**.
+* **Mutation:** with the colour rule disabled, 7 tests fail; with the
+  outcome unpublished, 3 fail. Restored byte-identical.
+* **Two more harnesses of the colour script** meant "a clean run" without
+  saying a card was made. They now set `PICK_OUTCOME=PICKS_MADE`, since a
+  clean run is steps OK AND a card.
+* **The check is placed** before the clean-run exit and AFTER the
+  step-states line when a step also failed (driven). `ci_audit` reads failed
+  steps from that line.
+* **Census:** gate 1864 → 1867, non-gating 1273 → 1285, by node id.
+
+### 2. `DECEMBER` — cohort s5.24 / `7a2a20`, commit `b15af29`
+
+**THE OPERATOR'S DECISIONS, effective from the next run.** The first PRICED
+run under s5.24 is the 2026-12-01 dispatch; 11-30 has no credits and is
+accepted as a no-card day.
+
+**Closing-line capture is RETIRED, switchable.**
+`odds_api.closing_line_capture: false`. `scripts/refresh_and_capture.py`
+returns before any refresh, credit or database work, and `--status` still
+reports.
+* **Reason, recorded:** it served the retired CLV experiment and spent 92
+  of November's credits. The registered s5.24 measurement is hit rate and
+  return against the shadow picks, which needs no closing price.
+* **Restore:** `true`. The code is unchanged.
+
+**Six leagues no longer fetched for prices** (`odds_api.excluded_leagues`):
+* **Basis:** fixtures 2026-10-30..11-28, which includes the November
+  international break, plus s5.23 picks 11-15..11-28 (n=102, grain = pick,
+  90 of them API-Football-priced). Measured 2026-11-29.
+* **The demand:** refreshing every mapped league needs **518
+  credits/month**, against a **400** pool (450 − 50) once closing lines stop.
+* **The fewest drops that fit, ranked by s5.23 picks lost per credit
+  saved** (credits/month, picks in 14 days):
+
+| league | credits saved | picks lost (14 d) |
+|---|---|---|
+| england/league-two | 14 | 0 |
+| norway/eliteserien | 20 | 0 |
+| poland/ekstraklasa | 24 | 1 |
+| austria/bundesliga | 20 | 1 |
+| denmark/superliga | 20 | 1 |
+| sweden/allsvenskan | 20 | 1 |
+| **total** | **118 → projected 400** | **4** |
+
+* **The list is minimal:** without its sixth league the projection is 420,
+  over the pool.
+* **Not counted as savings:** `romania/liga-1`, `bulgaria/efbet-league` and
+  `finland/veikkausliiga` have no Odds API coverage, so dropping them saves
+  nothing. They lose their prices regardless (2 Romania picks in the 14
+  days).
+* **Projected picks/day, by league attribution on the AF-priced
+  fortnight:** **7.14 before** (102 less the 2 uncovered, over 14 days) and
+  **6.86 after**. This is an upper bound. The first Odds-API-only full slate
+  (11-29) yielded 3 picks from 67 evaluated fixtures, and December's runs
+  measure the real figure.
+* **Caveats:** December has no international break (more fixture-days), but
+  several of the dropped and kept leagues go into winter breaks or end their
+  seasons. The projection is from a window that is not December.
+* **PRICING only:** discovery, settlement and the shadow still see every
+  league.
+* **Restore, if API-Football is reinstated:** `excluded_leagues: []`
+  (driven: an empty list fetches every covered league again) and a
+  CODE_REVISION bump, since that is a cohort event.
+
+**The margin is back at 50.** It was 8 for the 11-29 late card; 442 of 450
+are spent, so 11-30 has none.
+
+**THE COHORT MOVES:** `s5.23 / 5bca73 → s5.24 / 7a2a20`.
+* **What moved:** a data-availability change, not a rule change (the Stage
+  19 precedent). `confident_value`, P_min 0.54 and price ≥ 1.70 are
+  untouched; which fixtures can be priced moved.
+* **How:** `odds_api.*` is not trackable (TRACKED_KEYS is restricted to
+  `models.*`/`betting.*`), so the bump alone moves the fingerprint.
+* **Pins:** invariant 6b and the four revision pins moved in the same
+  commit, with the argument (`model_version.py` s5.24 entry,
+  `experiment_pins.py`).
+* **The registered measurement:** the prospective report is per cohort, so
+  s5.24 starts its own count. Whether s5.23 and s5.24 are pooled is the
+  operator's call, and is not assumed here.
+
+**Driven** (`tests/test_league_drop_s524.py`, scratch SQLite, the date fixed
+rather than read from the clock):
+* the deployed list is not fetched and the rest are;
+* an empty list restores every covered league, with Romania staying out
+  because it was never covered;
+* the retired capture spends nothing, and its control (switch on) reaches
+  the refresh;
+* the deployed list equals the recorded basis, fits the pool, is minimal,
+  and every entry is a real saving.
+
+### 4. `DURATION RE-DERIVED` — Stage 36 Part B, commit `dcc38f6`
+
+**Approved 2026-11-25, forward only.** The series reached n=10 on 11-26 and
+the substitution was applied 2026-11-29 at n=11, the figure as measured that
+day.
+
+**The no-review series.**
+* **Population:** weekday `daily-picks` runs that published the card (a
+  scheduled run, or a dispatch from `DISPATCH_SINCE`) on commits since
+  `3c1133e`, picks step `success`.
+* **Unit:** (picks-step completion) − (run creation), minutes; measured
+  2026-11-29.
+* **The values,** in date order 2026-11-13..11-27: 19.83, 19.20, 25.92,
+  19.60, 21.02, 30.75, 27.98, 40.30, 29.35, 37.82, 30.43.
+* **n=11:** mean 27.47, sd 6.93, **mean+3sd 48.25**, max 40.30. At n=10:
+  mean+3sd 48.77.
+
+**The two substitutions:**
+
+| term | was (superseded record) | is (live) |
+|---|---|---|
+| audit's `FULL_CARD_PICKS_3SD` / `_MAX` | 64.59 / 40.35, parallel regime, n=12, 2026-11-06 → `PICKS_BOUND_PARALLEL_SUPERSEDED` | **48.25 / 40.30**, no-review, n=11, 2026-11-29 |
+| the weekday-margin reminder's run list | `MARGIN_RUN_DURATIONS_BY_DAYTYPE["weekday"]`, 79 serial-review-era runs, 2026-10-21 (mean+3sd 85.54) | **`WEEKDAY_MARGIN_RUN_DURATIONS`**, the 11 runs above |
+
+* **The review-era list is superseded FOR THE REMINDER'S TERM ONLY.** It
+  still serves the structural margin and the exposure analyses, and is
+  unchanged there.
+* **The conservatism figures** that backed the two acknowledgements (17.69
+  and 35.20) are derived from the superseded records, and stay true as
+  records.
+
+**BOTH MARGINS, each against its own deadline.** Measured on the dispatched
+start, delay 0.72 min; local anchors are weekday 12:30 and weekend 12:00.
+* **audit, weekday:** **+71.03** against 30, clears.
+* **audit, weekend:** **+41.03** against 30, clears.
+* **weekday-margin reminder:** **+70.93** against 60, clears.
+
+The two acknowledgements that had LAPSED at n=10 are **retired, not
+re-pinned**. Nothing acknowledges these margins now; they clear by
+measurement. `picks_bound` reads "RE-DERIVED 2026-11-29" and shows the live
+series for drift.
+
+**THE SWAP CONTROL, driven:**
+* **Each superseded record is read by nothing live:** corrupting it moves no
+  margin.
+* **Each live term is what the margin reads:** swapping the record back in
+  restores the old red. The audit's weekend margin falls to +24.69, under
+  30, and the reminder falls under 60.
+
+**Pins updated as records, not loosened:**
+* **Every test that asserted 40.35 / 64.59 as the LIVE bound** now asserts it
+  as the superseded record, beside the live 40.30 / 48.25.
+* **The s5.19 record's successor chain** reaches the live bound in two
+  steps.
+* **The closed parallel series** is still compared with its own record by
+  the `test_cron_moved` live reminder.
+
+Suite on `dcc38f6`: 3172 passed, 1 skipped, 0 failed. Fingerprint s5.24 / 7a2a20.
+
+*Recorded 2026-11-29.*
