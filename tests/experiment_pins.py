@@ -362,6 +362,19 @@ History:
                     `shadow_picks`, never sent. RULE 8 EXEMPTS INVARIANT 6b
                     AND THE FOUR REVISION PINS here because rule 7 orders the
                     bump; the argument is this entry.
+
+    s5.24 2026-11-29  A DATA-AVAILABILITY CHANGE: API-Football suspended, The
+                    Odds API prices alone, six leagues no longer fetched to
+                    fit 400 credits/month (england/league-two,
+                    norway/eliteserien, poland/ekstraklasa,
+                    austria/bundesliga, denmark/superliga,
+                    sweden/allsvenskan), closing-line capture retired, the
+                    margin back at 50. THE RULE IS UNCHANGED; which fixtures
+                    can be priced moved, so the cohort moves. `odds_api.*` is
+                    not trackable, so the bump carries it: `5bca73 -> 7a2a20`.
+                    RULE 8 EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS
+                    here because the operator orders the bump; the argument
+                    is this entry.
 """
 
 #: Must equal src.models.model_version.CODE_REVISION.
@@ -371,20 +384,23 @@ History:
 #: edge (none was found) but because the standard rule's hit rate is bought
 #: with prices below 1.70. Invariant 6b pins this to a literal so a bump has
 #: to argue; the argument is the s5.23 entry above, and no test is relaxed.
-CODE_REVISION_PIN = "s5.23"
+#: MOVED s5.23 -> s5.24 on 2026-11-29: the league drop under API-Football's
+#: suspension, on the operator's decision. The argument is the s5.24 entry.
+CODE_REVISION_PIN = "s5.24"
 
 #: Must equal model_version(config.example.yaml).
 #:
 #: MOVED on 2026-11-13: `7f9e82 -> 5bca73`, by the `s5.23` bump AND by the
 #: config -- the selection keys are tracked now, so the switch is in the
 #: fingerprint, which the review's removal never was.
-FROZEN_MODEL_VERSION = "stage5_baseline_20260807.5bca73"
+#: MOVED on 2026-11-29: `5bca73 -> 7a2a20`, by the s5.24 bump alone.
+FROZEN_MODEL_VERSION = "stage5_baseline_20260807.7a2a20"
 
 #: The previous cohort, kept so a reader can see what moved and when.
 #: NOTE: ee60cd labels TWO configurations — 16 picks made by 098a368 on 09-16
 #: and 12 by 889f8ba on 09-17. That is the defect the always-bump rule closes.
-PREVIOUS_CODE_REVISION = "s5.22"
-PREVIOUS_MODEL_VERSION = "stage5_baseline_20260807.7f9e82"
+PREVIOUS_CODE_REVISION = "s5.23"
+PREVIOUS_MODEL_VERSION = "stage5_baseline_20260807.5bca73"
 
 
 #: How many completed-match queries are exempt from the training-exclusion

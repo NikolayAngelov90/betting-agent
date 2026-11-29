@@ -203,6 +203,21 @@ def main() -> None:
         print_coverage()
         return
 
+    # ── CLOSING-LINE CAPTURE IS RETIRED, SWITCHABLE. 2026-11-29. ───────────
+    #
+    # THE OPERATOR'S DECISION. API-Football is suspended and The Odds API now
+    # prices the card alone: carrying every mapped league needs ~518
+    # credits/month against a 400 pool, and this capture spent 92 of
+    # November's. It served the retired CLV experiment; the registered s5.23
+    # measurement is hit rate and return against the shadow picks, which needs
+    # no closing price. So it stops -- NOT deleted: `odds_api.closing_line_
+    # capture: true` in the deployed config restores it, unchanged.
+    if not cfg.get("odds_api.closing_line_capture", True):
+        print("closing-line capture RETIRED (odds_api.closing_line_capture: "
+              "false, the operator's decision of 2026-11-29): no refresh, no "
+              "credit spent. Set it true to restore.")
+        return
+
     # ── H1's REGISTERED VALUES, PASSED EXPLICITLY ───────────────────────────
     #
     # THE REVERT PLAN, shipped in the same commit:

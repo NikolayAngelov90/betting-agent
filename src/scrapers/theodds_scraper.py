@@ -627,7 +627,22 @@ class TheOddsScraper:
             for league in leagues_with_fixtures
             if league in LEAGUE_TO_THEODDS_SPORT
         ]
-        unsupported = sorted(leagues_with_fixtures - set(supported))
+        # ── LEAGUES DROPPED TO FIT THE BUDGET. s5.24, 2026-11-29. ────────────
+        # The operator's decision: with API-Football suspended The Odds API
+        # prices the card alone, and every mapped league needs more than the
+        # 400-credit pool. `odds_api.excluded_leagues` names the leagues it
+        # does NOT fetch, chosen by s5.23 picks lost per credit saved. It
+        # restricts PRICING only: discovery, settlement and the shadow are
+        # untouched. Emptying the list restores every league (a cohort event:
+        # bump CODE_REVISION with it).
+        _excluded = set(self.config.get("odds_api.excluded_leagues", []) or [])
+        dropped = sorted(l for l in supported if l in _excluded)
+        supported = [l for l in supported if l not in _excluded]
+        if dropped:
+            logger.info(f"TheOddsAPI: {len(dropped)} league(s) excluded to fit "
+                        f"the credit budget: {', '.join(dropped)}")
+        unsupported = sorted(leagues_with_fixtures - set(supported)
+                             - set(dropped))
         if unsupported:
             logger.info(
                 f"TheOddsAPI: {len(supported)} leagues with today's fixtures "

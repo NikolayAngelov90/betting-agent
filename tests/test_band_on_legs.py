@@ -351,7 +351,11 @@ COHORTS = {
     # s5.23, 2026-11-13: the selection rule switched to `confident_value`.
     # Same `betting.min_odds`, which the new mode does not read -- its own
     # floor is the 1.70 taken price.
-    "s5.23": {"fingerprint": "5bca73", "min_odds": 1.50, "last": None},
+    "s5.23": {"fingerprint": "5bca73", "min_odds": 1.50, "last": "2026-11-29"},
+    # s5.24 (2026-11-29): the same rule, a smaller priced population --
+    # API-Football suspended, six leagues not fetched. A data-availability
+    # change moves the cohort as surely as a rule change.
+    "s5.24": {"fingerprint": "7a2a20", "min_odds": 1.50, "last": None},
 }
 
 
@@ -372,10 +376,10 @@ def test_the_THREE_COHORTS_ARE_DISTINCT_and_may_not_be_pooled():
                                        FROZEN_MODEL_VERSION,
                                        PREVIOUS_CODE_REVISION,
                                        PREVIOUS_MODEL_VERSION)
-    assert CODE_REVISION_PIN == "s5.23"
-    assert FROZEN_MODEL_VERSION.endswith(COHORTS["s5.23"]["fingerprint"])
-    assert PREVIOUS_CODE_REVISION == "s5.22"
-    assert PREVIOUS_MODEL_VERSION.endswith(COHORTS["s5.22"]["fingerprint"])
+    assert CODE_REVISION_PIN == "s5.24"
+    assert FROZEN_MODEL_VERSION.endswith(COHORTS["s5.24"]["fingerprint"])
+    assert PREVIOUS_CODE_REVISION == "s5.23"
+    assert PREVIOUS_MODEL_VERSION.endswith(COHORTS["s5.23"]["fingerprint"])
 
 
 def test_KNOWN_WRONG_POOLING_THEM_WOULD_HIDE_THE_ROUND_TRIP():

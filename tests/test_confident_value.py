@@ -371,15 +371,18 @@ SELECTION_KEYS = ("betting.selection_mode",
                   "betting.confident_value.weights")
 
 
-def test_SWITCHED_the_selection_keys_are_TRACKED_and_the_cohort_is_s5_23():
+def test_SWITCHED_the_selection_keys_are_TRACKED_and_the_cohort_is_PINNED():
+    """The switch was cohort s5.23 / 5bca73 (2026-11-13). s5.24 / 7a2a20
+    (2026-11-29) kept the rule and moved the priced population; the pin
+    follows the live cohort and the switch stays in the record."""
     from src.models.model_version import (CODE_REVISION, TRACKED_KEYS,
                                           model_version)
     from src.utils.config import Config
     from tests.experiment_pins import (CODE_REVISION_PIN,
                                        FROZEN_MODEL_VERSION)
-    assert CODE_REVISION == CODE_REVISION_PIN == "s5.23"
+    assert CODE_REVISION == CODE_REVISION_PIN == "s5.24"
     assert model_version(Config(EXAMPLE)) == FROZEN_MODEL_VERSION
-    assert FROZEN_MODEL_VERSION.endswith("5bca73")
+    assert FROZEN_MODEL_VERSION.endswith("7a2a20")
     assert set(SELECTION_KEYS) <= set(TRACKED_KEYS)
 
 

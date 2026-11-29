@@ -1374,7 +1374,30 @@ TRACKED_KEYS: List[str] = [
 #:
 #:       RULE 8 EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS here because
 #:       rule 7 orders the bump; the argument is this entry.
-CODE_REVISION = "s5.23"
+#:
+#: s5.24 — 2026-11-29. A DATA-AVAILABILITY CHANGE, NOT A RULE CHANGE (the
+#:       Stage 19 precedent). API-Football's account was suspended on
+#:       2026-11-29; the operator will neither pay nor open another account,
+#:       so The Odds API prices the card alone. Carrying every mapped league
+#:       needs ~518 credits/month against the 400 pool, so on the operator's
+#:       decision six leagues are no longer FETCHED for prices
+#:       (`odds_api.excluded_leagues`): england/league-two,
+#:       norway/eliteserien, poland/ekstraklasa, austria/bundesliga,
+#:       denmark/superliga, sweden/allsvenskan -- the fewest s5.23 picks lost
+#:       per credit saved, 118 credits/month, projecting 400. Closing-line
+#:       capture is retired (switchable), the safety margin back at 50.
+#:
+#:       THE SELECTION RULE IS UNCHANGED: `confident_value`, P_min 0.54,
+#:       price >= 1.70, every tracked key as it was. What moved is which
+#:       fixtures can be priced, hence which picks can exist -- so the cohort
+#:       moves. `odds_api.*` is not trackable (an invariant restricts
+#:       TRACKED_KEYS to `models.*`/`betting.*`), so this bump alone moves the
+#:       fingerprint. Effective from the next run; the first PRICED run under
+#:       s5.24 is the 2026-12-01 dispatch (11-30 has no credits).
+#:
+#:       RULE 8 EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS here because
+#:       the operator orders the bump; the argument is this entry.
+CODE_REVISION = "s5.24"
 
 
 def _stable(value: Any) -> Any:

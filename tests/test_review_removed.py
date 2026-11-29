@@ -272,10 +272,10 @@ def test_the_REVIEW_REMOVAL_is_the_PREVIOUS_cohort_and_its_GAP_is_RECORDED():
     was tracked. At s5.23 the keys are deleted, not tracked -- so the gap is
     closed by removal, and the record of it stays."""
     from src.models.model_version import TRACKED_KEYS
-    from tests.experiment_pins import (PREVIOUS_CODE_REVISION,
-                                       PREVIOUS_MODEL_VERSION)
-    assert PREVIOUS_CODE_REVISION == "s5.22"
-    assert PREVIOUS_MODEL_VERSION.endswith("7f9e82")
+    # The review removal is cohort s5.22 / 7f9e82 -- named, not read from
+    # PREVIOUS_*, which moves with every bump (s5.24 on 2026-11-29).
+    from tests.test_band_on_legs import COHORTS
+    assert COHORTS["s5.22"]["fingerprint"] == "7f9e82"
     assert "betting.selection_mode" in TRACKED_KEYS, "anchor: keys were read"
     assert [k for k in TRACKED_KEYS if k.startswith("briefings.")] == []
 

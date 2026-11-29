@@ -212,7 +212,9 @@ from scripts.capture_critical import (
 #: (test_review_parallel_identity.py, test_review_prerequisite.py).
 #: RE-MEASURED 2026-11-29, Stage 37: files 159 -> 160, capture_critical
 #: 82 -> 83 (test_apifootball_unavailable.py, via the API-Football scraper).
-CENSUS = {"files": 160, "capture_critical": 83, "not_critical": 77}
+#: RE-MEASURED 2026-11-29, s5.24: files 160 -> 161, capture_critical 83 ->
+#: 84 (test_league_drop_s524.py, via the Odds API scraper and the database).
+CENSUS = {"files": 161, "capture_critical": 84, "not_critical": 77}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -566,8 +568,13 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       day's outcome and the workflow's colour script follows it, both
     #       ways (11-29's NO_PRICED_FIXTURES red; NONE_QUALIFIED and
     #       PICKS_MADE green).
-    assert len(gate) == 1867, (
-        f"the gating selection is {len(gate)}, recorded 1867 — say what moved")
+    #   +7  2026-11-29, s5.24 (operator's December decisions), by node id:
+    #       7 added, 0 removed, all in test_league_drop_s524.py -- the six
+    #       dropped leagues not fetched and the rest fetched, an empty list
+    #       restoring them, closing-line capture retired and its control, and
+    #       the deployed list against its recorded basis.
+    assert len(gate) == 1874, (
+        f"the gating selection is {len(gate)}, recorded 1874 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the

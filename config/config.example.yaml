@@ -428,11 +428,31 @@ betting:
 # ---------------------------------------------------------------------------
 odds_api:
   monthly_credit_budget: 450
-  # 8, NOT 50, FOR THE REST OF 2026-11 ONLY -- the operator's decision of
-  # 2026-11-29: API-Football is suspended and the month's 400 were spent, so
-  # 42 of the 50 margin credits price that day's 21 leagues for one late
-  # card. RESTORE TO 50 for the 2026-12-01 reset. Not a tracked key.
-  safety_margin_credits: 8
+  # RESTORED to 50 (s5.24, 2026-11-29). It was 8 for one late card on
+  # 2026-11-29, when 42 of the margin priced that day's 21 leagues.
+  safety_margin_credits: 50
+  # RETIRED 2026-11-29, the operator's decision, SWITCHABLE: it served the
+  # retired CLV experiment and spent 92 of November's credits; the s5.24
+  # measurement is hit rate and return against the shadow picks. `true`
+  # restores it unchanged (scripts/refresh_and_capture.py).
+  closing_line_capture: false
+  # s5.24, 2026-11-29, the operator's decision: API-Football is suspended,
+  # so The Odds API prices the card alone, and every mapped league needs
+  # ~518 credits/month against the 400 pool (450 - 50). These six are the
+  # fewest s5.23 picks lost per credit saved (0, 0, 1, 1, 1, 1 picks in
+  # 14 days; 118 credits/month) and bring it to 400. PRICING only:
+  # discovery, settlement and the shadow are untouched. RESTORE (if
+  # API-Football is reinstated): set this to [] and bump CODE_REVISION.
+  # romania/liga-1, bulgaria/efbet-league and finland/veikkausliiga are
+  # not here: The Odds API does not cover them, so dropping them saves
+  # nothing.
+  excluded_leagues:
+    - england/league-two
+    - norway/eliteserien
+    - poland/ekstraklasa
+    - austria/bundesliga
+    - denmark/superliga
+    - sweden/allsvenskan
 
 notifications:
   telegram_enabled: true
