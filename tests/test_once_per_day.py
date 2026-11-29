@@ -49,7 +49,7 @@ class _Client:
                               f"line:{kw.get('no_picks_outcome')}", len(picks)))
 
 
-def _agent(db, client, *, picks=1, fail=False, errors=0):
+def _agent(db, client, *, picks=1, fail=False, errors=0, stage="EVALUATED"):
     a = MagicMock()
     a.db = db
     a.shutdown = AsyncMock()
@@ -71,7 +71,7 @@ def _agent(db, client, *, picks=1, fail=False, errors=0):
     async def _get_daily_picks(**kw):
         if fail:
             raise RuntimeError("planted crash before any outcome is recorded")
-        a.last_pick_run = {"stage": "EVALUATED", "slate": 5, "fixtures": 5,
+        a.last_pick_run = {"stage": stage, "slate": 5, "fixtures": 5,
                            "errors": errors}
         return made, made, []
     a.get_daily_picks = _get_daily_picks
@@ -315,4 +315,28 @@ def test_the_FALLBACK_minute_is_the_WORKFLOW_cron():
     assert crons == ["0 11 * * *"], crons
     minute, hour = crons[0].split()[:2]
     assert int(hour) * 60 + int(minute) == pr.FALLBACK_CRON_UTC_MIN
+
+
+# ── A LOST CARD IS RED, DRIVEN END TO END. Stage 37. ───────────────────────
+
+@pytest.mark.parametrize("stage, picks, want, red", [
+    (pr.STAGE_NO_PRICED_FIXTURES, 0, pr.NO_PRICED_FIXTURES, True),  # 11-29
+    ("EVALUATED", 0, pr.NONE_QUALIFIED, False),
+    ("EVALUATED", 1, pr.PICKS_MADE, False),
+])
+def test_DRIVEN_the_picks_path_PUBLISHES_the_day_and_the_COLOUR_follows(
+        db, stage, picks, want, red):
+    """The real `--picks` path records the day and writes `pick_outcome`;
+    the workflow's own colour script then reads what was written. 11-29's
+    state ends the run red; a day where nothing qualified stays green."""
+    from tests.test_red_run_policy import _run
+    client = _Client()
+    _workflow_run(db, client, TODAY, picks=picks, stage=stage)
+    out = pathlib.Path(db.config.database["sqlite_path"]).with_suffix(
+        ".out").read_text(encoding="utf-8")
+    got = [l.split("=", 1)[1] for l in out.splitlines()
+           if l.startswith("pick_outcome=")]
+    assert got == [want], out
+    code, log = _run({"PICK_OUTCOME": got[0]})
+    assert (code != 0) is red, (want, code, log)
 

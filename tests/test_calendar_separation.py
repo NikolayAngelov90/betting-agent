@@ -559,6 +559,11 @@ def _alert_decision(monkeypatch, outcomes: dict):
                      ("O_PICKS", "picks"), ("O_RESULTS", "results"),
                      ("O_SETTLE2", "settle2")):
         monkeypatch.setenv(var, outcomes[key])
+    # 2026-11-29 (LOST CARD = RED): a clean run is one whose steps succeeded
+    # AND that recorded a card. The colour step now reads the day's outcome,
+    # so a harness that means "clean" has to say a card was made.
+    monkeypatch.setenv("PICK_OUTCOME", outcomes.get("pick_outcome",
+                                                    "PICKS_MADE"))
     # O_CALENDAR IS GONE. 2026-10-21: the reminders moved to their own
     # workflow, so daily-picks' alert can no longer see them and an injected
     # calendar outcome would be a variable the shipped script never reads.

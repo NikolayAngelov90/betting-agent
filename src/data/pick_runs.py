@@ -65,6 +65,34 @@ COMPLETED = (PICKS_MADE,) + EVALUATED_EMPTY
 #: would overwrite the day's real answer.
 NOT_A_DAY_OUTCOME = (ALREADY_RAN_TODAY,)
 
+#: ── A LOST CARD ENDS THE RUN RED. The operator's decision of 2026-11-29. ──
+#:
+#: 2026-11-29 lost its card on a GREEN run: `NO_PRICED_FIXTURES`, nothing
+#: sent, the loss step skipped because the picks step had exited 0 -- and
+#: GitHub notifies only failed runs. The picks step now publishes the day's
+#: outcome as its `pick_outcome` step output, and `daily-picks.yml`'s colour
+#: step reddens the job on anything outside this tuple, which it carries as
+#: a literal that `tests/test_red_run_policy.py` pins to this one.
+#:
+#: NO_FIXTURES IS NOT IN IT, AS THE OPERATOR LISTED: an empty slate reddens
+#: too, which also catches a discovery failure that would look like one.
+RUN_GREEN_OUTCOMES = (PICKS_MADE, NONE_QUALIFIED, ALREADY_RAN_TODAY)
+
+
+def write_step_outcome(outcome: str) -> None:
+    """Publish the picks step's outcome as `pick_outcome` on `$GITHUB_OUTPUT`.
+    Outside Actions there is no file and this does nothing. Never raises."""
+    import os
+    path = os.environ.get("GITHUB_OUTPUT")
+    if not path:
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(f"pick_outcome={outcome}\n")
+    except OSError:
+        pass
+
+
 #: The fallback cron's nominal minute, UTC: `0 11 * * *` in `daily-picks.yml`
 #: since Stage 34. Pinned to the workflow by `tests/test_once_per_day.py`.
 FALLBACK_CRON_UTC_MIN = 11 * 60

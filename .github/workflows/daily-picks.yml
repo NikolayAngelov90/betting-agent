@@ -708,6 +708,8 @@ jobs:
           O_PICKS: ${{ steps.picks.outcome }}
           O_RESULTS: ${{ steps.results.outcome }}
           O_SETTLE2: ${{ steps.settle2.outcome }}
+          # Stage 37: what the picks step concluded about the DAY.
+          PICK_OUTCOME: ${{ steps.picks.outputs.pick_outcome }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python - <<'EOF'
@@ -737,7 +739,32 @@ jobs:
           # Stage 28 moved those tests out of the gating path; this moves them
           # out of the CONCLUSION. They are now their own workflow, and this
           # alert speaks only about capture.
+          # ── A LOST CARD IS RED. The operator's decision of 2026-11-29. ──
+          # 11-29 recorded NO_PRICED_FIXTURES on a run whose every step
+          # succeeded, so it was green and nobody was notified. The day's
+          # OUTCOME decides now, not only the step's: anything but these
+          # three ends the job red. The tuple is
+          # `src.data.pick_runs.RUN_GREEN_OUTCOMES`, carried as a literal
+          # because this script runs standalone; a test pins the two equal.
+          # NO_FIXTURES is red too, as the operator listed it.
+          RUN_GREEN_OUTCOMES = ("PICKS_MADE", "NONE_QUALIFIED",
+                                "ALREADY_RAN_TODAY")
+          outcome = os.environ.get("PICK_OUTCOME", "")
+          lost_card = (steps["picks (incl. review)"] == "success"
+                       and outcome not in RUN_GREEN_OUTCOMES)
+
+          def _lost_card_exit():
+              print(f"::error::No card for today: the picks step recorded "
+                    f"{outcome or 'NO OUTCOME'}. A lost card ends the run "
+                    f"red so GitHub notifies.")
+              sys.exit(1)
+
+          # Checked BEFORE the clean-run exit (that exit is how 11-29 stayed
+          # green), and AFTER the step-states line below when a step also
+          # failed -- `ci_audit` reads failed steps from that line.
           if not (failed or not_run or odd):
+              if lost_card:
+                  _lost_card_exit()
               print("All critical steps OK:", steps)
               sys.exit(0)
           # ── THE EM DASHES ARE LOAD-BEARING. DO NOT "TIDY" THEM. ──────────
@@ -814,6 +841,8 @@ jobs:
               print(f"::error::Pick generation {why} — no picks were produced "
                     "for today. Failing the job so the run shows red.")
               sys.exit(1)
+          if lost_card:
+              _lost_card_exit()
           EOF
 
       - name: Send weekly performance report (Sundays only)

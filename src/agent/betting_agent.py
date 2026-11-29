@@ -5066,6 +5066,7 @@ async def main():
                           f"{date.today()}'s card, which is the 10:30 "
                           f"dispatch's. This run evaluates nothing and sends "
                           f"nothing.")
+                    _pr_once.write_step_outcome("LATE_FALLBACK")
                     return
                 _done = _pr_once.completed_today(agent.db, date.today())
                 if _done:
@@ -5084,6 +5085,7 @@ async def main():
                           f"by an earlier run ({_done['outcome']}, recorded "
                           f"{_done['recorded_at']}). This run evaluates "
                           f"nothing and sends nothing.")
+                    _pr_once.write_step_outcome(_pr_once.ALREADY_RAN_TODAY)
                     return
 
             if _collect_dir:
@@ -5144,6 +5146,14 @@ async def main():
             if not isinstance(_stage, dict):
                 _stage = None
             _outcome = _pick_runs.classify(_stage, len(picks or []))
+            # Stage 37: the colour step reads this. None from `classify` is
+            # an idempotent skip (the day's picks already exist) or a shard;
+            # anything else unrecorded is a lost card and reddens.
+            _pick_runs.write_step_outcome(
+                _outcome or (_pick_runs.ALREADY_RAN_TODAY
+                             if (_stage or {}).get("stage")
+                             == _pick_runs.STAGE_ALREADY_GENERATED
+                             else "NOT_RECORDED"))
             _mode_raw = agent.config.get("betting.selection_mode", None)
             if _outcome is not None:
                 try:

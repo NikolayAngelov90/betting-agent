@@ -52,7 +52,9 @@ import yaml
 
 WF = pathlib.Path(".github/workflows/daily-picks.yml")
 OK = {"O_UPDATE": "success", "O_SETTLE1": "success", "O_PICKS": "success",
-      "O_RESULTS": "success", "O_SETTLE2": "success"}
+      "O_RESULTS": "success", "O_SETTLE2": "success",
+      # Stage 37: a healthy day also RECORDED a card.
+      "PICK_OUTCOME": "PICKS_MADE"}
 
 
 def _steps():
@@ -308,3 +310,53 @@ def test_every_step_after_the_check_still_runs_when_it_exits_nonzero():
             f"step {s.get('name')!r} runs after the failure check with "
             f"if={cond!r} — it will be SKIPPED on a red run. Give it "
             "`if: always()` or move the check after it.")
+
+
+# ── A LOST CARD IS RED. Stage 37, the operator's decision of 2026-11-29. ─────
+
+@pytest.mark.parametrize("outcome, red", [
+    ("NO_PRICED_FIXTURES", True),     # 2026-11-29 exactly
+    ("INCOMPLETE", True),
+    ("NO_FIXTURES", True),            # not in the operator's green list
+    ("NOT_RECORDED", True),
+    ("LATE_FALLBACK", True),          # only reachable if the gate failed open
+    ("", True),                       # the step published nothing
+    ("PICKS_MADE", False),
+    ("NONE_QUALIFIED", False),
+    ("ALREADY_RAN_TODAY", False),
+])
+def test_the_DAY_S_OUTCOME_decides_the_colour_when_every_step_succeeded(
+        outcome, red):
+    code, out = _run({"PICK_OUTCOME": outcome})
+    assert (code != 0) is red, (outcome, code, out)
+    assert ("::error::No card for today" in out) is red, out
+
+
+def test_the_colour_step_s_GREEN_list_IS_pick_runs_s():
+    import ast as _ast
+
+    from src.data.pick_runs import RUN_GREEN_OUTCOMES
+    script = re.search(r"<<'EOF'\n(.*?)\n\s*EOF", _check_step()["run"],
+                       re.S).group(1)
+    tree = _ast.parse(script)
+    lit = [n.value for n in _ast.walk(tree) if isinstance(n, _ast.Assign)
+           and any(getattr(t, "id", "") == "RUN_GREEN_OUTCOMES"
+                   for t in n.targets)]
+    assert len(lit) == 1, "the colour step carries no green list"
+    assert _ast.literal_eval(lit[0]) == RUN_GREEN_OUTCOMES
+
+
+def test_the_colour_step_READS_the_picks_step_s_outcome():
+    env = _check_step().get("env") or {}
+    assert env.get("PICK_OUTCOME") == "${{ steps.picks.outputs.pick_outcome }}"
+
+
+
+def test_a_LOST_CARD_with_a_FAILED_step_keeps_the_STEP_STATES_line():
+    """`ci_audit` reads failed steps from the step-states line, so the lost
+    card must not exit before it is printed."""
+    code, out = _run({"O_UPDATE": "failure",
+                      "PICK_OUTCOME": "NO_PRICED_FIXTURES"})
+    assert code != 0, out
+    assert "step(s) FAILED — update" in out, out
+    assert "::error::No card for today" in out, out

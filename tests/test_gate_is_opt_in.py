@@ -561,8 +561,13 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       answers), two known-wrongs that must NOT stop it, the run marker
     #       across steps, update() driven end to end, and confident_value on
     #       The Odds API's anchor alone. Gating: it guards the price capture.
-    assert len(gate) == 1864, (
-        f"the gating selection is {len(gate)}, recorded 1864 — say what moved")
+    #   +3  2026-11-29, LOST CARD = RED (operator's decision), by node id: 3
+    #       added in test_once_per_day.py -- the picks path publishes the
+    #       day's outcome and the workflow's colour script follows it, both
+    #       ways (11-29's NO_PRICED_FIXTURES red; NONE_QUALIFIED and
+    #       PICKS_MADE green).
+    assert len(gate) == 1867, (
+        f"the gating selection is {len(gate)}, recorded 1867 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -773,8 +778,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   test_review_prerequisite.py 9 (files deleted with the module), 2
     #   learner cases in test_valid_evidence_gate.py (the module's two
     #   statistics), 1 in test_value_logic.py (`available_selections`).
-    assert len(nong) == 1273, (
-        f"the non-gating selection is {len(nong)}, recorded 1273")
+    #   2026-11-29, LOST CARD = RED: +12 by node id, 0 removed, all in
+    #   test_red_run_policy.py -- 9 outcomes through the colour script, the
+    #   green list pinned to pick_runs, the env wiring, and a lost card
+    #   with a failed step keeping the step-states line ci_audit reads.
+    assert len(nong) == 1285, (
+        f"the non-gating selection is {len(nong)}, recorded 1285")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 
