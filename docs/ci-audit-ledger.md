@@ -40758,3 +40758,240 @@ history, already labelled "removed 2026-11-12".
 Suite on `c93146b`: 3136 passed, 1 skipped, 0 failed; the H1 reminder is green.
 
 *Recorded 2026-11-25.*
+
+---
+
+## 2026-11-29 — STAGE 37: API-Football suspended — `CARD STATUS`, `REDS CLASSIFIED`, `API-FOOTBALL DEPENDENCY`, `DEGRADED MODE`
+
+The operator will not pay for a subscription and will not open another
+account (several free accounts is the likely cause of the suspension). The
+pipeline must run without API-Football. Fingerprint `s5.23 / 5bca73`,
+unchanged; selection logic untouched.
+
+### `CARD STATUS` — 2026-11-29: NO CARD
+
+* **The run:** dispatched run (created 08:30:39 UTC, 10:30 Sofia), green,
+  all critical steps `success`.
+* **Gate:** "FIRST RUN TODAY".
+* **Prices:** the slate held **81 fixtures and 0 had a bookmaker price**.
+  * API-Football answered `{'access': 'Your account is suspended, check on
+    https://dashboard.api-football.com.'}` at 08:42:20. One request was
+    sent; the in-process stop held, and xG backfill's 50 "failures" were
+    short-circuits.
+  * The Odds API made **no request**: "OddsApiQuota 2026-11: 400/450 credits
+    used, 0 spendable". The 50-credit safety margin is all that is left.
+* **Record:** `pick_runs` for 2026-11-29 is `NO_PRICED_FIXTURES`; slate 81,
+  evaluated 0, picks 0.
+* **The client channel received:**
+  * two settlement messages: 11 picks settled at 08:43 UTC and 3 at 09:00
+    (`sent=1 failed=none` each);
+  * no card and no zero-pick line, by design, because a not-evaluated day is
+    not the rule's answer;
+  * the Sunday performance report is console-only, by design.
+* **Re-dispatch:**
+  * **Not useful as configured:** the run would make no request and record
+    `NO_PRICED_FIXTURES` again.
+  * **The gate allows a retry:** `NO_PRICED_FIXTURES` is not in `COMPLETED`;
+    the Stage 34 failed-first-run control covers it.
+  * **What it would cost:** pricing today's 21 Odds-API leagues is 21
+    requests × 2 credits = **42 credits**, which fits only inside the
+    operator's 50-credit safety margin. Spending it is the operator's
+    decision.
+  * **If authorised:** dispatch by **13:15 UTC (15:15 Sofia)**, so the card
+    (about 40 min) is out before the 14:00 UTC wave. 59 of 81 fixtures kick
+    off at 14:00 UTC or later.
+  * **2026-11-30 is the same day again.** The Odds API's month resets on
+    2026-12-01.
+
+### `REDS CLASSIFIED` — 2026-11-25 13:00 to 2026-11-29 11:20 UTC
+
+All runs are on `336d133`.
+* **CI Audit: 22 reds from 11-26 09:41. VERDICT, ONE FINDING, predicted
+  2026-11-25.** Ten sampled across all four days carry the same alarm. "schedule margin +24.6m < 30m - mechanism acknowledgement
+  LAPSED: the no-review series is at n=10 >= 10" (n=11 from 11-27).
+* **Reminders: 10 reds from 11-26 09:41. VERDICT, the same family; two
+  read.**
+  `test_the_DISPATCH_is_RUNNING_and_the_weekday_margin_CLEARS_or_is_ACKNOWLEDGED`:
+  "+34m against 60 and the acknowledgement is LAPSED" (`SELECTED=10 RAN=10,
+  FAILED=1`). The H1 reminder passes.
+* **Green:** Daily Betting Picks (4 dispatches, 4 fallback runs that stopped
+  at the gate), Non-Gating, Paper Trading Report, Closing Line Capture.
+* **One finding with NO red, MACHINERY:** a lost card on a GREEN run. The
+  loss step runs only `if: steps.picks.outcome != 'success'`, and the picks
+  step exits 0 on `NO_PRICED_FIXTURES`. The run-colour step reads step
+  outcomes, not the day's outcome, and the audit marked the run DEGRADED
+  without alarming. **11-29's loss notified nobody.**
+  * **Partly cleared:** the picks path now prints `::error title=No card
+    today::` on a not-evaluated day.
+  * **The rest is an operator decision, presented and not applied:**
+    reddening the run on `NO_PRICED_FIXTURES`/`INCOMPLETE`, so GitHub's
+    failed-run notification carries it.
+
+**STAGE 36 PART B — NOT DONE.**
+* **Why:** nothing ran between 2026-11-25 and 11-29. The series reached
+  n=10 on 11-26, with nobody to make the approved substitution.
+* **It is TWO substitutions, not one:**
+  * the audit's `FULL_CARD_PICKS_3SD` (64.59);
+  * the reminder's `MARGIN_RUN_DURATIONS_BY_DAYTYPE["weekday"]`, a
+    review-era duration list.
+* **Measured today:** the no-review series is n=11, mean 27.47, sd 6.93,
+  mean+3sd **48.25**, max 40.30 min (weekday dispatched and scheduled runs
+  whose picks step succeeded, since `3c1133e`).
+* **At that term:** the audit's margins read weekday +71.0 and weekend
+  +41.0, both clearing 30. The reminder, re-pointed the same way, reads about
+  +71 against 60. Projected, not applied.
+* **Next:** applied as its own commit.
+
+### SETTLEMENTS — `s5.23 / 5bca73`
+
+**Population:** `saved_picks`, `disposition IS NULL`; shadow =
+`shadow_picks` rule `standard`, graded on read.
+
+**Method:** grain = pick, 1-unit flat stake, fixture bootstrap CIs. Measured
+2026-11-29.
+
+| card | settled | hit rate | avg odds | return | predicted | shadow, same fixtures |
+|---|---|---|---|---|---|---|
+| 11-25 | 7/7 | 71.4% | 1.730 | +23.1% | 55.6% | 57.1% / 1.919 / −0.9% |
+| 11-26 | 11/11 | 45.5% | 1.735 | −21.5% | 55.8% | 54.5% / 1.725 / −10.4% |
+| 11-27 | 6/6 | 50.0% | 1.732 | −14.2% | 55.9% | 83.3% / 1.607 / +30.8% |
+| 11-28 | 14/15 | 71.4% | 1.720 | +22.9% | 55.9% | 57.1% / 1.611 / −8.6% |
+
+**RUNNING TOTALS since 2026-11-15:**
+
+| | n | hit rate | avg odds | return | predicted |
+|---|---|---|---|---|---|
+| live | 101 | 55.4% (CI 45.5–65.3) | 1.734 | −3.9% (CI −21.0..+13.3) | 55.6% |
+| shadow | 344 | 56.4% (CI 51.2–61.6) | 1.660 | −7.3% (CI −16.1..+1.3) | 62.8% |
+| paired live / shadow | 96 | 55.2% / 56.2% | 1.735 / 1.660 | −4.3% / −8.1% | 55.6% / 64.7% |
+
+* **Live minus shadow, paired:** −1.0pp hit (CI −13.5..+11.5), +3.8pp
+  return (CI −17.8..+25.5).
+* **Against the registered size:** 101 of the 865 the 53.7% ceiling needs at
+  50% power. **Nothing is concluded.**
+
+### `API-FOOTBALL DEPENDENCY` — 14 days, 2026-11-15..11-28
+
+**Population:** fixtures in that window, phantom 00:00 and `world/*`
+excluded, n=442.
+
+**How a source is identified:** `TheOddsAPI-*` bookmaker rows are The Odds
+API; all other `odds` rows are API-Football; Flashscore wrote no prices.
+
+| stage | API-Football | The Odds API | Flashscore / football-data.org |
+|---|---|---|---|
+| fixtures (id coverage) | 434 carry an AF id; 21 AF-only | — | 420 carry a Flashscore id; 7 FS-only; 1 neither |
+| odds rows | 22,004 (58.5%) | 15,594 (41.5%) | 0 |
+| fixtures priced | 283 | 170 | 0 |
+| fixtures priced ONLY by AF | 188 | | |
+| anchor present (Pinnacle of the feed) | 283 | 169 | |
+| results | not stored by source | | 11-28 card settled 14/15 on 11-29 without AF |
+| team ids | 465 of 490 teams carry an AF team id | | (`apifootball_team_id` is identity, not a request) |
+| injuries | no consumer since Stage 36 | | |
+
+* **The picks:** of 102 s5.23 picks in the window, **90 took the
+  API-Football median price**, 10 the Odds API median, and 2 match neither
+  (the selection was matched through `market_vocabulary.canonical()`).
+* **COUNTERFACTUAL on the stored record (necessary conditions only):**
+  **11 of 102** had a `TheOddsAPI-pinnacle` anchor on the same selection AND
+  an Odds API median ≥ 1.70. Two cautions:
+  * **It understates the possible:** the Odds API was rationed in this window
+    (170 of 442 fixtures priced, budget exhausted by 11-26).
+  * **It is not a full re-selection:** without AF, a different leg of an
+    Odds-API-priced fixture could have qualified.
+* **Leagues that lose their anchor or their odds entirely:**
+  * **Not offered or skipped by The Odds API:** `romania/liga-1` (2 picks in
+    14 days), `bulgaria/efbet-league`, `finland/veikkausliiga`.
+  * **Mapped but never fetched in the window (rationing, not support):** the
+    three UEFA competitions (18 picks) and `portugal/primeira-liga` (2).
+
+### `DEGRADED MODE` — what changed
+
+**`src/scrapers/apifootball_scraper.py`:** the source is UNAVAILABLE FOR THE
+RUN after the request that finds any of:
+* a suspension (`errors.access`);
+* an HTTP 200 with an empty body (aiohttp returns `None`);
+* a body without `response`;
+* an undecodable body (`ContentTypeError`/`JSONDecodeError`).
+
+Before, the last three fell into the generic `except`, and **each later call
+sent another request**.
+* **It stops in process:** every later `_api_get` returns `None` with no
+  request.
+* **It stops across the run:** a per-run marker
+  (`data/apifootball_unavailable.json`, keyed to `GITHUB_RUN_ID`) stops the
+  run's later Python steps before they build a request. The next run asks
+  once again, which is how a reinstatement would be seen.
+* **It is announced once:** `::error title=API-Football unavailable::`.
+* **What does not stop it:** a valid empty answer and a network error keep
+  their old behaviour.
+
+**Fallbacks, verified on 11-29's run:**
+* **Discovery:** Flashscore discovery reported `fs=82c` and API-Football
+  `af=0c`; 81 fixtures were on the slate.
+* **Results:** the 11-28 card settled 14/15 without API-Football.
+* **Injuries:** already have no consumer.
+
+**`confident_value`** builds a leg only where that feed's Pinnacle anchors it
+(`ANCHORS`). Without API-Football it uses `TheOddsAPI-pinnacle` where present
+and makes no leg, and so no pick, where absent. **Selection logic is
+unchanged.**
+
+**THE CONTROLS, driven** (`tests/test_apifootball_unavailable.py`, provider
+stubbed at `fetch_json`, no network):
+* suspended / empty 200 / body without `response` / undecodable 200 →
+  **1 request for 5 calls**, one annotation, marker written;
+* known-wrong: a real empty answer and a network error → 5 requests,
+  unchanged;
+* a later step of the same run → **0 requests**; the next run → asks
+  again;
+* `update()` end to end on scratch SQLite with the suspension → **returns,
+  1 request, 0 matches and 0 prices written**;
+* `confident_value` → Odds API anchor used where present; no leg where
+  absent, with the anchor alone as the control.
+* **Mutation:** the empty-body check, the marker and the undecodable branch
+  were each reverted in turn. **3 of 3 caught**, restored byte-identical.
+
+**THE ODDS API BUDGET** (presented to the operator, **not applied**):
+* **Population and model:** fixtures 2026-10-30..11-28, which includes the
+  November international break (24 days with fixtures in mapped leagues). One
+  request per league per fixture-day at 2 credits, plus closing-line capture
+  at November's measured 92.
+* **Daily refresh of all mapped leagues: 518 credits/month; with closing
+  lines 610, against the 400 pool (450 − 50): EXCEEDS by 210.**
+* **The per-run cap** (24 credits = 12 leagues) is exceeded on 10 of 24
+  days as well.
+* **Measured November spend under rationing:** daily-picks 282, closing-lines
+  92.
+* **To fit 400, drop by picks lost per credit, lowest first:**
+  `england/league-two`, `norway/eliteserien`, `poland/ekstraklasa`,
+  `austria/bundesliga`, `denmark/superliga`, `sweden/allsvenskan`,
+  `greece/super-league`, `france/ligue-2`, `spain/laliga2`,
+  `portugal/primeira-liga`, `belgium/jupiler-pro-league`. That projects
+  **384**, losing 14 of 102 picks over the 14 days. The picks-per-league
+  figures come from an AF-priced fortnight, so they are small and
+  provisional.
+* **The alternative:** stop closing-line capture (92 credits). It funds the
+  card instead of CLV measurement.
+* **A league drop is the operator's decision** and, by the hard rule, the
+  only thing that would move the fingerprint.
+
+**DATA-AVAILABILITY CHANGE** (the Stage 19 precedent): dropping API-Football
+changes which fixtures are priced; it does not change the rule.
+* **With API-Football:** 7.3 picks/day (102 in 14 days).
+* **Odds-API-only, on the stored record:** at most 0.8/day (11 in 14 days, a
+  necessary-condition bound on a rationed record).
+* **Under a full December budget:** UNEVALUATED until December's runs
+  measure it.
+
+### Census
+
+Files 159 → 160; capture_critical 82 → 83.
+* **Gate 1854 → 1864** by node id: +10, −0, all in
+  `test_apifootball_unavailable.py`.
+* **Non-gating** 1273, unchanged.
+
+Code: commit `fbb5890`. Suite: 3145 passed, 1 skipped, 1 failed -- the LAPSED
+weekday-margin reminder classified above, which fails on any commit until Part B.
+
+*Recorded 2026-11-29.*
