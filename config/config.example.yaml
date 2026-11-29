@@ -428,7 +428,11 @@ betting:
 # ---------------------------------------------------------------------------
 odds_api:
   monthly_credit_budget: 450
-  safety_margin_credits: 50
+  # 8, NOT 50, FOR THE REST OF 2026-11 ONLY -- the operator's decision of
+  # 2026-11-29: API-Football is suspended and the month's 400 were spent, so
+  # 42 of the 50 margin credits price that day's 21 leagues for one late
+  # card. RESTORE TO 50 for the 2026-12-01 reset. Not a tracked key.
+  safety_margin_credits: 8
 
 notifications:
   telegram_enabled: true
