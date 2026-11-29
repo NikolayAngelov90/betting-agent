@@ -71,8 +71,9 @@ def test_the_TWO_FIGURES_DIFFER_so_the_separation_is_testable():
         f"they agree, so this file is UNEVALUATED rather than passing")
     assert rec["mean_plus_3sd"] != ci.FULL_CARD_PICKS_3SD
     assert rec["max"] == 88.1 and rec["mean_plus_3sd"] == 107.0
-    assert ci.FULL_CARD_PICKS_MAX == pytest.approx(40.35)
-    assert ci.FULL_CARD_PICKS_3SD == pytest.approx(64.59)
+    # MOVED 2026-11-29: 40.35 / 64.59 -> 40.30 / 48.25 (Stage 36 Part B)
+    assert ci.FULL_CARD_PICKS_MAX == pytest.approx(40.30)
+    assert ci.FULL_CARD_PICKS_3SD == pytest.approx(48.25)
 
 
 def test_the_RECORD_CARRIES_ITS_DATE_REGIME_n_AND_SUCCESSOR():
@@ -85,8 +86,12 @@ def test_the_RECORD_CARRIES_ITS_DATE_REGIME_n_AND_SUCCESSOR():
     sup = rec["superseded_by"]
     assert sup["n"] == 12 and sup["measured"] == "2026-11-06"
     assert "PARALLEL" in sup["regime"] and "ALL-CARD" in sup["regime"]
-    assert sup["max"] == pytest.approx(ci.FULL_CARD_PICKS_MAX), (
-        "the record's successor no longer names the live bound, so a reader "
+    # The successor (11-06) was itself superseded on 11-29: the chain
+    # reaches the live bound in two steps, and must.
+    assert sup["max"] == pytest.approx(ci.PICKS_BOUND_PARALLEL_SUPERSEDED["max"])
+    assert ci.PICKS_BOUND_PARALLEL_SUPERSEDED["superseded_by"]["max"] == pytest.approx(
+        ci.FULL_CARD_PICKS_MAX), (
+        "the record chain no longer reaches the live bound, so a reader "
         "cannot get from the historical figure to the current one")
     assert rec.get("why_not_updated"), (
         "nothing says why this record is not updated with the live figure")
@@ -199,3 +204,64 @@ def test_KNOWN_WRONG_an_EQUAL_PAIR_is_UNEVALUATED_not_clean():
     assert ci.PICKS_BOUND_AT_S519_DECISION["max"] != ci.FULL_CARD_PICKS_MAX, (
         "the live and recorded figures now agree, which makes every "
         "separation assertion in this file vacuous")
+
+
+# ── THE 2026-11-29 SUBSTITUTION, SWAPPED. Stage 36 Part B. ───────────────────
+#
+# 64.59 / 40.35 (parallel, n=12, 2026-11-06) became 48.25 / 40.30 (no-review,
+# n=11, 2026-11-29), and the weekday-margin test's 79-run review-era list
+# became the 11 no-review runs. Each record must be READ BY NOTHING LIVE, and
+# each live constant must be what the margin reads: proved by swapping.
+
+def _margins(day=None):
+    import datetime as _d
+    day = day or _d.date(2026, 11, 30)
+    disp = {"series": [(_d.date(2026, 11, 25), 0.72, 1)], "excluded": [],
+            "unreadable": False}
+    by, cr = ci.schedule_inputs_under_dispatch(disp, day)
+    m = ci.schedule_margins_by_daytype(by, cr, day=day)
+    return round(m["weekday"]["margin_3sd"], 2), round(m["weekend"]["margin_3sd"], 2)
+
+
+def test_the_SUPERSEDED_term_is_a_RECORD_and_the_live_one_is_READ(monkeypatch):
+    sup = ci.PICKS_BOUND_PARALLEL_SUPERSEDED
+    assert (sup["max"], sup["mean_plus_3sd"], sup["n"]) == (40.35, 64.59, 12)
+    assert (ci.FULL_CARD_PICKS_MAX, ci.FULL_CARD_PICKS_3SD) == (40.30, 48.25)
+    assert sup["superseded_by"]["mean_plus_3sd"] == ci.FULL_CARD_PICKS_3SD
+    live = _margins()
+    assert live == (71.03, 41.03), live
+    # the record is read by nothing live: corrupting it moves no margin
+    monkeypatch.setitem(sup, "mean_plus_3sd", 999.0)
+    assert _margins() == live
+
+
+def test_KNOWN_WRONG_SWAPPING_the_record_INTO_the_live_term_restores_the_old_red(
+        monkeypatch):
+    """Put the superseded figure back in the live constant and the weekend
+    margin falls to the +24.7 that reddened every audit from 11-26."""
+    monkeypatch.setattr(ci, "FULL_CARD_PICKS_3SD",
+                        ci.PICKS_BOUND_PARALLEL_SUPERSEDED["mean_plus_3sd"])
+    wd, we = _margins()
+    assert we == pytest.approx(24.69, abs=0.01) and we < ci.MARGIN_ALARM_MIN
+
+
+def test_the_REMINDER_reads_its_OWN_list_and_not_the_review_era_one(
+        monkeypatch):
+    lag = [0.72, 0.77, 0.75, 0.70]
+    live = round(ci.serial_term_weekday_margin(lag, 510), 2)
+    assert live == pytest.approx(70.93, abs=0.01)
+    assert live >= ci.MIN_ACCEPTABLE_MARGIN_MIN, "the reminder does not clear"
+    assert len(ci.WEEKDAY_MARGIN_RUN_DURATIONS) == 11
+    # the review-era list still serves elsewhere and moves nothing here
+    monkeypatch.setitem(ci.MARGIN_RUN_DURATIONS_BY_DAYTYPE, "weekday", [999.0])
+    assert round(ci.serial_term_weekday_margin(lag, 510), 2) == live
+
+
+def test_KNOWN_WRONG_the_REVIEW_ERA_list_back_in_gives_the_LAPSED_reading(
+        monkeypatch):
+    """The 79 review-era runs in the reminder's term read +34 against 60 --
+    the reminder's red from 2026-11-26."""
+    monkeypatch.setattr(ci, "WEEKDAY_MARGIN_RUN_DURATIONS",
+                        tuple(ci.MARGIN_RUN_DURATIONS_BY_DAYTYPE["weekday"]))
+    old = ci.serial_term_weekday_margin([0.72, 0.77, 0.75, 0.70], 510)
+    assert old < ci.MIN_ACCEPTABLE_MARGIN_MIN, old

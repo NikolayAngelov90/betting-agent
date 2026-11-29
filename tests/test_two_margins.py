@@ -453,15 +453,15 @@ def test_the_PICKS_BOUND_now_describes_the_PARALLEL_regime():
     any mover -- "state the new n and the REGIME, and confirm it is not
     pooled" -- is what it now checks.
     """
-    assert _ci.FULL_CARD_PICKS_MAX == pytest.approx(40.35), (
-        f"FULL_CARD_PICKS_MAX is {_ci.FULL_CARD_PICKS_MAX}, not the 40.35 "
-        f"substituted on 2026-11-06. State the new n and the REGIME it was "
-        f"measured in, and confirm it is not pooled with the serial runs")
-    assert _ci.FULL_CARD_PICKS_3SD == pytest.approx(64.59)
+    # 2026-11-29: the parallel figures are the SUPERSEDED record; the live
+    # constants are the no-review regime's (Stage 36 Part B).
+    assert _ci.PICKS_BOUND_PARALLEL_SUPERSEDED["max"] == pytest.approx(40.35)
+    assert _ci.PICKS_BOUND_PARALLEL_SUPERSEDED["mean_plus_3sd"] == pytest.approx(64.59)
+    assert (_ci.FULL_CARD_PICKS_MAX, _ci.FULL_CARD_PICKS_3SD) == (40.30, 48.25)
 
     # THE REGIME IS NAMED, THE n IS STATED, AND IT IS NOT POOLED
     src = pathlib.Path("scripts/ci_audit.py").read_text(encoding="utf-8")
-    i = src.index("FULL_CARD_PICKS_MAX = 40.35")
+    i = src.index("# ── SUBSTITUTED AGAIN 2026-11-29")
     head = " ".join(src[max(0, i - 2200):i].replace("#", " ").split())
     for frag in ("parallel", "ALL-CARD", "n=12", "2026-11-06", "40.35",
                  "64.59", "NOT pooled", "cccb0e6"):
@@ -473,8 +473,7 @@ def test_the_PICKS_BOUND_now_describes_the_PARALLEL_regime():
     assert rec["max"] == 88.1 and rec["n"] == 4, (
         "the serial figures are gone; the s5.19 argument was made on them")
     assert "SERIAL" in rec["regime"]
-    assert rec["superseded_by"]["max"] == pytest.approx(
-        _ci.FULL_CARD_PICKS_MAX)
+    assert rec["superseded_by"]["max"] == pytest.approx(_ci.PICKS_BOUND_PARALLEL_SUPERSEDED["max"])
 
 
 def test_a_RE_DERIVATION_on_a_SMALL_n_is_refused_by_a_STATED_MINIMUM():

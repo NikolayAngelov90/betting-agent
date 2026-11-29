@@ -303,8 +303,9 @@ def test_the_AUDIT_CONSERVATISM_is_DERIVED_from_its_stored_runs():
     c = ci.AUDIT_DURATION_CONSERVATISM
     assert c["corrected_membership_mean_plus_3sd"] == pytest.approx(50.34)
     assert c["corrected_review_removed_mean_plus_3sd"] == pytest.approx(46.90)
+    # the SUPERSEDED term's conservatism (2026-11-29): a record now
     assert c["conservatism_min"] == pytest.approx(
-        ci.FULL_CARD_PICKS_3SD - m3([t - r for _d, t, r in runs]))
+        ci.PICKS_BOUND_PARALLEL_SUPERSEDED["mean_plus_3sd"] - m3([t - r for _d, t, r in runs]))
     assert c["conservatism_min"] == pytest.approx(17.69, abs=0.005)
     # the review took 0.00-2.73 min on these runs -- NOT 5-21
     assert max(r for _d, _t, r in runs) < 3.0

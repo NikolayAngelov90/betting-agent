@@ -789,8 +789,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   test_red_run_policy.py -- 9 outcomes through the colour script, the
     #   green list pinned to pick_runs, the env wiring, and a lost card
     #   with a failed step keeping the step-states line ci_audit reads.
-    assert len(nong) == 1285, (
-        f"the non-gating selection is {len(nong)}, recorded 1285")
+    #   2026-11-29, Stage 36 Part B: +4 by node id, 0 removed, all in
+    #   test_decision_record_is_not_a_live_constant.py -- both duration
+    #   substitutions swapped: each superseded record read by nothing live,
+    #   each live term what the margin reads.
+    assert len(nong) == 1289, (
+        f"the non-gating selection is {len(nong)}, recorded 1289")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

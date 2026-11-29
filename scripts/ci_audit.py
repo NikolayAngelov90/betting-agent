@@ -1856,8 +1856,39 @@ REDERIVE_PICKS_BOUND_PLAN = (
 # are unaffected. It DOES move the latest cron boundary that clears 60 (60 ->
 # 105 weekday, 30 -> 60 weekend) -- see `CRON_HEADROOM_NOT_TAKEN`, which is
 # deliberately NOT spent.
-FULL_CARD_PICKS_MAX = 40.35
-FULL_CARD_PICKS_3SD = 64.59
+# ── SUBSTITUTED AGAIN 2026-11-29, AUTHORISED, FORWARD ONLY. ───────────────
+#
+# Stage 36 Part B, approved by the operator on 2026-11-25 ("when the
+# post-review duration series reaches 10 successful runs, replace the
+# margin's duration term with the re-derived figure"). It reached n=10 on
+# 2026-11-26; applied 2026-11-29 at n=11, the figure as measured that day:
+#
+#   LIVE (from 2026-11-29)  NO-REVIEW, ALL-CARD weekday runs that published
+#                           the card, picks step `success`, n=11, measured
+#                           2026-11-29: max 40.30  mean+3sd 48.25
+#                           mean 27.47  sd 6.93   (at n=10: mean+3sd 48.77)
+#
+# The parallel-regime figures it replaces are kept at
+# `PICKS_BOUND_PARALLEL_SUPERSEDED` and the live path does not read them;
+# `tests/test_decision_record_is_not_a_live_constant.py` swaps the two and
+# requires the failure. The two acknowledgements that rested on the old term
+# being conservative are RETIRED, not re-pinned: both margins clear by
+# measurement.
+FULL_CARD_PICKS_MAX = 40.30
+FULL_CARD_PICKS_3SD = 48.25
+
+#: THE PARALLEL-REGIME DURATION TERM, SUPERSEDED 2026-11-29. A record, never
+#: a live input: the margin path reads `FULL_CARD_PICKS_*` only.
+PICKS_BOUND_PARALLEL_SUPERSEDED = {
+    "max": 40.35, "mean_plus_3sd": 64.59, "mean": 26.53, "sd": 12.69,
+    "n": 12, "measured": "2026-11-06",
+    "regime": ("time-to-picks over ALL-CARD weekday runs, PARALLEL review "
+               "regime (REVIEW_CONCURRENCY=4, first in cccb0e6); three "
+               "SKIPPED picks steps counted, as found on 2026-11-13"),
+    "superseded_on": "2026-11-29",
+    "superseded_by": {"max": 40.30, "mean_plus_3sd": 48.25, "n": 11,
+                      "measured": "2026-11-29", "regime": "NO-REVIEW"},
+}
 
 #: ── THE FIGURES THE s5.19 DECISION WAS MADE ON. DO NOT UPDATE THIS. ───────
 #:
@@ -2194,6 +2225,20 @@ DURATION_TERM_CONSERVATISM = {
 }
 
 
+#: ── THE WEEKDAY-MARGIN TEST'S DURATION TERM, SUBSTITUTED 2026-11-29. ─────
+#:
+#: Stage 36 Part B, authorised, forward only. The reminder's term was
+#: `MARGIN_RUN_DURATIONS_BY_DAYTYPE["weekday"]`: 79 SERIAL-review-era runs,
+#: measured 2026-10-21 (mean+3sd 85.54). It is SUPERSEDED FOR THIS TERM ONLY
+#: and is kept unchanged where it still serves -- the structural margin and
+#: the exposure analyses. The live term is the no-review regime's: weekday
+#: runs that published the card, picks step `success`, (picks-step
+#: completion) - (run creation), minutes, n=11, measured 2026-11-29, in date
+#: order 2026-11-13..11-27. mean 27.47, sd 6.93, mean+3sd 48.25, max 40.30.
+WEEKDAY_MARGIN_RUN_DURATIONS = (19.83, 19.20, 25.92, 19.60, 21.02, 30.75,
+                                27.98, 40.30, 29.35, 37.82, 30.43)
+
+
 def serial_term_weekday_margin(lag, start_min: int) -> Optional[float]:
     """The weekday margin: the derived weekday deadline less the START
     MINUTE and the worse of max+max and mean+3sd+mean+3sd, with the
@@ -2211,7 +2256,9 @@ def serial_term_weekday_margin(lag, start_min: int) -> Optional[float]:
     lag = [] if lag is None else list(lag)
     if len(lag) < 2:
         return None
-    du = MARGIN_RUN_DURATIONS_BY_DAYTYPE["weekday"]
+    # SUBSTITUTED 2026-11-29 (Stage 36 Part B): the no-review regime's runs,
+    # not the review-era list -- see `WEEKDAY_MARGIN_RUN_DURATIONS`.
+    du = WEEKDAY_MARGIN_RUN_DURATIONS
     lm, lsd = statistics.mean(lag), statistics.pstdev(lag)
     dm, dsd = statistics.mean(du), statistics.pstdev(du)
     ready = start_min + max(max(lag) + max(du),
@@ -2316,14 +2363,16 @@ _CORRECTED_MEMBERSHIP = round(_m3sd(
 _CORRECTED_REVIEW_REMOVED = round(_m3sd(
     [t - r for _d, t, r in PARALLEL_REGIME_RUNS_TTP_AND_REVIEW]), 2)
 AUDIT_DURATION_CONSERVATISM = {
-    "constant_mean_plus_3sd": FULL_CARD_PICKS_3SD,
+    # THE SUPERSEDED TERM'S conservatism (2026-11-29): the acknowledgement
+    # it backed is RETIRED, and the record keeps its own figure.
+    "constant_mean_plus_3sd": PICKS_BOUND_PARALLEL_SUPERSEDED["mean_plus_3sd"],
     "corrected_membership_mean_plus_3sd": _CORRECTED_MEMBERSHIP,
     "corrected_review_removed_mean_plus_3sd": _CORRECTED_REVIEW_REMOVED,
     # UNROUNDED, and compared unrounded: on 2026-11-14 the shortfall and the
     # coverage agreed to 0.016 min, so a rounded comparison would have let
     # the second decimal decide the state. Rounded only where printed.
-    "conservatism_min": FULL_CARD_PICKS_3SD - _m3sd(
-        [t - r for _d, t, r in PARALLEL_REGIME_RUNS_TTP_AND_REVIEW]),
+    "conservatism_min": PICKS_BOUND_PARALLEL_SUPERSEDED["mean_plus_3sd"]
+    - _m3sd([t - r for _d, t, r in PARALLEL_REGIME_RUNS_TTP_AND_REVIEW]),
     "measured": "2026-11-14",
     "population": ("weekday scheduled daily-picks runs of the parallel-review "
                    "regime (cccb0e6 .. before 3c1133e) whose picks step "
@@ -2398,8 +2447,8 @@ def format_picks_bound_status(s: dict) -> str:
         body = (f"n={s['n']} mean={s['mean']:.1f} sd={s['sd']:.1f} "
                 f"mean+3sd={s['mean_plus_3sd']:.1f} max={s['max']:.1f}")
     return chr(10).join([
-        f"picks_bound[REGIME CHANGE IN PROGRESS] -- the margin is "
-        f"CONSERVATIVE until this series is re-derived",
+        f"picks_bound[RE-DERIVED 2026-11-29] -- the margin's duration term "
+        f"IS this regime's; the series below is watched for drift",
         f"  since          : {_since} "
         f"({REVIEW_REMOVED_SINCE_UTC if _since == REVIEW_REMOVED_SINCE else PARALLEL_REVIEW_SINCE_UTC} UTC)",
         f"  new population : {body}",
@@ -2415,14 +2464,15 @@ def format_picks_bound_status(s: dict) -> str:
         # producer changed.
         f"  margin uses    : the constants {FULL_CARD_PICKS_MAX} max / "
         f"{FULL_CARD_PICKS_3SD} mean+3sd, from the",
-        f"                   {PICKS_BOUND_NEW_POPULATION}",
+        f"                   {PICKS_BOUND_REMOVAL_POPULATION}, n="
+        f"{PICKS_BOUND_PARALLEL_SUPERSEDED['superseded_by']['n']}, measured "
+        f"{PICKS_BOUND_PARALLEL_SUPERSEDED['superseded_by']['measured']}",
+        f"  superseded     : {PICKS_BOUND_PARALLEL_SUPERSEDED['max']} max / "
+        f"{PICKS_BOUND_PARALLEL_SUPERSEDED['mean_plus_3sd']} mean+3sd, "
+        f"{PICKS_BOUND_NEW_POPULATION}, n="
+        f"{PICKS_BOUND_PARALLEL_SUPERSEDED['n']}, measured "
+        f"{PICKS_BOUND_PARALLEL_SUPERSEDED['measured']}",
         f"  retired before : {PICKS_BOUND_OLD_POPULATION}",
-        f"  so the margin is CONSERVATIVE: that constant came from the "
-        f"PARALLEL-REVIEW regime with three SKIPPED picks steps counted as "
-        f"runs (on the runs that reached picks the same regime reads "
-        f"mean+3sd {PARALLEL_REGIME_CORRECTED['mean_plus_3sd']} on n="
-        f"{PARALLEL_REGIME_CORRECTED['n']}), and the review it carried is "
-        f"gone. The true margin is very probably BETTER than reported.",
     ])
 
 

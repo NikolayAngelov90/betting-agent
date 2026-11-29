@@ -85,11 +85,15 @@ def test_the_RETIREMENT_RECORDS_WHY_IT_WENT_and_WHAT_CLEARED_IT():
 
 def test_the_PICKS_BOUND_WAS_SUBSTITUTED_FORWARD():
     """The clearing action is a number in the source, so check the number."""
-    assert ci.FULL_CARD_PICKS_MAX == pytest.approx(40.35), (
-        f"the live picks bound is {ci.FULL_CARD_PICKS_MAX}, not the 40.35 "
-        f"the acknowledgement was retired on. If it was reverted, the "
-        f"schedule breach is back and the register must carry it again")
-    assert ci.FULL_CARD_PICKS_3SD == pytest.approx(64.59)
+    # SUBSTITUTED FORWARD AGAIN 2026-11-29 (Stage 36 Part B): the no-review
+    # regime's 40.30 / 48.25. The 11-06 figures this asserted are the
+    # superseded record now, and still read 40.35 / 64.59.
+    assert ci.FULL_CARD_PICKS_MAX == pytest.approx(40.30), (
+        f"the live picks bound is {ci.FULL_CARD_PICKS_MAX}, not the 40.30 "
+        f"substituted on 2026-11-29. If it was reverted, the LAPSED margin "
+        f"reds are back")
+    assert ci.FULL_CARD_PICKS_3SD == pytest.approx(48.25)
+    assert (ci.PICKS_BOUND_PARALLEL_SUPERSEDED["max"], ci.PICKS_BOUND_PARALLEL_SUPERSEDED["mean_plus_3sd"]) == (40.35, 64.59)
     assert ci.FULL_CARD_PICKS_MAX < ci.FULL_CARD_PICKS_3SD, (
         "max above mean+3sd means the two were swapped")
 
@@ -110,9 +114,12 @@ def test_the_DECISION_RECORD_KEPT_THE_FIGURES_THE_DECISION_WAS_MADE_ON():
         "the record and the live constant agree, so the separation between "
         "them cannot be verified")
     sup = rec["superseded_by"]
-    assert sup["n"] == 12 and sup["max"] == pytest.approx(
+    # the s5.19 record's successor is the 11-06 figure, itself superseded
+    # on 11-29: the chain reaches the live bound in two steps
+    assert sup["n"] == 12 and sup["max"] == pytest.approx(ci.PICKS_BOUND_PARALLEL_SUPERSEDED["max"])
+    assert ci.PICKS_BOUND_PARALLEL_SUPERSEDED["superseded_by"]["max"] == pytest.approx(
         ci.FULL_CARD_PICKS_MAX)
-    k = SRC.index("FULL_CARD_PICKS_MAX = 40.35")
+    k = SRC.index("# ── SUBSTITUTED AGAIN 2026-11-29")
     flat = " ".join(SRC[max(0, k - 2200):k].replace("#", " ").split()).lower()
     for frag in ("parallel", "all-card", "n=12", "2026-11-06", "not pooled",
                  "cccb0e6"):

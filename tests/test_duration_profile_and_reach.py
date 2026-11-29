@@ -115,9 +115,12 @@ def test_the_PROFILE_carries_its_n_and_does_NOT_pool_two_populations():
         "changes nothing (rule 4) and that figure is from 2026-10-01")
     assert rec["measured"] == "2026-10-01" and "SERIAL" in rec["regime"]
     # and the LIVE bound is the substituted one, with ITS n -- not a profile
-    assert ci.FULL_CARD_PICKS_MAX == pytest.approx(40.35), (
-        f"the live bound is {ci.FULL_CARD_PICKS_MAX}; expected the 40.35 "
-        f"substituted on 2026-11-06")
+    # 2026-11-29: substituted again, onto the no-review regime (n=11); the
+    # 11-06 figure is the superseded record.
+    assert ci.FULL_CARD_PICKS_MAX == pytest.approx(40.30), (
+        f"the live bound is {ci.FULL_CARD_PICKS_MAX}; expected the 40.30 "
+        f"substituted on 2026-11-29")
+    assert ci.PICKS_BOUND_PARALLEL_SUPERSEDED["max"] == pytest.approx(40.35)
     assert rec["superseded_by"]["n"] == 12, (
         "the live bound's n is not recorded beside the figure it replaced")
     # THE TWO POPULATIONS ARE STILL NOT POOLED, which is this test's subject

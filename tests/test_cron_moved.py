@@ -307,20 +307,22 @@ def test_the_PARALLEL_bound_WAS_RE_DERIVED_and_the_RECORD_WAS_NOT():
         f"was made on it is a different event from one that never filled -- "
         f"say which, and re-derive or revert")
 
-    # the LIVE bound is the parallel one, and it tracks the live series
-    assert ci.FULL_CARD_PICKS_MAX == pytest.approx(40.35), (
-        f"the live picks bound is {ci.FULL_CARD_PICKS_MAX}, not the 40.35 "
-        f"substituted on 2026-11-06")
-    assert ci.FULL_CARD_PICKS_MAX == pytest.approx(s["max"], abs=0.01), (
-        f"the live bound {ci.FULL_CARD_PICKS_MAX} has drifted from the live "
-        f"series max {s['max']:.2f}; re-derive it or say why it is pinned")
+    # 2026-11-29 (Stage 36 Part B): the parallel figure is the SUPERSEDED
+    # record now, and it still tracks its own CLOSED series; the live bound
+    # is the no-review regime's 40.30.
+    assert ci.PICKS_BOUND_PARALLEL_SUPERSEDED["max"] == pytest.approx(s["max"], abs=0.01), (
+        f"the superseded parallel bound {ci.PICKS_BOUND_PARALLEL_SUPERSEDED['max']} no longer matches "
+        f"its own closed series max {s['max']:.2f}")
+    assert ci.FULL_CARD_PICKS_MAX == pytest.approx(40.30), (
+        f"the live picks bound is {ci.FULL_CARD_PICKS_MAX}, not the 40.30 "
+        f"substituted on 2026-11-29")
 
     # and the DECISION RECORD is untouched by any of that
     assert _S519["max"] == 88.1 and _S519["mean_plus_3sd"] == 107.0, (
         "the s5.19 decision record moved. It records the inputs to a decision "
         "taken on 2026-10-22 and cannot be re-taken retroactively")
     assert _S519["superseded_by"]["max"] == pytest.approx(
-        ci.FULL_CARD_PICKS_MAX), (
+        ci.PICKS_BOUND_PARALLEL_SUPERSEDED["max"]), (
         "the record's `superseded_by` no longer names the live bound, so a "
         "reader cannot get from the historical figure to the current one")
 
