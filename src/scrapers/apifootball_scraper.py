@@ -10,6 +10,7 @@ import os
 import re
 import time as _time
 import unicodedata
+from pathlib import Path
 from datetime import datetime, date, timedelta, timezone
 from typing import Dict, List, Optional
 
@@ -33,6 +34,52 @@ from src.utils.logger import get_logger
 logger = get_logger()
 
 API_FOOTBALL_BASE = "https://v3.football.api-sports.io"
+
+#: ── THE SOURCE IS UNAVAILABLE FOR THE RUN. Stage 37, 2026-11-29. ──────────
+#:
+#: The account was suspended on 2026-11-29 and the operator will neither pay
+#: nor open another account, so the pipeline runs WITHOUT it. A run is
+#: several Python processes (`--update`, `--settle`, `--picks`,
+#: `--update-results`); the in-process stop alone would let each later one
+#: spend a request to rediscover the suspension. This marker carries the
+#: finding across them, keyed to the RUN so tomorrow's run asks again -- one
+#: request a day is how a reinstatement would be noticed.
+_UNAVAILABLE_MARKER = Path("data/apifootball_unavailable.json")
+
+
+def _run_key() -> str:
+    """This run: GitHub's run id in CI, the UTC date elsewhere."""
+    rid = os.environ.get("GITHUB_RUN_ID")
+    if rid:
+        return f"gh-{rid}"
+    return "local-" + _dt_utc_today()
+
+
+def _dt_utc_today() -> str:
+    import datetime as _d
+    return _d.datetime.now(_d.timezone.utc).date().isoformat()
+
+
+def mark_unavailable(reason: str) -> None:
+    """Record that API-Football is unavailable for THIS run. Never raises:
+    a marker that cannot be written costs one request per later step."""
+    import json as _json
+    try:
+        _UNAVAILABLE_MARKER.parent.mkdir(parents=True, exist_ok=True)
+        _UNAVAILABLE_MARKER.write_text(_json.dumps(
+            {"run": _run_key(), "reason": reason}), encoding="utf-8")
+    except OSError as e:
+        logger.warning(f"API-Football unavailability marker not written: {e}")
+
+
+def unavailable_this_run() -> Optional[dict]:
+    """The marker, if an earlier step of THIS run wrote it; else None."""
+    import json as _json
+    try:
+        m = _json.loads(_UNAVAILABLE_MARKER.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return m if isinstance(m, dict) and m.get("run") == _run_key() else None
 
 # Map API-Football team names to our historical database names.
 # API-Football often uses full official names while football-data.co.uk uses short names.
@@ -645,6 +692,28 @@ class APIFootballScraper(BaseScraper):
         store = self._shared_budget()
         return store.used() if store is not None else self._requests_today
 
+    def _source_unavailable(self, reason: str) -> None:
+        """The source is UNAVAILABLE FOR THE RUN. Stage 37, 2026-11-29.
+
+        Sets the in-process stop (every later `_api_get` returns None without
+        a request), writes the per-run marker so the run's LATER Python steps
+        stop too, and prints one operator annotation. Called on a suspension
+        (`errors.access`) and on an HTTP 200 whose body is empty, malformed
+        or undecodable -- a suspended key can answer that way, and before
+        this each such call was followed by another request.
+        """
+        first = not self._account_suspended
+        self._account_suspended = True
+        self._quota_exhausted = True
+        if not first:
+            return
+        logger.error(f"API-Football UNAVAILABLE for this run: {reason}")
+        mark_unavailable(reason)
+        print(f"::error title=API-Football unavailable::{reason}. The source "
+              f"is SKIPPED for the rest of this run: no further request is "
+              f"sent. Prices come from The Odds API only, and a fixture with "
+              f"no Odds API anchor gets no pick.", flush=True)
+
     async def _api_get(self, endpoint: str, params: dict = None) -> Optional[dict]:
         """Make an authenticated GET request to API-Football.
 
@@ -652,6 +721,18 @@ class APIFootballScraper(BaseScraper):
         """
         if self._quota_exhausted:
             return None
+        # Stage 37: an earlier step of THIS run found the source unavailable.
+        # Checked once per instance, before any request is built.
+        if not getattr(self, "_marker_checked", False):
+            self._marker_checked = True
+            _m = unavailable_this_run()
+            if _m:
+                self._account_suspended = True
+                self._quota_exhausted = True
+                logger.warning(
+                    f"API-Football SKIPPED: found unavailable earlier in this "
+                    f"run ({_m.get('reason')}); no request is sent")
+                return None
         if self._requests_today >= self._daily_limit:
             logger.warning("API-Football daily request limit reached, skipping")
             self._quota_exhausted = True
@@ -691,6 +772,15 @@ class APIFootballScraper(BaseScraper):
                 # Arm the next gap from THIS response, before any branch below
                 # can return: the error paths return without pacing otherwise.
                 self._next_request_at = _time.monotonic() + _AF_MIN_REQUEST_GAP_S
+                # Stage 37: every API-Football answer carries `response` (and
+                # `errors`). An empty body (aiohttp returns None for it) or a
+                # dict without either is not an answer; it stops the source.
+                if not isinstance(data, dict) or (
+                        "response" not in data and not data.get("errors")):
+                    self._source_unavailable(
+                        "HTTP 200 with an empty or malformed body "
+                        f"({type(data).__name__}) from {endpoint}")
+                    return None
                 errors = data.get("errors", {})
                 if errors:
                     if "rateLimit" in errors:
@@ -721,8 +811,8 @@ class APIFootballScraper(BaseScraper):
                         # Account suspended or access revoked — stop all further requests
                         if not self._account_suspended:
                             logger.error(f"API-Football account suspended: {errors}")
-                            self._account_suspended = True
-                        self._quota_exhausted = True
+                        self._source_unavailable(
+                            f"account suspended or access revoked: {errors}")
                     else:
                         logger.error(f"API-Football errors: {errors}")
                     return None
@@ -733,6 +823,16 @@ class APIFootballScraper(BaseScraper):
             except Exception as e:
                 self._requests_today += 1
                 self._next_request_at = _time.monotonic() + _AF_MIN_REQUEST_GAP_S
+                # Stage 37: a 200 whose body cannot be decoded is the same
+                # case as an empty one. A network error is NOT: it may be
+                # transient, and keeps the old behaviour.
+                import json as _json
+                from aiohttp import ContentTypeError as _CTE
+                if isinstance(e, (_CTE, _json.JSONDecodeError)):
+                    self._source_unavailable(
+                        f"HTTP 200 with an undecodable body from {endpoint} "
+                        f"({type(e).__name__})")
+                    return None
                 logger.error(f"API-Football request failed: {e}")
                 return None
         return None  # exhausted all rate-limit retries

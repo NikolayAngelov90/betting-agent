@@ -210,7 +210,9 @@ from scripts.capture_critical import (
 #: files deleted with match_briefing.py -- capture_critical 84 -> 82
 #: (test_pick_review.py, test_briefing_dedup.py), not_critical 79 -> 77
 #: (test_review_parallel_identity.py, test_review_prerequisite.py).
-CENSUS = {"files": 159, "capture_critical": 82, "not_critical": 77}
+#: RE-MEASURED 2026-11-29, Stage 37: files 159 -> 160, capture_critical
+#: 82 -> 83 (test_apifootball_unavailable.py, via the API-Football scraper).
+CENSUS = {"files": 160, "capture_critical": 83, "not_critical": 77}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -553,8 +555,14 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       test_duration_profile_and_reach.py and test_pick_save_atomicity.py,
     #       2 replaced in test_review_removed.py. Added there: the planted-
     #       Claude-call known-wrong and the no-`briefings.*`-reader scan.
-    assert len(gate) == 1854, (
-        f"the gating selection is {len(gate)}, recorded 1854 — say what moved")
+    #   +10 2026-11-29, Stage 37, by node id against 336d133: 10 added, 0
+    #       removed, all in test_apifootball_unavailable.py -- API-Football
+    #       suspended: the source stops after the request that found it (4
+    #       answers), two known-wrongs that must NOT stop it, the run marker
+    #       across steps, update() driven end to end, and confident_value on
+    #       The Odds API's anchor alone. Gating: it guards the price capture.
+    assert len(gate) == 1864, (
+        f"the gating selection is {len(gate)}, recorded 1864 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the

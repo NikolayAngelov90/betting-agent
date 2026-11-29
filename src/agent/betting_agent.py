@@ -5192,6 +5192,19 @@ async def main():
                         print(f"No picks today, and the day was NOT evaluated "
                               f"in full (outcome {_outcome}). This is not the "
                               f"rule's answer; nothing was sent to the client.")
+                        # Stage 37: 2026-11-29 lost its card this way on a
+                        # GREEN run -- API-Football suspended, The Odds API
+                        # out of credits -- and nothing surfaced it. The
+                        # annotation puts it on the run page.
+                        # No call but `print` here: this branch may call only
+                        # what cannot raise (test_the_ZERO_PICK_LINE_cannot_
+                        # raise_whatever_the_config_holds), so the run's date
+                        # comes from the run page, not from `date.today()`.
+                        print(f"::error title=No card today::{_outcome}: no "
+                              f"client card was sent. Fixtures "
+                              f"on the slate {(_stage or {}).get('slate')}, "
+                              f"evaluated {(_stage or {}).get('fixtures')}.",
+                              flush=True)
                 else:
                     print("No value picks found for today.")
             else:
