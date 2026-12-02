@@ -168,7 +168,12 @@ def _set_h1_spend(mgr, credits):
     by.
     """
     q = OddsApiQuota(mgr, monthly_budget=450, safety_margin=50, for_h1=True)
-    assert q._h1_store.record_attributed(credits, day=month_key()) == credits
+    # 2026-12-02: WRITTEN UNDER THE WINDOW'S MONTH, which is what
+    # `h1_credits_used` sums (`h1_window.month_keys()`), and not the
+    # clock's. On the clock it agreed only while the clock was in the
+    # window's month, and lost 12-01's card when December began.
+    from src.data import h1_window as _hw
+    assert q._h1_store.record_attributed(credits, day=_hw.month_keys()[0]) == credits
 
 
 def _run(sc, quota=None):
