@@ -23,7 +23,7 @@ from src.reporting.telegram_bot import (
     _cold_streak_alerted_today,
     _mark_cold_streak_alerted,
 )
-from src.data.models import Match, Team, Odds, SavedPick, Injury
+from src.data.models import Match, Team, Odds, SavedPick
 from src.data.sql_helpers import id_in
 from src.data.database import get_db, init_db
 from src.utils.config import get_config
@@ -5165,58 +5165,11 @@ async def main():
                 if agent.telegram.enabled and not _suppress_summary:
                     if new_picks:
                         stats = agent.get_stats()
-                        # Detect when all picks lack injury data (e.g. API suspended)
-                        no_injury_data = False
-                        injury_data_stale = False
-                        injury_budget_exhausted = False
-                        try:
-                            match_ids = [p.match_id for p in new_picks if p.match_id]
-                            if match_ids:
-                                with agent.db.get_session() as _isess:
-                                    _matches = _isess.query(
-                                        Match.home_team_id, Match.away_team_id,
-                                    ).filter(id_in(_isess, Match.id, match_ids)).all()
-                                    _team_ids = [
-                                        tid
-                                        for m in _matches
-                                        for tid in (m.home_team_id, m.away_team_id)
-                                        if tid
-                                    ]
-                                    if _team_ids:
-                                        _today_start = datetime.combine(
-                                            date.today(), datetime.min.time()
-                                        )
-                                        # Check total injury records for today across all teams
-                                        _any_today = (
-                                            _isess.query(Injury)
-                                            .filter(Injury.updated_at >= _today_start)
-                                            .count()
-                                        )
-                                        # No injury records at all today → budget exhausted
-                                        injury_budget_exhausted = _any_today == 0
-                                        _inj_total = (
-                                            _isess.query(Injury)
-                                            .filter(id_in(_isess, Injury.team_id, _team_ids))
-                                            .count()
-                                        )
-                                        no_injury_data = _inj_total == 0
-                                        if not no_injury_data:
-                                            _fresh = (
-                                                _isess.query(Injury)
-                                                .filter(
-                                                    id_in(_isess, Injury.team_id, _team_ids),
-                                                    Injury.updated_at >= _today_start,
-                                                )
-                                                .count()
-                                            )
-                                            injury_data_stale = _fresh == 0
-                        except Exception as _ierr:
-                            logger.debug(f"Injury data check failed: {_ierr}")
+                        # The card's injury line went in Stage 41 (2026-12-02):
+                        # its producer was deleted in Stage 40, so it could only
+                        # ever report stale data -- false information to the client.
                         await agent.telegram.send_daily_picks(
                             new_picks, stats=stats, dropped_picks=dropped_picks,
-                            no_injury_data=no_injury_data,
-                            injury_data_stale=injury_data_stale,
-                            injury_budget_exhausted=injury_budget_exhausted,
                             force=force_picks,
                             # The Telegram message is this system's betting
                             # action. In paper mode it must be unmistakable.

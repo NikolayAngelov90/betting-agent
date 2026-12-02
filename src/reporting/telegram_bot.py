@@ -224,7 +224,7 @@ class TelegramNotifier:
                 logger.error(f"Failed to initialize Telegram bot: {e}")
         return self._bot
 
-    async def send_daily_picks(self, picks: List[BetRecommendation], stats: dict = None, dropped_picks: list = None, no_injury_data: bool = False, injury_data_stale: bool = False, injury_budget_exhausted: bool = False, force: bool = False, paper_mode: bool = False, experiment=None, no_picks_outcome: str = None):
+    async def send_daily_picks(self, picks: List[BetRecommendation], stats: dict = None, dropped_picks: list = None, force: bool = False, paper_mode: bool = False, experiment=None, no_picks_outcome: str = None):
         """Send daily picks summary via Telegram with rich formatting.
 
         ``paper_mode`` prefixes an unmistakable banner. This message IS this
@@ -284,9 +284,7 @@ class TelegramNotifier:
             return
 
         message, header = self._build_daily_picks_message(
-            picks, dropped_picks=dropped_picks, no_injury_data=no_injury_data,
-            injury_data_stale=injury_data_stale,
-            injury_budget_exhausted=injury_budget_exhausted, force=force,
+            picks, dropped_picks=dropped_picks, force=force,
             paper_mode=paper_mode, experiment=experiment)
 
         await self._send_chunked(message, header, report="daily picks",
@@ -345,8 +343,7 @@ class TelegramNotifier:
 
     def _build_daily_picks_message(
             self, picks: List[BetRecommendation], *, dropped_picks: list = None,
-            no_injury_data: bool = False, injury_data_stale: bool = False,
-            injury_budget_exhausted: bool = False, force: bool = False,
+            force: bool = False,
             paper_mode: bool = False, experiment=None):
         """Build the daily-picks card. Returns ``(message, header)``.
 
@@ -519,14 +516,6 @@ class TelegramNotifier:
             for dp in dropped_picks:
                 safe_match = html_escape(dp.match)
                 lines.append(f"  • {safe_match} — {html_escape(dp.market)}")
-
-        if no_injury_data and picks:
-            if injury_budget_exhausted:
-                lines.append("\n⚠️ <i>Injury data unavailable (API budget exhausted, no cached data).</i>")
-            else:
-                lines.append("\n⚠️ <i>Injury data unavailable for some matches (limited API coverage for these leagues).</i>")
-        elif injury_data_stale and picks:
-            lines.append("\n⚠️ <i>Using yesterday's injury data (today's API budget exhausted).</i>")
 
         # Send (split if needed)
         message = "\n".join(lines)

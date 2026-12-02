@@ -174,5 +174,8 @@ def test_the_MANIFEST_holds_hashes_and_counts_never_prices():
         assert v["faithfulness"]["pick_runs"]["fields_off"] == {}, day
         assert v["faithfulness"]["picks"]["fields_off"] == {}, day
     blob = json.dumps(man)
+    # ANCHOR first: an absence over the wrong text passes silently
+    assert "output_hash" in blob
+    assert "input_digests" in blob
     for word in ("odds_value", "\"price\"", "bookmaker\":"):
         assert word not in blob, f"{word} in the committed manifest"

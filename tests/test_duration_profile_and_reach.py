@@ -521,7 +521,7 @@ def test_the_FOLD_BLOCK_carries_BOTH_HALVES_of_the_qualification():
         "run_baseline no longer refuses on the missing halves")
 
 
-def test_the_INJURY_PRODUCER_is_DELETED_and_the_CARD_reader_KEPT():
+def test_the_INJURY_PRODUCER_and_the_CARD_LINE_are_DELETED():
     """Stage 40, 2026-12-02: the deletion registered in Stage 36, TAKEN.
 
     Gone: the scraper (its only source, API-Football, suspended since
@@ -531,10 +531,11 @@ def test_the_INJURY_PRODUCER_is_DELETED_and_the_CARD_reader_KEPT():
     picks, shadow picks, pick_runs and card text hash-identical before and
     after.
 
-    KEPT, ON PURPOSE: the card's three injury flags in `main()` read the
-    `injuries` table and render a line on the card, and Stage 40 may not
-    change card text. With no producer that line can only ever read the
-    table as stale; whether it should stay is the operator's decision.
+    THE CARD LINE went in Stage 41 (2026-12-02), the operator's decision:
+    with no producer it could only ever report stale injury data ("API budget
+    exhausted"), which is false information to the client. Picks, shadow
+    picks and pick_runs hash-identical on the frozen days; card text differs
+    by that line only (11-29's card carried it, 11-28's did not).
     """
     import importlib.util
 
@@ -543,9 +544,14 @@ def test_the_INJURY_PRODUCER_is_DELETED_and_the_CARD_reader_KEPT():
     agent = pathlib.Path("src/agent/betting_agent.py").read_text(
         encoding="utf-8")
     assert "InjuryScraper" not in agent and "injury_tracker" not in agent
-    assert "injury_data_stale=injury_data_stale" in agent, (
-        "the card's injury flags were removed: that changes card text, "
-        "which is the operator's decision, not this deletion's")
+    tg = pathlib.Path("src/reporting/telegram_bot.py").read_text(
+        encoding="utf-8")
+    for gone in ("injury_data_stale", "no_injury_data",
+                 "injury_budget_exhausted", "Injury data unavailable",
+                 "yesterday's injury data"):
+        assert gone not in agent and gone not in tg, (
+            f"{gone!r} is back: the card would report injury data that "
+            f"nothing produces")
     fe = pathlib.Path("src/features/feature_engineer.py").read_text(
         encoding="utf-8")
     assert "InjuryFeatures" not in fe
