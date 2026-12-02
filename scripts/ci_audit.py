@@ -97,7 +97,9 @@ LOGS = pathlib.Path("ci_logs")
 #: a new file under `.github/workflows/` fails the suite until it is either
 #: listed here or named in `UNAUDITED_WORKFLOWS` with a reason.
 WORKFLOWS = ("daily-picks.yml", "closing-lines.yml", "paper-trading-report.yml",
-             "ci-audit.yml", "h1-collect.yml", "fixture-horizon-probe.yml",
+             "ci-audit.yml", "fixture-horizon-probe.yml",
+             # `h1-collect.yml` REMOVED 2026-12-02 (Stage 40) with the file:
+             # H1 retired 2026-11-25 and its machinery was deleted.
              # ADDED 2026-10-21 WITH THE WORKFLOW ITSELF, in the same commit.
              # `ci-audit.yml` was created on 2026-09-25 and added here a month
              # later, and eight of its red runs survived unrecorded in the
@@ -163,9 +165,6 @@ UNAUDITED_WORKFLOWS: Dict[str, str] = {}
 #: ledger rows, which is where the eight unrecorded `ci-audit` reds were
 #: eventually found by hand.
 #:
-#: `h1-collect` is deliberately NOT here. It exits 0 on every terminal stop
-#: state, so a red there means a crash or a timeout — a real finding about a
-#: sized experiment losing a day, and nothing else reports it.
 NEVER_ALARM_WORKFLOWS = ("ci-audit", "fixture-horizon-probe")
 
 #: How far back "recently produced data" looks. Not a threshold on the metric —

@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import List, Optional, Dict
 
 from src.scrapers.flashscore_scraper import FlashscoreScraper
-from src.scrapers.injury_scraper import InjuryScraper
 from src.scrapers.historical_loader import HistoricalDataLoader
 from src.scrapers.apifootball_scraper import APIFootballScraper
 from src.scrapers.footballdataorg_scraper import FootballDataOrgScraper
@@ -259,7 +258,6 @@ class FootballBettingAgent:
         self.scraper = FlashscoreScraper(self.config)
         self.historical_loader = HistoricalDataLoader(self.config)
         self.apifootball = APIFootballScraper(self.config)
-        self.injury_tracker = InjuryScraper(self.config, apifootball=self.apifootball)
         self.footballdataorg = FootballDataOrgScraper(self.config)
         self.theodds = TheOddsScraper(self.config)
         self.feature_engineer = FeatureEngineer()
@@ -726,66 +724,9 @@ class FootballBettingAgent:
         # scraping (~12s/match) is unreliable due to Cloudflare blocking in CI.
         self.scraper.close_driver()
 
-        # 4. Injury data (cap at 12 min — API-Football calls can be slow).
-        # Today's fixtures are fetched first, sorted by league tier so that on high-
-        # fixture days (88+ in run #134) the top leagues are covered before timeout.
-        # Tier order: top-5 → major European → second tier → rest.
-        _INJURY_TIER1 = {
-            "england/premier-league", "germany/bundesliga", "spain/laliga",
-            "italy/serie-a", "france/ligue-1",
-        }
-        _INJURY_TIER2 = {
-            "netherlands/eredivisie", "portugal/primeira-liga", "turkey/super-lig",
-            "belgium/jupiler-pro-league", "scotland/premiership",
-            "europe/champions-league", "europe/europa-league",
-        }
-
-        def _injury_league_rank(league: str) -> int:
-            if league in _INJURY_TIER1:
-                return 0
-            if league in _INJURY_TIER2:
-                return 1
-            return 2
-
-        _today_start = datetime.combine(date.today(), datetime.min.time())
-        _today_end = _today_start + timedelta(days=1)
-        _injury_today_ids: list = []
-        _injury_pending_ids: list = []
-        try:
-            with self.db.get_session() as _isess:
-                # Fetch today's fixtures with league info for tier-sorting
-                _today_rows = _isess.query(Match.id, Match.league).filter(
-                    Match.is_fixture == True,
-                    Match.match_date >= _today_start,
-                    Match.match_date < _today_end,
-                ).all()
-                # Sort by tier so tier-1 leagues are always processed first
-                _today_rows_sorted = sorted(
-                    _today_rows, key=lambda r: _injury_league_rank(r[1] or "")
-                )
-                _injury_today_ids = [row[0] for row in _today_rows_sorted]
-                _injury_pending_ids = [
-                    row[0] for row in _isess.query(SavedPick.match_id)
-                    .filter(SavedPick.result.is_(None))
-                    .distinct()
-                    .all()
-                ]
-        except Exception:
-            pass
-        _today_set = set(_injury_today_ids)
-        _injury_priority_ids = _injury_today_ids + [
-            mid for mid in _injury_pending_ids if mid not in _today_set
-        ]
-        try:
-            await asyncio.wait_for(
-                self.injury_tracker.update(priority_fixture_ids=_injury_priority_ids),
-                timeout=720,  # 12 min (up from 8) — 88 fixtures × ~8s = ~12 min worst case
-            )
-            logger.info("Injury update complete")
-        except asyncio.TimeoutError:
-            logger.warning("Injury update timed out after 12 minutes")
-        except Exception as e:
-            logger.error(f"Injury update failed: {e}")
+        # 4. Injury data: the producer was DELETED in Stage 40 (2026-12-02).
+        #    API-Football, its only source, has been suspended since
+        #    2026-11-29, and since Stage 36 nothing that selects reads it.
 
         # 5. Fit/update prediction models
         try:
@@ -1371,12 +1312,9 @@ class FootballBettingAgent:
                                              feature_names=feature_names,
                                              league=league)
 
-        # Fetch injury data in parallel — local-DB reads
-        home_injuries, away_injuries = await asyncio.gather(
-            self.injury_tracker.get_injury_summary(home_id),
-            self.injury_tracker.get_injury_summary(away_id),
-        )
-        injury_report = {"home": home_injuries, "away": away_injuries}
+        # The injury report's producer was deleted in Stage 40; the field
+        # stays on MatchAnalysis, empty, as on the zero-coverage path.
+        injury_report = {}
 
         # Build context for reasoning
         context = self._build_context(features, injury_report)
@@ -2478,17 +2416,6 @@ class FootballBettingAgent:
                     taken_odds=values["odds"], taken_at=values["created_at"],
                 )
 
-                # AC4: warn when a new pick has no injury data for its match
-                match_row = session.query(Match).filter(Match.id == pick.match_id).first()
-                if match_row:
-                    injury_count = session.query(Injury).filter(
-                        Injury.team_id.in_([match_row.home_team_id, match_row.away_team_id])
-                    ).count()
-                    if injury_count == 0:
-                        logger.warning(
-                            f"Pick saved with no injury data for fixture {pick.match_id} "
-                            f"({pick.match}) — injury features will be zero"
-                        )
 
             session.commit()
             logger.info(f"Saved {len(new_picks)} new picks to database (skipped {len(picks) - len(new_picks)} duplicates)")
@@ -4802,14 +4729,6 @@ class FootballBettingAgent:
                 f"home wins {h2h_home_pct:.0%} of the time."
             )
 
-        # Injury impact
-        home_injured = injury_report.get("home", {}).get("total_injured", 0)
-        away_injured = injury_report.get("away", {}).get("total_injured", 0)
-        if home_injured or away_injured:
-            context["injury_impact"] = (
-                f"Injuries: home {home_injured} out, away {away_injured} out."
-            )
-
         # xG data for decision support
         context["home_xg_avg"] = features.get("home_xg_avg", 0.0)
         context["away_xg_avg"] = features.get("away_xg_avg", 0.0)
@@ -4826,7 +4745,6 @@ class FootballBettingAgent:
         self.scraper.close_driver()
         await self.scraper.close()
         await self.apifootball.close()
-        await self.injury_tracker.close()
         await self.historical_loader.close()
         await self.theodds.close()
         logger.info("Agent shutdown complete")

@@ -52,19 +52,6 @@ class TestH2HFeatures:
         assert result["h2h_btts_percentage"] == 1.0
 
 
-class TestInjuryFeatures:
-    """Tests for injury impact features."""
-
-    def test_empty_injury_features(self):
-        from src.features.injury_features import InjuryFeatures
-        inj = InjuryFeatures.__new__(InjuryFeatures)
-        result = inj._empty_injury_features()
-        assert result["total_injured"] == 0
-        assert result["defensive_stability_score"] == 1.0
-        assert result["attacking_threat_score"] == 1.0
-        assert result["goalkeeper_available"] is True
-
-
 class TestTeamFeatures:
     """Tests for team form features."""
 

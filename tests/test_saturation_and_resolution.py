@@ -35,17 +35,6 @@ _spec = importlib.util.spec_from_file_location(
 ci = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ci)
 
-from scripts.h1_collection_check import (
-    APPARATUS_STATES,
-    COLLECTION_STATES,
-    COLLECTION_TERMINAL_STATES,
-    CREDIT_CEILING,
-    TARGET_N,
-    apparatus_state,
-    collection_stop,
-    effective_bound,
-)
-from src.data.odds_quota import H1_RESERVED_CREDITS
 
 
 # ══════════════════ A: SATURATION REMOVED ═══════════════════════════════════
@@ -190,124 +179,7 @@ def test_an_UNRESOLVED_run_still_alarms():
 
 # ══════════════════ C: THIRD OUTCOME REGISTERED ═════════════════════════════
 
-def test_the_apparatus_states_are_registered_and_exhaustive():
-    assert APPARATUS_STATES == ("DID_NOT_START", "RUNNING_AND_FAILING",
-                                "RUNNING_AND_FINE")
-
-
-@pytest.mark.parametrize("in_window,raw,n,expected,alarms", [
-    (False, 103, 0, "DID_NOT_START", False),
-    (False, 0, 0, "DID_NOT_START", False),
-    (False, 400, 12, "DID_NOT_START", False),
-    (True, 103, 0, "RUNNING_AND_FAILING", True),
-    (True, 400, 12, "RUNNING_AND_FINE", False),
-])
-def test_all_three_apparatus_states(in_window, raw, n, expected, alarms):
-    a = apparatus_state(in_window=in_window, raw_rows=raw, n_fixtures=n)
-    assert a.state == expected
-    assert a.alarms is alarms
-
-
-def test_a_correct_zero_OUTSIDE_the_window_does_not_alarm():
-    """The 2026-10-02 case: 103 observations, 0 trajectories, window not open."""
-    a = apparatus_state(in_window=False, raw_rows=103, n_fixtures=0)
-    assert a.state == "DID_NOT_START" and a.alarms is False
-    assert "HAS NOT STARTED" in a.message
-    assert "not working" not in a.message, (
-        "a correct zero is still being described as a broken apparatus")
-
-
-def test_POSITIVE_CONTROL_the_alarm_STILL_fires_inside_the_window():
-    """The only reason to trust the silence above."""
-    a = apparatus_state(in_window=True, raw_rows=103, n_fixtures=0)
-    assert a.state == "RUNNING_AND_FAILING"
-    assert a.alarms is True, (
-        "nothing alarms for a genuinely failing apparatus — the third state "
-        "was added by deleting the detector")
-    assert "not working" in a.message
-
-
-def test_the_three_apparatus_states_PRINT_DIFFERENTLY():
-    seen = {}
-    for kw in (dict(in_window=False, raw_rows=103, n_fixtures=0),
-               dict(in_window=True, raw_rows=103, n_fixtures=0),
-               dict(in_window=True, raw_rows=400, n_fixtures=12)):
-        a = apparatus_state(**kw)
-        seen[a.state] = str(a)
-    assert set(seen) == set(APPARATUS_STATES)
-    assert len(set(seen.values())) == 3
-
-
-def test_the_window_comes_from_ONE_definition():
-    """`in_window` must derive from the reservation window, not a second
-    calendar — a third date literal here is THE HABIT."""
-    src = pathlib.Path("scripts/h1_collection_check.py").read_text(encoding="utf-8")
-    assert "from src.data.odds_quota import h1_reservation" in src
-    assert "h1_reservation() > 0" in src
-
-
 # ══════════════════ D: CEILINGS COLLAPSED ═══════════════════════════════════
-
-def test_there_is_ONE_credit_bound():
-    """`CREDIT_CEILING` caps the reservation; it is not a parallel limb."""
-    assert effective_bound(H1_RESERVED_CREDITS) == H1_RESERVED_CREDITS
-    assert effective_bound(CREDIT_CEILING + 50) == CREDIT_CEILING, (
-        "a reservation above the registered ceiling is honoured — the "
-        "registration no longer caps the allocation")
-    assert effective_bound(10) == 10
-
-
-def test_CEILING_HIT_HAS_a_reachable_path_and_it_is_STATED():
-    """The dead state is alive, by a named input: a reservation exceeding the
-    registered ceiling, which is a misconfiguration the state names."""
-    s = collection_stop(n_fixtures=0, credits_spent=CREDIT_CEILING,
-                        raw_rows=9, reservation=CREDIT_CEILING + 50)
-    assert s.state == "CEILING_HIT"
-    assert "misconfiguration" in s.reason
-    assert "EXCEEDS" in s.reason
-
-
-def test_the_normal_arrangement_reports_the_RESERVATION():
-    s = collection_stop(n_fixtures=0, credits_spent=H1_RESERVED_CREDITS,
-                        raw_rows=9, reservation=H1_RESERVED_CREDITS)
-    assert s.state == "RESERVATION_EXHAUSTED"
-    assert str(CREDIT_CEILING) in s.reason, (
-        "the registered ceiling is not mentioned, so a reader cannot tell it "
-        "was never reached")
-
-
-def test_an_UNREADABLE_ledger_is_its_OWN_state_not_a_ceiling_event():
-    """The split. Folding this into CEILING_HIT reported a halt-for-ignorance
-    as a halt-at-a-bound."""
-    s = collection_stop(n_fixtures=5, credits_spent=None, raw_rows=9)
-    assert s.state == "BUDGET_UNREADABLE"
-    assert s.halt is True
-    assert "NOT a bound being reached" in s.reason
-
-
-def test_the_terminal_states_are_FIVE_and_all_DISTINGUISHABLE():
-    """Four became five — a SPLIT, not an addition, and reported as such."""
-    assert len(COLLECTION_TERMINAL_STATES) == 5
-    assert COLLECTION_STATES[0] == "COLLECTING"
-    cases = [
-        dict(n_fixtures=TARGET_N, credits_spent=10, raw_rows=9,
-             reservation=H1_RESERVED_CREDITS),
-        dict(n_fixtures=0, credits_spent=H1_RESERVED_CREDITS, raw_rows=9,
-             reservation=H1_RESERVED_CREDITS),
-        dict(n_fixtures=0, credits_spent=CREDIT_CEILING, raw_rows=9,
-             reservation=CREDIT_CEILING + 50),
-        dict(n_fixtures=0, credits_spent=H1_RESERVED_CREDITS, raw_rows=0,
-             reservation=H1_RESERVED_CREDITS),
-        dict(n_fixtures=0, credits_spent=None, raw_rows=9,
-             reservation=H1_RESERVED_CREDITS),
-    ]
-    lines = {}
-    for kw in cases:
-        s = collection_stop(**kw)
-        lines[s.state] = str(s)
-    assert set(lines) == set(COLLECTION_TERMINAL_STATES), set(lines)
-    assert len(set(lines.values())) == 5, "two terminal states print the same"
-
 
 # ══════════════════ E: ENVELOPE RE-ATTRIBUTED ═══════════════════════════════
 #

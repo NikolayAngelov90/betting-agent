@@ -343,7 +343,10 @@ def test_the_DEFERRED_set_is_H1s_and_carries_its_DATE():
 #: silently; deliberately NOT an alarm, because a check that fires every day on
 #: a pre-existing backlog is the `fixtures_zero_active` shape for the sixth
 #: time. Lower these as findings are wired or deleted.
-BACKLOG = {"no_consumer": 33, "orphan_cluster": 14, "tables": 0}
+#: LOWERED 2026-12-02, Stage 40: 33 -> 32. The H1 scripts and the injury
+#: producer went; InjuryScraper left the list and three h1_window symbols
+#: whose only consumers were the deleted scripts were deleted with them.
+BACKLOG = {"no_consumer": 32, "orphan_cluster": 14, "tables": 0}
 #: `tables` fell 1 -> 0 on 2026-10-12, and NOT by a fix: `injury_observations`
 #: moved into AWAITING_CONSUMER with a named consumer and a re-triage date.
 #: The floor drops because the declaration is the clearing action, which is

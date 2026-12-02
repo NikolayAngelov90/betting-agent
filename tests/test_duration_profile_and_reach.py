@@ -140,18 +140,6 @@ def test_the_REGISTERED_60_and_the_8_4_RESIDUAL_are_UNTOUCHED():
     assert sd.EFFECTIVE_MIN_MARGIN == {"weekday": 60, "weekend": 60}
 
 
-def test_the_INJURY_loop_is_still_SEQUENTIAL_so_the_finding_stands():
-    """The classification must not go stale while the fix is deferred."""
-    src = pathlib.Path("src/scrapers/injury_scraper.py").read_text(
-        encoding="utf-8")
-    assert "sequential API+DB loop" in src, (
-        "the injury scraper no longer describes itself as a sequential loop; "
-        "re-profile before relying on the 9.7-minute figure")
-    assert "asyncio.gather" not in src, (
-        "the loop became concurrent -- that is the optimisation Part A said "
-        "was available, and the duration profile must be re-measured")
-
-
 # ── PART B: weather reaches nothing — MEASURED, with a negative control ────
 
 def test_TRAINING_SKIPS_WEATHER_BY_CONSTRUCTION():
@@ -502,110 +490,6 @@ def test_the_CONFIG_KEY_went_with_the_producer():
             encoding="utf-8"), f"{f} removed the key without saying why"
 
 
-def test_INJURIES_are_NOT_deletable_because_they_HAVE_a_consumer():
-    """THE CONSUMER WAS DELETED in Stage 36 (2026-11-25), RECORDED, NOT ACTED ON.
-
-    `injury_*` FEATURES share weather's fate -- absent from the fitted names,
-    dropped by alignment. What made injuries value-affecting was
-    `analysis.injury_report` reaching `match_briefing._build_dossier`, the
-    Claude review prompt -- and that module is gone. What remains is
-    `injury_impact` in a reasoning string in `value_calculator`, which no
-    selection reads. So injuries now reach nothing value-affecting, and this
-    test's own message named that state: they "become deletable, which is a
-    different stage's decision". That deletion is REGISTERED as a later
-    stage; this test keeps the remaining consumer pinned until it is taken.
-    """
-    import importlib.util
-    assert importlib.util.find_spec("src.reporting.match_briefing") is None
-    vc = pathlib.Path("src/betting/value_calculator.py").read_text(
-        encoding="utf-8")
-    assert "injury_impact" in vc, (
-        "the last consumer of injuries is gone too: register that with the "
-        "pending injury-producer deletion")
-
-
-def test_the_INJURY_CAP_is_RECONCILED_to_ONE_definition():
-    """RETIRED-AND-REPLACED 2026-10-20. It pinned the three-way disagreement
-    -- docstring 30, code 15 twice, config 30 (production ran 30) -- so the
-    finding could not go stale. Reconciled: `DEFAULT_INJURY_BUDGET` is the one
-    definition and the docstring and the `config.get` default both reference
-    it.
-
-    THE VALUE IS UNCHANGED at 30, deliberately: production already ran 30, so
-    reconciling changes no behaviour. Raising it toward the re-derived 36
-    would change WHICH fixtures get injury data, which reaches the Claude
-    review prompt -- value-affecting, and a separate stage.
-    """
-    import src.scrapers.injury_scraper as m
-
-    assert m.DEFAULT_INJURY_BUDGET == 30
-    src = pathlib.Path("src/scrapers/injury_scraper.py").read_text(
-        encoding="utf-8")
-    code_lines = [l for l in src.splitlines()
-                  if not l.lstrip().startswith("#")]
-    code = chr(10).join(code_lines)
-    assert "max_injury = 15" not in code, (
-        "a bare 15 default is back in the code; the docstring and config both "
-        "say 30 and production runs 30")
-    assert code.count("DEFAULT_INJURY_BUDGET") >= 3, (
-        "the one definition is no longer referenced by both the assignment "
-        "and the config default")
-
-    import yaml
-
-    cfg = yaml.safe_load(pathlib.Path("config/config.example.yaml").read_text(
-        encoding="utf-8"))
-    assert (cfg.get("models") or {}).get("max_injury_budget") == 30, (
-        "the shipped budget moved; the 9.7-minute figure and the re-derivation "
-        "were both measured at 30")
-
-
-def test_the_RE_DERIVATION_states_that_30_was_NEVER_right_when_written():
-    """The stale derivation is corrected IN PLACE, naming what it referenced.
-
-    Its three inputs: a 300 s timeout that is now 720 s, an assumed ~11 s per
-    call against a measured 14-20 s, and the cap itself. Re-derived,
-    720 / 20 = 36, so 30 sits 120 s inside the timeout -- and under the 300 s
-    timeout it needed 600 s. It became correct when the timeout was raised for
-    an unrelated reason.
-    """
-    src = pathlib.Path("src/scrapers/injury_scraper.py").read_text(
-        encoding="utf-8")
-    # NUMBERS EXACT, PROSE CASE-INSENSITIVE. The first draft asserted
-    # "never safe when it was written" against a comment that writes it in
-    # capitals -- a case mismatch in my own test, which is the same family as
-    # the markdown-emphasis and line-wrap mismatches already hit in this file
-    # set. Figures must match exactly; wording should not fail on shouting.
-    for part in ("300s", "720s", "14-20s", "720 / 20 = 36"):
-        assert part in src, f"the re-derivation omits the figure {part!r}"
-    low = src.lower()
-    for phrase in ("never safe when it was written", "right by accident"):
-        assert phrase in low, f"the re-derivation omits {phrase!r}"
-    agent = pathlib.Path("src/agent/betting_agent.py").read_text(
-        encoding="utf-8")
-    assert "timeout=720" in agent, (
-        "the timeout moved again; re-derive the budget rather than trusting "
-        "the comment")
-    # AND NO CONCURRENCY CHANGE
-    inj = src
-    assert "asyncio.gather" not in inj, (
-        "the loop became concurrent -- that is value-affecting through the "
-        "budget claim and belongs in its own stage")
-    assert "budget-claim atomicity" in inj, (
-        "the comment no longer records why concurrency is deferred")
-
-
-def test_the_DB_WRITE_is_INSIDE_the_injury_loop():
-    """Measured by the call chain, because it decides whether concurrency
-    buys network time only or network AND database time."""
-    inj = pathlib.Path("src/scrapers/injury_scraper.py").read_text(
-        encoding="utf-8")
-    body = inj.split("async def _fetch_fixture_injuries", 1)[1][:2000]
-    assert "_api_get" in body and "self.db.get_session()" in body, (
-        "the per-fixture function no longer does both the API call and the DB "
-        "write; re-measure the ~19 s per fixture before costing concurrency")
-
-
 def test_the_FOLD_BLOCK_carries_BOTH_HALVES_of_the_qualification():
     """A count alone does not convey an anomalous mix."""
     import datetime as dt
@@ -635,3 +519,41 @@ def test_the_FOLD_BLOCK_carries_BOTH_HALVES_of_the_qualification():
     src = inspect.getsource(rb.main)
     assert 'for _k in ("era", "lifting_it", "multiply_determined_note")' in src, (
         "run_baseline no longer refuses on the missing halves")
+
+
+def test_the_INJURY_PRODUCER_is_DELETED_and_the_CARD_reader_KEPT():
+    """Stage 40, 2026-12-02: the deletion registered in Stage 36, TAKEN.
+
+    Gone: the scraper (its only source, API-Football, suspended since
+    2026-11-29), the `injury_*` features (no trained model read them), the
+    agent's update step and its `injury_impact` reasoning line (no selection
+    read it). Proven by the selection harness: all three frozen days'
+    picks, shadow picks, pick_runs and card text hash-identical before and
+    after.
+
+    KEPT, ON PURPOSE: the card's three injury flags in `main()` read the
+    `injuries` table and render a line on the card, and Stage 40 may not
+    change card text. With no producer that line can only ever read the
+    table as stale; whether it should stay is the operator's decision.
+    """
+    import importlib.util
+
+    for mod in ("src.scrapers.injury_scraper", "src.features.injury_features"):
+        assert importlib.util.find_spec(mod) is None, f"{mod} is back"
+    agent = pathlib.Path("src/agent/betting_agent.py").read_text(
+        encoding="utf-8")
+    assert "InjuryScraper" not in agent and "injury_tracker" not in agent
+    assert "injury_data_stale=injury_data_stale" in agent, (
+        "the card's injury flags were removed: that changes card text, "
+        "which is the operator's decision, not this deletion's")
+    fe = pathlib.Path("src/features/feature_engineer.py").read_text(
+        encoding="utf-8")
+    assert "InjuryFeatures" not in fe
+    for f in ("config/config.yaml", "config/config.example.yaml"):
+        p = pathlib.Path(f)
+        if not p.exists():
+            continue
+        import yaml
+        cfg = yaml.safe_load(p.read_text(encoding="utf-8"))
+        assert "max_injury_budget" not in (cfg.get("models") or {}), (
+            f"{f} still carries the budget of a producer that is gone")

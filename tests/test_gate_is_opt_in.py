@@ -227,7 +227,15 @@ from scripts.capture_critical import (
 #: RE-MEASURED 2026-12-02, Stage 40 Step 1: files 166 -> 167, not_critical
 #: 80 -> 81 (test_selection_harness.py, critical=False: the harness's pure
 #: as-of rules and comparison; the replay itself runs in its container).
-CENSUS = {"files": 167, "capture_critical": 86, "not_critical": 81}
+#: RE-MEASURED 2026-12-02, Stage 40 Step 2 (H1 machinery + injury producer
+#: deleted off the capture path): files 167 -> 154 (13 test files deleted:
+#: ten test_h1_*, test_two_month_counter, test_five_mechanisms_fire,
+#: test_dispatch_defaults_are_fundable); capture_critical 86 -> 74 (11 of
+#: those, plus test_duration_profile_and_reach.py RECLASSIFIED by the import
+#: graph -- its capture-path import was the injury scraper); not_critical
+#: 81 -> 80 (test_h1_analysis, test_h1_collection_check out; the
+#: reclassified file in).
+CENSUS = {"files": 154, "capture_critical": 74, "not_critical": 80}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -393,8 +401,12 @@ MUST_GATE = (
     ("test_market_separation.py", "test_1_home_away_must_never_populate_1x2"),
     ("test_market_separation.py",
      "test_every_mapped_bet_is_authoritative_for_its_market"),
-    ("test_h1_reservation_is_an_allocation.py",
-     "test_the_BLOCKER_H1_is_REFUSED_past_its_RESERVATION"),
+    # REPLACED 2026-12-02 (Stage 40): the H1 reservation test left with the
+    # H1 machinery. The budget-ledger control is now the update path's own
+    # routing through the credit ledger -- the same capture defect class
+    # (a claim that ignores the ledger), on code that outlives H1.
+    ("test_odds_credit_gate.py",
+     "test_update_routes_through_the_credit_ledger"),
 )
 
 
@@ -597,8 +609,22 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       6 in test_redaction_gate.py (a fake key through the redactor, the
     #       logger, an exception, an HTTP error body, a stored row and the CI
     #       annotation -- gating by the operator's ruling).
-    assert len(gate) == 1891, (
-        f"the gating selection is {len(gate)}, recorded 1891 — say what moved")
+    #   -201 2026-12-02, Stage 40 Step 2, by node id against 27d2137 (0
+    #       added): 184 DELETED with the H1 machinery and the injury producer
+    #       (test_h1_precondition 28, test_h1_enforced_stop 27,
+    #       test_h1_reservation_is_an_allocation 20, test_h1_credit_
+    #       attribution 16, test_saturation_and_resolution 15, test_h1_
+    #       collect_loop 14, test_h1_caller_reachability 11, test_h1_window_
+    #       is_one_source 9, test_dispatch_defaults_are_fundable 9, test_two_
+    #       month_counter 7, test_h1_analysis_path 7, test_five_mechanisms_
+    #       fire 7, test_duration_profile_and_reach 5, test_models 4,
+    #       test_scrapers 2, test_price_history_accumulates 1, test_features 1,
+    #       test_feature_projection_equivalence 1) and 17 RECLASSIFIED out of
+    #       the gate (test_duration_profile_and_reach.py, whose capture-path
+    #       import was the deleted injury scraper). Proven by the selection
+    #       harness: three frozen days hash-identical.
+    assert len(gate) == 1690, (
+        f"the gating selection is {len(gate)}, recorded 1690 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -835,8 +861,14 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2026-12-02, Stage 40 Step 1: +15 by node id, all in
     #   test_selection_harness.py (the as-of rules, canonical form, per-field
     #   comparison, discovery order, the manifest carries no prices).
-    assert len(nong) == 1340, (
-        f"the non-gating selection is {len(nong)}, recorded 1340")
+    #   2026-12-02, Stage 40 Step 2: -76 / +19 by node id. Deleted: test_h1_
+    #   analysis 36, test_h1_collection_check 33, test_entrypoints_are_
+    #   invocable 5 (the deleted scripts' entry-point cases and the h1-collect
+    #   exclusion), test_alarm_surface 1, and the positive control's old
+    #   parametrisation 1 (renamed, below). Added: the 17 reclassified from
+    #   the gate, the injury-deletion test, the control's new parametrisation.
+    assert len(nong) == 1283, (
+        f"the non-gating selection is {len(nong)}, recorded 1283")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

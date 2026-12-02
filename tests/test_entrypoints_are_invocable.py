@@ -34,8 +34,7 @@ WORKFLOWS_DIR = pathlib.Path(".github/workflows")
 #: Entry points a workflow invokes.
 ENTRY_POINTS = [
     "scripts/ci_audit.py",
-    "scripts/h1_collection_check.py",
-    "scripts/h1_collect.py",
+    # h1_collection_check.py and h1_collect.py DELETED 2026-12-02 (Stage 40)
     "scripts/fixture_horizon_probe.py",
     "scripts/refresh_and_capture.py",
     "scripts/mark_1x2_assignment_corruption.py",
@@ -63,7 +62,7 @@ ENTRY_POINTS = [
 #: sized experiment is still an edit. The set is PINNED so it cannot grow
 #: silently in the meantime.
 SCRIPT_FORM_LATENT = {
-    "scripts/h1_collect.py",
+    # h1_collect.py left with its deletion, 2026-12-02 (Stage 40)
     "scripts/refresh_and_capture.py",
 }
 
@@ -286,11 +285,8 @@ def test_the_NEVER_ALARM_set_states_its_cost_for_each_member():
     for member in ci.NEVER_ALARM_WORKFLOWS:
         assert member in block, (
             f"{member} is in NEVER_ALARM_WORKFLOWS with no reason beside it")
-    # and h1-collect must NOT be silenced: a red there is a lost collection day
-    assert "h1-collect" not in ci.NEVER_ALARM_WORKFLOWS
-    assert "h1-collect" in block, (
-        "the set does not record WHY h1-collect is excluded from it, so the "
-        "next reader may add it for symmetry")
+    # h1-collect's exclusion was asserted here until 2026-12-02, when the
+    # workflow was deleted with H1's machinery (Stage 40).
 
 
 def test_the_audit_step_needs_no_DATABASE_and_asks_for_none():

@@ -243,10 +243,6 @@ DAYS: int = (UNTIL - FROM).days
 #: The last day on which collection can happen.
 LAST_DAY: _date = _date.fromordinal(UNTIL.toordinal() - 1)
 
-#: The day the rate decision is taken, and WHY it is that day: it must fall
-#: where a projection can still change the plan, which is the midpoint.
-RATE_DECISION: _date = _date.fromordinal(FROM.toordinal() + DAYS // 2 - 1)
-
 
 def contains(day: _date) -> bool:
     """Whether `day` is a collection day. Half-open, like the constants."""
@@ -275,42 +271,3 @@ def days_list() -> Tuple[_date, ...]:
                  for o in range(FROM.toordinal(), UNTIL.toordinal()))
 
 
-def month_keys() -> Tuple[_date, ...]:
-    """Every credit-ledger month key the window touches, in order.
-
-    THE DERIVATION LIVES HERE. `month_key()` is the ledger's key for a
-    calendar month (its first day), and two callers each deriving it off the
-    WALL CLOCK is what made the stop read `credits=0/168` with 168 credits
-    spent. A window that straddles a month boundary touches two keys, and a
-    consumer that assumes one would silently read the wrong row.
-    """
-    keys, cur = [], FROM.replace(day=1)
-    while cur < UNTIL:
-        keys.append(cur)
-        cur = _next_month(cur)
-    return tuple(keys)
-
-
-def _next_month(first_of_month: _date) -> _date:
-    y, m = first_of_month.year, first_of_month.month
-    return _date(y + 1, 1, 1) if m == 12 else _date(y, m + 1, 1)
-
-
-def straddles_a_month() -> bool:
-    """Whether the window crosses a credit reset.
-
-    It does not today — FROM is itself a reset — and a consumer that needs to
-    know asks here rather than comparing `.month` itself.
-    """
-    return len(month_keys()) > 1
-
-
-def as_datetimes() -> Tuple[_datetime, _datetime]:
-    """`(from, until)` at midnight, for the observation-window queries.
-
-    `load_observations` compares against `observed_at`, a datetime, and a
-    caller doing `datetime.combine(FROM, time.min)` is one more derivation
-    outside this module.
-    """
-    return (_datetime.combine(FROM, _datetime.min.time()),
-            _datetime.combine(UNTIL, _datetime.min.time()))

@@ -476,3 +476,16 @@ and 5. Nothing measured, nothing published.*
   same evening, is the risk the directive excludes. The clock class that
   cost 12-01 is guarded meanwhile by Stage 39 A (`gate-clock-purity.yml`).
   The H1 RETIREMENT record stays readable in `src/data/h1_window.py`.
+* **Stage 40 (2026-12-02) — taken, behind a harness.** Step 1 built the
+  offline differential harness (`scripts/selection_harness.py`, commit
+  `27d2137`); Step 2 deleted the H1 machinery and the injury producer
+  everywhere EXCEPT `odds_quota.py` and `theodds_scraper.py`, proven
+  hash-identical on three frozen days (11-28, 11-29, 12-02). KEPT, on
+  purpose: the card's three injury flags read the `injuries` table and
+  render a line on the card, which this stage may not change -- with no
+  producer that line can only ever read the table as stale, so whether it
+  stays is the operator's decision. Tables left in place (no schema change
+  in Stage 40), registered for a later stage: `injuries`, `players`,
+  `injury_observations`. Diagnosed finding [6] is FIXED by this deletion.
+  Step 3 (the capture path: `odds_quota.py`, `theodds_scraper.py`, and the
+  rest of `h1_window.py` with the H1 calendar guards) is separate.

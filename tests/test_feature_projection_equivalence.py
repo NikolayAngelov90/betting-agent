@@ -123,7 +123,6 @@ def _engine(db):
     fe.db = db
     fe.team_features.db = db
     fe.h2h_features.db = db
-    fe.injury_features.db = db
     return fe
 
 
@@ -295,22 +294,6 @@ class TestFeatureProjectionEquivalence:
         assert feats["league_avg_goals"] > 0                         # league features
         assert feats["home_implied_prob"] > 0                        # bookmaker odds
         assert feats["max_abs_movement"] > 0                         # odds movement
-
-    def test_injury_features_survive_the_join_projection(self, db):
-        """The Injury→Player join now selects only player columns."""
-        from src.features.injury_features import InjuryFeatures
-        _, ids = _seed(db)
-
-        inj = InjuryFeatures()
-        inj.db = db
-        feats = inj.get_injury_features(ids[0])
-
-        assert feats["total_injured"] == 2
-        assert feats["key_players_injured"] == 1   # only P4 is flagged key
-        assert feats["defenders_out"] == 1
-        assert feats["attackers_out"] == 1
-        assert feats["goalkeeper_available"] is True
-        assert feats["defensive_stability_score"] < 1.0
 
     def test_standings_projection_still_ranks_teams(self, db):
         """_get_league_standings switched Team rows for an (id, name) projection."""

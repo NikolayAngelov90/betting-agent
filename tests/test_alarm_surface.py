@@ -199,16 +199,6 @@ def test_a_CRASH_reds_the_job_but_is_NOT_a_finding():
         "the crash path describes itself as an alarm")
 
 
-def test_H1s_DID_NOT_START_is_not_on_the_audits_alarm_path():
-    """It is an H1 apparatus state reported by `h1_collection_check`, not a run
-    verdict. Outside the audit's alarm set entirely, and that is why it does
-    not need an entry in `--fail-on`."""
-    from scripts.h1_collection_check import APPARATUS_STATES
-
-    assert "DID_NOT_START" in APPARATUS_STATES
-    assert "DID_NOT_START" not in _fail_on()
-
-
 def test_the_FULL_alarm_surface_is_enumerated_here():
     """The list, so the surface is read rather than reconstructed.
 

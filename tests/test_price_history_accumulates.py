@@ -178,10 +178,6 @@ _SNAPSHOT_READERS = {
     # This detector is the second kind.
     "pick_resend.py": (
         "names the table in CENSUS_TABLES to prove the resend writes nothing"),
-    "h1_precondition.py": (
-        "H1's zero-collection alarm. Counts trajectories per day from "
-        "odds_snapshots to tell a silent zero from a real one; no session is "
-        "held open past the read and nothing reaches a model"),
     # the DETECTOR, 2026-10-11. It names the table in its coverage table and
     # in a comment; it issues no query and opens no session. It was caught by
     # THIS guard on its first full run, which is the guard working: a file that
@@ -236,10 +232,6 @@ _SNAPSHOT_READERS = {
     "confident_backtest.py": (
         "Part D: the closing edge of generous prices on fixtures with a "
         "price path. Measures the history; feeds no prediction"),
-    # the RESEARCH consumer, wired 2026-10-10
-    "h1_collection_check.py": (
-        "H1's analysis. It MEASURES the price path; it does not feed a "
-        "prediction, so it is not a cohort event"),
     # THE SELECTION HARNESS, declared 2026-12-02 (Stage 40 Step 1). It COPIES
     # the table into a local frozen SQLite snapshot as of a past pick step,
     # so a replay sees what that run saw. Writes nothing to production and
@@ -319,27 +311,11 @@ def test_no_snapshot_READER_sits_on_the_prediction_path():
     assert not forbidden, (
         "a declared snapshot reader lives on the prediction path: "
         + ", ".join(forbidden) + " — bump CODE_REVISION or move the read out")
-    # and the research consumer must be a SCRIPT, not library code
-    assert pathlib.Path("scripts/h1_collection_check.py").exists(), (
-        "h1_collection_check.py moved — re-check which tree it now lives in")
-
-
-def test_the_analysis_reads_SNAPSHOTS_and_NOT_the_overwritten_table():
-    """The positive half: H1 must read the append-only table, by inspection.
-
-    Asserted on the source rather than by running a query, so it holds without
-    a database and fails loudly if the read is ever pointed back at `odds`.
-    """
-    txt = _code_lines(
-        pathlib.Path("scripts/h1_collection_check.py").read_text(encoding="utf-8"))
-    assert "FROM odds_snapshots" in txt, (
-        "H1's analysis no longer reads odds_snapshots — if it reads `odds`, n "
-        "is structurally zero because that table keeps one instant per series")
-    assert "FROM odds o" not in txt, (
-        "H1's analysis reads the OVERWRITTEN `odds` table again")
-    assert "o.observed_at" in txt, (
-        "the instant column is `observed_at` on odds_snapshots; `timestamp` "
-        "belongs to `odds`")
+    # NOT VACUOUS: a declared reader that is live must exist where the scan
+    # looks. Until 2026-12-02 this named `h1_collection_check.py`, deleted
+    # with H1's machinery (Stage 40); `quote_age.py` is a live declared one.
+    assert pathlib.Path("scripts/quote_age.py").exists(), (
+        "quote_age.py moved -- re-check which tree the declared readers live in")
 
 
 def test_odds_table_shape_is_unchanged_for_existing_consumers():

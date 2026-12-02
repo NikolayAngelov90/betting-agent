@@ -85,8 +85,6 @@ HUMAN_INVOKED: Dict[str, str] = {
     "scripts/cohort_status.py":
         "required BY HAND before every commit (commit rules); no workflow "
         "invokes it, so its only caller is a person",
-    "scripts/h1_collection_check.py":
-        "the daily H1 check, read by a person during the 10-09..10-17 window",
     "scripts/pnc_scan.py":
         "this file",
 }
@@ -121,17 +119,6 @@ DECLARED_INTENTIONAL: Dict[str, str] = {
         "rather than deleted -- a figure measured inside the October window "
         "is not comparable with one measured inside November's, and the first "
         "attempt's n=4 belongs to those dates.",
-    "scripts/h1_collection_check.py:COLLECTION_STATES":
-        "a DECLARED state set. Its consumer is the test that enumerates the "
-        "states, deliberately: `fixtures_zero_active` happened four times "
-        "because a state set was inferred from code instead of written down.",
-    "scripts/h1_collection_check.py:APPARATUS_STATES":
-        "same: the apparatus states are enumerated so the alarm surface can "
-        "be read rather than reconstructed (tests/test_alarm_surface.py).",
-    "scripts/h1_collection_check.py:COLLECTION_TERMINAL_STATES":
-        "the terminal subset of the above; four reachable states plus one "
-        "dead branch were once claimed as five, which is why the subset is "
-        "named separately and pinned.",
     "src/scrapers/flashscore_scraper.py:DISCOVERY_STATES":
         "the discovery instrumentation's state set, same contract.",
     "scripts/calendar_marker_scan.py:nodeid":
@@ -140,12 +127,6 @@ DECLARED_INTENTIONAL: Dict[str, str] = {
         "the test harness, not a test. The scan classifies anything under "
         "tests/ as a test consumer, which is right for an assertion and "
         "wrong for a hook.",
-    "scripts/h1_precondition.py:PRECONDITION_STATES":
-        "a DECLARED state set, same contract as COLLECTION_STATES and "
-        "DISCOVERY_STATES. Its consumer is the test that enumerates the four "
-        "states, deliberately: H1 spent three days reporting `nothing to do` "
-        "for three different causes, and naming the states is what separated "
-        "NO_CARD from NO_FIXTURE_IN_BAND from UNEVALUATED.",
     "scripts/schedule_deadline.py:OBSERVED_EARLIEST_LOCAL_MIN":
         "a MEASURED anchor kept beside DEADLINE_PERCENTILES so a fallback "
         "can never drift laxer than the figure that justified the cron. Its "

@@ -64,8 +64,9 @@ def test_KNOWN_WRONG_the_WEATHER_entry_appears_in_the_harvest():
     Row 6 as written on 2026-08-07 named BOTH halves: *"Injury and weather
     features excluded from training but computed at predict time -> dropped by
     `_align_features`. Dead work on every fixture"*. It must be in the output,
-    and it must still read LIVE — because the weather half was deleted on
-    2026-10-20 and the **injury half is unchanged**.
+    and since 2026-12-02 it must read FIXED: the weather half was deleted on
+    2026-10-20 and the injury half on 2026-12-02 (Stage 40), so the predicate
+    that read LIVE for 116 days now reads False -- the control that it can.
     """
     rows = {r["id"]: r for r in fr.evaluate()}
     assert 6 in rows, "the weather/injury row is not in the harvest at all"
@@ -74,14 +75,15 @@ def test_KNOWN_WRONG_the_WEATHER_entry_appears_in_the_harvest():
         "the row's diagnosis no longer names both halves verbatim")
     assert "Dead work on every fixture" in r["diagnosis"]
     assert r["file"] == "src/features/feature_engineer.py"
-    assert r["is_live"] is True, (
-        "row 6 reads as fixed. The WEATHER half was deleted 2026-10-20, but "
-        "the INJURY half is still computed at predict time and dropped by "
-        "alignment -- a half-fixed row is live, not fixed.")
+    assert r["is_live"] is False, (
+        "row 6 reads as LIVE again: an injury block guarded by "
+        "`if not for_training:` is back in the feature engineer, and Stage 40 "
+        "deleted it")
     assert r["outcome"] == fr.DELETE
     assert "injury SCRAPER is NOT" in r["why"], (
         "the triage no longer distinguishes the injury FEATURES (no consumer, "
         "deletable) from the injury SCRAPER (reaches the Claude prompt)")
+    assert "FIXED BY DELETION 2026-12-02" in r["why"]
 
 
 def test_the_DIAGNOSES_are_VERBATIM_from_the_source():
@@ -147,11 +149,14 @@ def test_the_COUNTS_and_the_MEDIAN_with_its_caveat():
     # MOVED 2026-11-25 (Stage 36): 10 left the live set BY DELETION --
     # `match_briefing.py` was removed whole, with the prompt the two
     # statistics fed. Recorded as FIXED in the register, with the reason.
-    assert stable_live == {4, 6, 7, 8, 11, 12}, (
+    # MOVED 2026-12-02 (Stage 40): 6 left the live set BY DELETION -- the
+    # injury features went with their scraper, the weather half having gone
+    # on 2026-10-20.
+    assert stable_live == {4, 7, 8, 11, 12}, (
         f"the source-only live set is {sorted(stable_live)}, expected "
-        f"[4, 6, 7, 8, 11, 12]. If one was fixed, move it and say so; if "
+        f"[4, 7, 8, 11, 12]. If one was fixed, move it and say so; if "
         f"one regressed, that is the finding.")
-    assert len(stable_live) == 6
+    assert len(stable_live) == 5
 
     f13 = next(r for r in rows if r["id"] == 13)
     assert f13["is_live"] in (True, False), "finding 13 lost its third state"

@@ -11,7 +11,6 @@ from src.data.sql_helpers import id_in
 from src.features import preload_cache as _pc
 from src.features.team_features import TeamFeatures
 from src.features.h2h_features import H2HFeatures
-from src.features.injury_features import InjuryFeatures
 from src.data.models import Match, Odds
 from src.data.database import get_db
 from src.utils.logger import get_logger
@@ -25,7 +24,6 @@ class FeatureEngineer:
     def __init__(self):
         self.team_features = TeamFeatures()
         self.h2h_features = H2HFeatures()
-        self.injury_features = InjuryFeatures()
         self.db = get_db()
         self.elo_ratings = None  # set externally from predictor.elo.ratings
         self._preload_cache: Optional[dict] = None
@@ -503,12 +501,9 @@ class FeatureEngineer:
             home_id, away_id, as_of_date=as_of_date, preload_cache=_cache)
         features.update(h2h)
 
-        # 3. Injury features (skip during training — no historical injury data)
-        if not for_training:
-            home_injuries = self.injury_features.get_injury_features(home_id)
-            away_injuries = self.injury_features.get_injury_features(away_id)
-            features.update(self._prefix_dict(home_injuries, "home_injury_"))
-            features.update(self._prefix_dict(away_injuries, "away_injury_"))
+        # 3. Injury features: DELETED in Stage 40 (2026-12-02). No trained
+        #    model read them (training excluded them; neither feature list
+        #    named one) and their producer is gone.
 
         await _asyncio.sleep(0)
 

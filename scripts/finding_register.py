@@ -168,7 +168,10 @@ FINDINGS = [
         "why": "The injury FEATURES have no consumer -- not fitted, dropped "
                "by alignment -- so they are deletable on the same gate the "
                "weather half passed. NOTE the injury SCRAPER is NOT: "
-               "`analysis.injury_report` reaches the Claude review prompt.",
+               "`analysis.injury_report` reaches the Claude review prompt. "
+               "FIXED BY DELETION 2026-12-02 (Stage 40): the prompt went in "
+               "Stage 36, then the scraper and the features together, proven "
+               "hash-identical on three frozen days by the selection harness.",
         "size": "small: one guarded block plus its defaults, same 8-fixture "
                 "aligned-vector gate",
     },

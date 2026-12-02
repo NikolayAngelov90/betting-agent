@@ -180,8 +180,8 @@ models:
   backfill_seasons: [2022, 2023, 2024]
   # Minimum matches a team needs before it's no longer considered low-coverage
   backfill_min_matches: 10
-  # Max API requests for injury fetching per run (leaves room for backfill)
-  max_injury_budget: 30
+  # max_injury_budget: REMOVED 2026-12-02 (Stage 40) with the injury
+  # producer it budgeted. Not a tracked key: the fingerprint is unmoved.
   retrain_interval_days: 7
   min_training_samples: 1000
 
