@@ -1358,8 +1358,16 @@ COHORTS_REPORTED = (
 FIRST_FULL_WEEK_ENDS = _dt.date(2026, 12, 7)
 
 
+def _score_disagreements(since: _dt.date) -> dict:
+    """Stage 39 D: fixtures whose sources reported different scores."""
+    _load_env()
+    from src.data import score_reports
+    from src.data.database import get_db
+    return score_reports.disagreements(get_db(), since)
+
+
 def prospective_by_cohort(today: Optional[_dt.date] = None,
-                          measure=None) -> dict:
+                          measure=None, disagreements=None) -> dict:
     """Each cohort measured on its own, side by side, and the weekly
     comparison of s5.24's yield against s5.23's. `measure` is the seam."""
     measure = measure or prospective
@@ -1393,6 +1401,15 @@ def prospective_by_cohort(today: Optional[_dt.date] = None,
                               f"{FIRST_FULL_WEEK_ENDS}"
                               if today <= FIRST_FULL_WEEK_ENDS else None),
     }
+    # Stage 39 D: the week's score disagreements between sources -- count,
+    # fixtures, and which source's score graded each. Never fails the report.
+    try:
+        out["weekly"]["score_disagreements"] = (
+            disagreements or _score_disagreements)(
+                today - _dt.timedelta(days=7))
+    except Exception as e:                              # noqa: BLE001
+        out["weekly"]["score_disagreements"] = {
+            "state": "UNEVALUATED", "why": type(e).__name__}
     return out
 
 

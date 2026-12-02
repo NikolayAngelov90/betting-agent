@@ -28,7 +28,10 @@ def setup_logger(log_level: str = "INFO", log_file: str = "logs/betting_agent.lo
 
     # Bind a unique run ID so log lines from one execution can be grouped
     run_id = uuid.uuid4().hex[:8]
-    logger.configure(extra={"run_id": run_id})
+    # Stage 39 C: every record is redacted (API keys in URLs and bodies)
+    # before any sink sees it.
+    from src.utils.redact import _patch_record
+    logger.configure(extra={"run_id": run_id}, patcher=_patch_record)
 
     # Add console handler with colors
     logger.add(

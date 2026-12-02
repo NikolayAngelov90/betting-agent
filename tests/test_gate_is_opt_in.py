@@ -219,7 +219,12 @@ from scripts.capture_critical import (
 #: RE-MEASURED 2026-12-02, Stage 39 A: files 162 -> 163, not_critical 78 ->
 #: 79 (test_gate_clock_purity.py, critical=False: the purity guard's pure
 #: logic; running the gate at fixed instants is its workflow's job).
-CENSUS = {"files": 163, "capture_critical": 84, "not_critical": 79}
+#: RE-MEASURED 2026-12-02, Stage 39 C+D: files 163 -> 166, capture_critical
+#: 84 -> 86 (test_score_reports.py via src.data.database -- the score hook
+#: rides every session; test_redaction_gate.py via src.data.models -- the
+#: operator ruled the key-redaction test GATING), not_critical 79 -> 80
+#: (test_oddspapi_probe.py: measurement only, never feeds the card).
+CENSUS = {"files": 166, "capture_critical": 86, "not_critical": 80}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -583,8 +588,14 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       test_once_per_day.py -- the picks path asks the reference on an
     #       empty slate and the colour follows, three ways; a priced day
     #       never asks.
-    assert len(gate) == 1878, (
-        f"the gating selection is {len(gate)}, recorded 1878 — say what moved")
+    #   +13 2026-12-02, Stage 39 C+D, by node id: 7 in test_score_reports.py
+    #       (per-source score rows: attribution, agreement, the recency bound,
+    #       a failed report never blocking the score, grading unchanged) and
+    #       6 in test_redaction_gate.py (a fake key through the redactor, the
+    #       logger, an exception, an HTTP error body, a stored row and the CI
+    #       annotation -- gating by the operator's ruling).
+    assert len(gate) == 1891, (
+        f"the gating selection is {len(gate)}, recorded 1891 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -813,8 +824,13 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   empty run UNEVALUATED, the registered instants), +1 in
     #   test_entrypoints_are_invocable.py (the duplicate-key check over the
     #   new gate-clock-purity.yml). Gate unchanged.
-    assert len(nong) == 1308, (
-        f"the non-gating selection is {len(nong)}, recorded 1308")
+    #   2026-12-02, Stage 39 C+D: +17 by node id -- 16 in
+    #   test_oddspapi_probe.py (budget, pacing, parsing, matching, placement,
+    #   and the aggregate report: Shin on prices, agreement, the three-way
+    #   coverage, anchor-only potential) and 1 in test_cohorts_not_pooled.py
+    #   (score disagreements in the weekly block).
+    assert len(nong) == 1325, (
+        f"the non-gating selection is {len(nong)}, recorded 1325")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

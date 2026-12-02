@@ -1,0 +1,33 @@
+fetched: '2026-12-02'
+source: GET /v4/tournaments?sportId=10 (one call); ids only
+tournaments:
+  austria/bundesliga: 45
+  belgium/jupiler-pro-league: 38
+  bulgaria/efbet-league: 247
+  denmark/superliga: 39
+  england/championship: 18
+  england/league-one: 24
+  england/league-two: 25
+  england/premier-league: 17
+  europe/champions-league: 7
+  europe/europa-conference-league: 34480
+  europe/europa-league: 679
+  finland/veikkausliiga: 41
+  france/ligue-1: 34
+  france/ligue-2: 182
+  germany/2-bundesliga: 44
+  germany/bundesliga: 35
+  greece/super-league: 185
+  italy/serie-a: 23
+  italy/serie-b: 53
+  netherlands/eredivisie: 37
+  norway/eliteserien: 20
+  poland/ekstraklasa: 202
+  portugal/primeira-liga: 238
+  romania/liga-1: 152
+  scotland/premiership: 36
+  spain/laliga: 8
+  spain/laliga2: 54
+  sweden/allsvenskan: 40
+  switzerland/super-league: 215
+  turkey/super-lig: 52

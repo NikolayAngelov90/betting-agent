@@ -708,3 +708,76 @@ class ShadowPick(Base):
     def __repr__(self):
         return (f"<ShadowPick({self.pick_date} {self.rule} {self.match_id} "
                 f"{self.selection} @ {self.odds})>")
+
+
+class MatchScoreReport(Base):
+    """Each source's reported score, as written. Stage 39 D, 2026-12-02.
+
+    Grading reads `matches.home_goals/away_goals`, which hold whichever source
+    wrote LAST; a wrong first score that is never overwritten leaves no trace.
+    One row per (match, source, reported score) from now on -- NO backfill --
+    so disagreements between sources can be counted. Grading is unchanged:
+    nothing reads this table to settle a pick. Written by
+    `src.data.score_reports` in its own transaction after the score's commit.
+    """
+
+    __tablename__ = 'match_score_reports'
+
+    id = Column(Integer, primary_key=True)
+    match_id = Column(Integer, ForeignKey('matches.id'), nullable=False,
+                      index=True)
+    source = Column(String(32), nullable=False)
+    home_goals = Column(Integer, nullable=False)
+    away_goals = Column(Integer, nullable=False)
+    fetched_at = Column(DateTime, nullable=False, default=utcnow)
+
+    __table_args__ = (
+        UniqueConstraint('match_id', 'source', 'home_goals', 'away_goals',
+                         name='uq_score_report_match_source_score'),
+    )
+
+
+class OddsPapiProbe(Base):
+    """One Pinnacle price seen by the OddsPapi measurement probe. Stage 39 C.
+
+    MEASUREMENT ONLY: nothing on the picks path reads this table, and its rows
+    are never committed or published -- OddsPapi's terms forbid redistributing
+    their data; reports carry aggregates only. Written by
+    `scripts/oddspapi_probe.py` after the day's card has been delivered.
+    """
+
+    __tablename__ = 'oddspapi_probe'
+
+    id = Column(Integer, primary_key=True)
+    probe_day = Column(Date, nullable=False, index=True)
+    fetched_at = Column(DateTime, nullable=False, default=utcnow)
+    op_fixture_id = Column(String(40), nullable=False)
+    tournament_id = Column(Integer)
+    start_time = Column(DateTime)
+    #: our fixture, when matched; `match_method` says how
+    match_id = Column(Integer, ForeignKey('matches.id'), index=True)
+    match_method = Column(String(24))
+    market = Column(String(16))          # '1x2' | 'totals' | 'btts'
+    line = Column(String(8))             # '2.5' for totals, '' otherwise
+    outcome = Column(String(16))         # 'home'|'draw'|'away'|'over'|...
+    price = Column(Float)
+    bookmaker_active = Column(Boolean)
+    changed_at = Column(DateTime)
+
+
+class OddsPapiProbeRun(Base):
+    """One probe run's budget and outcome. Stage 39 C."""
+
+    __tablename__ = 'oddspapi_probe_runs'
+
+    id = Column(Integer, primary_key=True)
+    probe_day = Column(Date, nullable=False, index=True)
+    recorded_at = Column(DateTime, nullable=False, default=utcnow)
+    state = Column(String(32), nullable=False)
+    billable_requests = Column(Integer, nullable=False, default=0)
+    request_count = Column(Integer)      # /v4/account after the run
+    request_limit = Column(Integer)
+    fixtures_ours = Column(Integer)
+    fixtures_matched = Column(Integer)
+    rows_written = Column(Integer)
+    note = Column(Text)                  # redacted, never a URL

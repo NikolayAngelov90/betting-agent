@@ -628,6 +628,20 @@ jobs:
         timeout-minutes: 150
         continue-on-error: true
 
+      # ── OddsPapi MEASUREMENT PROBE. Stage 39 C, 2026-12-02. ──────────────
+      # READ-ONLY: it never feeds the card, never touches pick_runs, never
+      # sends to Telegram and can never redden the run (continue-on-error,
+      # not read by the colour step; the script itself exits 0 and reports a
+      # failure as a warning annotation). It runs right after the card so its
+      # Pinnacle prices sit close to the 10:30 Odds API prices. At most 6
+      # billable requests a day, guarded by the free /v4/account read.
+      - name: OddsPapi measurement probe (read-only; never feeds the card)
+        if: always() && steps.picks.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          ODDS_PAPI_KEY: ${{ secrets.ODDS_PAPI_KEY }}
+        run: python -m scripts.oddspapi_probe --daily
       - name: Scrape Flashscore results for all leagues (post-picks)
         id: results
         if: always()

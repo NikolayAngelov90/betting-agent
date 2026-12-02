@@ -61,6 +61,10 @@ class DatabaseManager:
         # removes the footgun; sessions here are short-lived so staleness isn't a
         # concern. Code that needs fresh data still re-queries inside a new session.
         self.SessionLocal = sessionmaker(bind=self.engine, expire_on_commit=False)
+        # Stage 39 D: record each source's reported score after its commit,
+        # in a separate transaction; grading and the score write unchanged.
+        from src.data import score_reports as _score_reports
+        _score_reports.install()
 
     @property
     def is_postgres(self) -> bool:

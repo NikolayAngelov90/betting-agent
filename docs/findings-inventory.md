@@ -439,3 +439,40 @@ fails if a withheld figure reappears in it.
 
 *Registered 2026-11-15 for items 2 and 3, extended the same day to items 1
 and 5. Nothing measured, nothing published.*
+
+## 6. `DECISIONS` — recorded 2026-12-02 (Stage 39), the operator's
+
+* **Settlement message.** The whole-experiment total since August stays as
+  it is, labelled as the whole experiment ("n across k cohorts"). It is NOT
+  split by cohort in the client chat. Cohort-separated totals live in the
+  operator reports (`confident_backtest.prospective_by_cohort`).
+* **football-data.co.uk — CLOSED by its terms.** https://football-data.co.uk/data.php
+  (fetched 2026-12-02): "it's all FREE, however its use is intended for
+  private individuals only, NOT commerical or data training products using
+  automated bots/scrapers/AI." Permission will NOT be requested. The README
+  restoration condition (section 5) stays OPEN with no candidate source.
+* **ClubElo — CLOSED.** Its terms are unobtainable (no terms on any page;
+  `api.clubelo.com` did not answer on 2026-12-02), and its expected added
+  information is zero, as our own Elo's was in Stage 30.
+* **OddsPapi — MEASURING.** A read-only probe (Stage 39 C) runs after the
+  card from 2026-12-03 for 7–10 days. Terms (https://oddspapi.io/legal/terms,
+  fetched 2026-12-02), §3: "You may not resell, repackage, or redistribute our
+  data as a standalone product." Raw prices stay in the database, never in the
+  repository; reports carry aggregates only. A confirmation of the use case is
+  drafted for the operator to send.
+* **Later candidate, NOT now — registered.** On an empty day, ONE OddsPapi
+  `/v4/fixtures` call (1 request) covers every league and could replace
+  football-data.org's 9-of-30 reference for the `NO_FIXTURES` green rule.
+  Decided after the probe's report.
+* **H1 reservation machinery and the injury producer** — registered for
+  deletion (Stage 36), brought forward in Stage 39 B because 12-01 lost its
+  card to H1 tests. **NOT DONE in Stage 39; deferred, not dropped.** Scope
+  measured: ~8,100 lines across ~45 files, two of them on the capture path
+  (`src/data/odds_quota.py`, 66 references; `src/scrapers/theodds_scraper.py`,
+  16). Its proof — a byte-identical replay of 12-02 and 11-29 from stored
+  inputs — needs a harness that does not exist (`--resend` refuses: 5 of 16
+  card fields are unstored; the agent constructor issues DDL). Cutting the
+  capture path the evening before a dispatch, with a harness written the
+  same evening, is the risk the directive excludes. The clock class that
+  cost 12-01 is guarded meanwhile by Stage 39 A (`gate-clock-purity.yml`).
+  The H1 RETIREMENT record stays readable in `src/data/h1_window.py`.

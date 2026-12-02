@@ -271,8 +271,15 @@ def test_continue_on_error_is_still_set_on_every_core_step():
     # carried the flag so a failed npm install could not halt the picks. The
     # review it served was switched off at s5.22 and its call site removed
     # at s5.23; nothing on the picks path needs the CLI.
-    assert len(guarded) == 10, (
-        f"{len(guarded)} steps carry continue-on-error, expected 10 — if a step "
+    # 10 -> 11 on 2026-12-02, AN ADDITION, NAMED (Stage 39 C). The OddsPapi
+    # measurement probe runs AFTER the card is delivered and never feeds it;
+    # the operator's ruling is that its failure is a warning annotation only
+    # and never reddens or halts the run.
+    assert any("OddsPapi measurement probe" in n for n in guarded), (
+        "the OddsPapi probe lost continue-on-error: a measurement failure "
+        "would now halt the job after the card")
+    assert len(guarded) == 11, (
+        f"{len(guarded)} steps carry continue-on-error, expected 11 — if a step "
         "lost it, the job now HALTS there instead of merely reporting red; if "
         "one gained it, name it here and say why")
     assert "Check the MODEL, not the retrain step" in guarded, (

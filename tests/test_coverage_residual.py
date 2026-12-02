@@ -522,6 +522,13 @@ EXTERNAL_HOSTS = {
     # Same standing as the football-data.org sign-up page above.
     "www.betfair.com.au",         # Betfair's charges page, cited in a constant
     "insights.matchbook.com",     # Matchbook's commission page, cited likewise
+    # ADDED 2026-12-02 (Stage 39 C), A REQUEST TARGET, SWEPT: the OddsPapi
+    # measurement probe (`scripts/oddspapi_probe.py`). Its responses are NOT
+    # attributed to the request's parameters: each fixture is matched to ours
+    # on its OWN fields (flashscoreId, else names + kickoff within 3 h), and
+    # its own startTime is stored -- the tournamentIds and the day asked for
+    # decide nothing. Measurement only; it never feeds the card.
+    "api.oddspapi.io",
 }
 
 #: SHRANK 2026-10-20, and that is a measurement rather than housekeeping:
