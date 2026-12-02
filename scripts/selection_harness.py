@@ -618,6 +618,23 @@ def run(day: str, frozen: pathlib.Path, work: pathlib.Path) -> dict:
             return p
         _ens.EnsemblePredictor.predict = _rec_predict
 
+    # HARNESS_LEGS records every live confident_value CANDIDATE (each leg
+    # `legs_for_fixture` returns, qualifying or not): the blended p and the
+    # taken price the rule compares with p_min and the price floor.
+    legs: List[dict] = []
+    if os.environ.get("HARNESS_LEGS"):
+        from src.betting import confident_value as _cvmod
+        _lff = _cvmod.legs_for_fixture
+
+        def _rec_legs(*a, **k):
+            out = _lff(*a, **k)
+            for lg in out:
+                legs.append({"fixture": lg.fixture, "selection": lg.selection,
+                             "key": [str(x) for x in lg.key], "p": lg.p,
+                             "taken": lg.taken, "fair": lg.fair})
+            return out
+        _cvmod.legs_for_fixture = _rec_legs
+
     from src.agent import betting_agent as ba
     sys.argv = ["betting_agent", "--picks", "--force"]
     with time_machine.travel(clock_at, tick=True):
@@ -644,6 +661,10 @@ def run(day: str, frozen: pathlib.Path, work: pathlib.Path) -> dict:
                                ("pick_date",)),
         "card": card,
     }
+    if legs:
+        tag = os.environ.get("HARNESS_TAG", "default")
+        (src / f"legs_{tag}.json").write_text(json.dumps(legs, default=str),
+                                              encoding="utf-8")
     if dump:
         (work / "dump.json").write_text(json.dumps(dump, default=str),
                                         encoding="utf-8")

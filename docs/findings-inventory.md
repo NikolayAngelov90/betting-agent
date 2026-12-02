@@ -554,3 +554,61 @@ DORMANCY = {'decided': '2026-11-11',
  'provenance': 'recorded 2026-11-11; the band figures are measured, '
                'grain=LEG, n=52,737'}
 ```
+
+## 8. REGISTERED FIX, NOT SHIPPED — the `match_date` tie-break (Stage 41, 2026-12-02)
+
+**The defect.** Queries that take "the last N matches" order by kickoff
+alone. When the N-th row sits in a group of matches sharing one kickoff, the
+engine's physical row order decides which of them are in. Postgres and
+SQLite differ, and Postgres's own order moves when a row is updated.
+Example: Scotland's 200th-newest completed match, 2026-01-10 15:00, shares
+its kickoff with 3 others, and only 1 is inside the 200.
+
+**Every site** (`ORDER BY match_date` with a cut and no id):
+
+| site | what the rows feed |
+|---|---|
+| `src/features/feature_engineer.py:211` | preload, then prefix slices in `preload_cache` |
+| `src/features/feature_engineer.py:807` | team form |
+| `src/features/feature_engineer.py:922` | referee history (30) |
+| `src/features/feature_engineer.py:1289` | league rates (200) |
+| `src/features/feature_engineer.py:1421` | last 10 |
+| `src/features/team_features.py:101, 529, 596` | team features |
+| `src/features/h2h_features.py:68` | head-to-head |
+| `src/agent/betting_agent.py:3772` | ML retrain samples |
+| `src/scrapers/apifootball_scraper.py:1220, 1501, 1531` | xG/stats enrichment budget |
+| `src/scrapers/flashscore_scraper.py:663, 2020` | enrichment, h2h scrape |
+
+**Where it reaches.**
+* **The ML feature vectors.** These go to the 1X2 and goals ML models, then
+  the ensemble, then the SHADOW (standard) rule.
+* **Data collection.** The enrichment sites decide which matches get
+  enriched.
+* **NOT the live confident_value blend.** That blends market + Elo + Poisson
+  only. Elo and Poisson fit from `match_history.get_completed_matches`, which
+  already orders by `(match_date, id)`.
+
+**Measured on all three frozen harness days** (selection harness, CI
+replica). Production's current order was emulated as kickoff then id
+ASCENDING, which reproduced 12-02 exactly. It was compared with a
+deterministic fix, kickoff then id DESCENDING:
+
+| day | live candidates | max abs dp (blended) | crossings of p_min 0.54 / 1.70 | live picks changed | shadow changed |
+|---|---|---|---|---|---|
+| 11-28 | 617 | 0 | 0 | 0 | prob 6/49 (max 0.0011), selection 0 |
+| 11-29 | 229 | 0 | 0 | 0 | prob 21/67 (max 0.0203), selection 1 |
+| 12-02 | 50 | 0 | 0 | 0 | prob 5/16 (max 0.0007), selection 0 |
+
+`pick_runs` and card text were identical in every variant. A fix of kickoff
+then id ASCENDING changes nothing on these days by construction: it IS
+production's observed order. But production's physical order is not
+guaranteed to stay id-ordered (an UPDATE moves a row). The fix makes the
+order a property of the code, not of the heap.
+
+**Decision recorded:** not merged. It ships WITH THE NEXT AUTHORISED COHORT
+BUMP (expected: the OddsPapi integration decision after the 12-09 report), so
+it does not cost a cohort of its own. The shadow rule's figures move, the
+live rule's do not, and the shadow population is a registered comparison. To
+apply it, add `Match.id` as the second key at every site above (direction
+chosen at the bump: ASCENDING preserves current behaviour), then re-run the
+selection harness and record the shadow deltas against this table.
