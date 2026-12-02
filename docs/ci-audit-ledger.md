@@ -41510,3 +41510,104 @@ the last commit. Unchanged.
   named).
 
 *Recorded 2026-12-02.*
+
+---
+
+## 2026-12-02 (III) — STAGE 40: H1 + injury producer deleted, behind a differential harness
+
+Started 17:28 UTC, after 12-02's card was recorded (`pick_runs` 26,
+NONE_QUALIFIED, 08:50 UTC). No manual dispatch. Fingerprint `s5.24 / 7a2a20`,
+recomputed from the deployed config after every step. Unchanged.
+
+### Step 1 — the harness, commit `27d2137`
+
+* **What it is.** `scripts/selection_harness.py` replays a past day through
+  the REAL `--picks --force` entry point.
+  * **Production data:** read-only, as of the pick step's start. Rows
+    rewritten after the pick take their result back from the history mirror
+    the run restored.
+  * **Model state:** the `betting-models-N` cache the run restored, overlaid
+    with what its own pre-pick settle/train steps rewrote.
+  * **Other inputs:** the run's config, and its discovery order from its log.
+  * **Environment:** CI's exact environment in a container (Python 3.11.18 +
+    CI's 112 installed pins), clock frozen, `--network none`, Telegram
+    captured.
+* **Frozen inputs** stay local (`~/.betting-agent-harness`).
+* **Committed:** the harness, `scripts/harness/{Dockerfile,pins.txt}`, and
+  `docs/selection-harness/manifest.json` (input digests and output hashes
+  only).
+* **Caches.** The five caches were exported by two throwaway orphan-branch
+  workflows: encrypted, artifact retention 1 day, branch and artifact deleted
+  after download.
+* **Faithfulness against the stored rows** (model_version differs on s5.23
+  days by construction, since it hashes CODE_REVISION):
+
+| day | picks | pick_runs | shadow_picks |
+|---|---|---|---|
+| 12-02 | 0 = 0 | exact | 16/16 exact, all 12 fields |
+| 11-28 | 15/15 exact, 27 fields | exact | 47/49 exact; 2 off by 0.0001 |
+| 11-29 | 3/3 exact, 27 fields | exact | 55/67 exact; 12 off, probability <= 0.0025 |
+
+* **The residue** comes only from days whose own fixtures were rewritten by
+  the results scrape after the run (referee, stats). The DB keeps no column
+  history for those. Clearing the referee made it WORSE (2 -> 20).
+* **FOUND — a production non-determinism, NOT fixed** (a fix moves outputs):
+  * Feature queries order by `match_date DESC LIMIT n` with no tie-breaker.
+    Scotland's 200th-newest match, 2026-01-10 15:00, is one of 4 at that
+    kickoff.
+  * Postgres returned ties in ascending id, SQLite descending. A controlled
+    flip proved it: `asc` reproduces 12-02 exactly, `desc` leaves 5 off.
+  * Which subset is used is the engine's physical order.
+  * The harness emulates it (`ENGINE_TIES`).
+
+### Step 2 — off the capture path, commit `3800a50`
+
+* **Deleted:** 21 files, 8,910 lines.
+  * The H1 scripts (collect, precondition, collection_check, analysis), and
+    `h1-collect.yml`.
+  * `injury_scraper.py`, `injury_features.py`.
+  * Ten `test_h1_*` files, plus `test_two_month_counter`,
+    `test_five_mechanisms_fire`, `test_dispatch_defaults_are_fundable`,
+    `h1_synthetic`.
+* **Edited:** 22 files.
+* **KEPT ON PURPOSE:** the card's three injury flags read the `injuries`
+  table and render a card line. This stage may not change card text. With
+  no producer, that line now always reports the table as stale (its wording
+  says "API budget exhausted"). Whether it stays is the operator's decision.
+* **No table dropped.** `injuries`, `players` and `injury_observations` are
+  registered for a later stage.
+* **Proof:**
+  * Three days hash-identical.
+  * Full suite 2982 passed.
+  * Gate 1891 -> 1690: 184 deleted, 17 reclassified (`test_duration_profile_
+    and_reach`'s capture-path import was the injury scraper).
+  * Non-gating 1340 -> 1283.
+  * PNC 33 -> 32.
+  * Finding [6] FIXED by deletion.
+  * Purity workflow GREEN on `3800a50`.
+
+### Step 3 — the capture path, commit `7a2c126`
+
+* **Changes:**
+  * `odds_quota.py` -327/+27.
+  * `theodds_scraper.py` -75/+18. The wide-window refusal was kept as a stop
+    decision.
+  * `h1_window.py` deleted; RETIREMENT and DORMANCY moved verbatim to
+    `docs/findings-inventory.md` §7.
+  * `api_budget.record_attributed` and conftest's H1 fixture deleted.
+* **BUDGET EQUIVALENCE**, recorded on the old code at `3800a50`, identical
+  after:
+  * 192 decisions (48 full, 52 partial, 60 refusals) across 11-28, 11-29,
+    12-02 and 12-03;
+  * a run stopped by the per-run ceiling (5+5+2);
+  * the unavailable-ledger fail-open path.
+* **Proof:**
+  * Three days hash-identical.
+  * Full suite 2972 passed.
+* **Gate 1690 -> 1522:** 10 deleted, 3 added, 161 RECLASSIFIED non-gating.
+  The deleted conftest fixture imported `odds_quota`, which made every file
+  importing conftest look capture-critical. Thirteen files (scanners, DST,
+  reports) now run non-gating.
+* **Other counts:** non-gating 1283 -> 1443; calendar/live 10 -> 8.
+
+*Recorded 2026-12-02.*
