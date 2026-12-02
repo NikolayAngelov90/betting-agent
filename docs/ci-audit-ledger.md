@@ -41425,3 +41425,88 @@ through this source.
   source.
 
 *Recorded 2026-12-02.*
+
+---
+
+## 2026-12-02 (II) — STAGE 39, the operator's directive: gate clock-purity, OddsPapi probe, per-source scores
+
+Fingerprint `s5.24 / 7a2a20`, recomputed from the deployed config after
+the last commit. Unchanged.
+
+### A. Gate clock-purity — commit `7489c38`, pushed first and alone
+
+* **How clock-dependent tests entered the gate:**
+  * The static guards (`calendar_marker_scan`, the live-state AST
+    predicate) read a test's OWN body for clock names. They follow no call.
+  * 11-01 and 12-01 both reached the clock INDIRECTLY: a helper's
+    `month_key()` default, read against code that sums another month axis.
+  * The 10-28 opt-in inversion made unregistered clock readers harmless
+    only in NON-critical tests. Inside the gate nothing could see them.
+* **The guard:** `scripts/gate_clock_purity.py` runs the gate on the real
+  clock and with the clock patched (time-machine, C-level, ticking) to five
+  instants. It fails if any node id's outcome moves.
+  * **The instants:** a month end, a year end, 2028-02-29, and both
+    Europe/Sofia DST changes.
+  * **Exit codes:** an empty or unreadable run is UNEVALUATED (exit 2),
+    never "pure".
+  * **Where it runs:** `gate-clock-purity.yml`, on push (src/scripts/tests/
+    config) and weekly. time-machine is installed there only.
+* **Audit result:** 0 date-dependent gating tests.
+  * Locally: 1878 identical over 6 runs.
+  * Remote run 46857814055: green, 1878 identical (1876 passed, 2 skipped
+    on Ubuntu, the same in every run).
+  * After C+D: 1891 identical over 6 runs.
+* **N, cards lost to tests since the 10-28 inversion = 2.** 11-01 and 12-01,
+  both month-change clock dependence. 11-04's gate failure was recovered by
+  a re-run with no card lost.
+* **Future dates:** no other gating test fails at the five instants.
+
+### B. H1 + injury deletion — NOT DONE, deferred
+
+* **Scope:** ~8,100 lines across ~45 files.
+  * Two are on the capture path: `odds_quota.py` (66 references) and
+    `theodds_scraper.py` (16).
+  * The injury data reaches `feature_engineer` and `match_report`.
+* **The required proof** (a byte-identical replay of 12-02 and 11-29) has
+  no harness: `--resend` refuses (5 of 16 card fields unstored), and the
+  agent constructor issues DDL.
+* **Decision:** not cut the evening before a dispatch. Its own session,
+  after a card.
+
+### C. OddsPapi measurement probe — commit `04120e5`
+
+* **Mapping:** 30 of 30 leagues, tournament IDs only. 2 requests.
+* **First probe, 12-02:** 16/16 of our fixtures matched (all by
+  flashscoreId), 651 Pinnacle rows in the DB.
+  * **1X2 Shin |Δp|** against The Odds API's Pinnacle: median 0.0018,
+    p90 0.0071, max 0.0100 (n=48). Totals: n=2.
+  * **Capture gap:** median 56 min.
+  * **Inactive rows:** 18 with bookmakerIsActive false.
+  * **Potential:** 0, because all 16 fixtures were in Odds API-priced
+    leagues.
+* **Budget:** 4 of 250 requests used.
+* **Daily step:** from 12-03, after the card.
+* **Report:** `python -m scripts.oddspapi_probe --report --since ...`.
+* **Day-7 report due 2026-12-09.**
+
+### D. Per-source scores — commit `04120e5`
+
+* **The table:** `match_score_reports` (match_id, source, home_goals,
+  away_goals, fetched_at), written by a session hook, after commit, in its
+  own transaction.
+* **Grading:** unchanged.
+* **Cost:** gate 260 s with the hook vs 266 s without.
+* **Report:** disagreements go in the weekly block. First data from 12-03's
+  settlement. No backfill.
+
+### Found on the way
+
+* **Missing count read as zero:** `oddspapi_probe` read a missing
+  `request_count` as 0, which would have let the monthly guard approve a
+  call. Caught by the falsy-zero census before the commit; it now refuses.
+* **Ratchets that fired, all resolved:** PNC-1 (`MatchScoreReport` and the
+  probe tables lacked a reader, now wired), the external-host census
+  (`api.oddspapi.io`, swept), and the continue-on-error census (the probe,
+  named).
+
+*Recorded 2026-12-02.*
