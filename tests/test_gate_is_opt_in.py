@@ -214,7 +214,9 @@ from scripts.capture_critical import (
 #: 82 -> 83 (test_apifootball_unavailable.py, via the API-Football scraper).
 #: RE-MEASURED 2026-11-29, s5.24: files 160 -> 161, capture_critical 83 ->
 #: 84 (test_league_drop_s524.py, via the Odds API scraper and the database).
-CENSUS = {"files": 161, "capture_critical": 84, "not_critical": 77}
+#: RE-MEASURED 2026-12-02: files 161 -> 162, not_critical 77 -> 78
+#: (test_cohorts_not_pooled.py, critical=False).
+CENSUS = {"files": 162, "capture_critical": 84, "not_critical": 78}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -801,8 +803,10 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2026-12-02, NO_FIXTURES + reference: +8 by node id in
     #   test_red_run_policy.py (7 outcome/reference pairs through the colour
     #   script, and the literal pinned to Stage 33's state).
-    assert len(nong) == 1297, (
-        f"the non-gating selection is {len(nong)}, recorded 1297")
+    #   2026-12-02, s5.24 NOT POOLED with s5.23: +5 by node id, all in
+    #   test_cohorts_not_pooled.py.
+    assert len(nong) == 1302, (
+        f"the non-gating selection is {len(nong)}, recorded 1302")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

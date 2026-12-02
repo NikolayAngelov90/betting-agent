@@ -1252,7 +1252,8 @@ PROSPECTIVE_START = _dt.date(2026, 11, 15)
 
 
 def prospective(cohort: Optional[str] = None,
-                today: Optional[_dt.date] = None) -> dict:
+                today: Optional[_dt.date] = None,
+                start: Optional[_dt.date] = None) -> dict:
     """The registered measurement on the live database. Read-only."""
     _load_env()
     from sqlalchemy import text
@@ -1312,6 +1313,11 @@ def prospective(cohort: Optional[str] = None,
     by_outcome = Counter(oc for oc, _ps, _fe in latest.values())
     counts = [ps for oc, ps, _fe in latest.values()
               if oc in ("PICKS_MADE", "NONE_QUALIFIED", "NO_FIXTURES")]
+    # 2026-12-02: picks per PRICED fixture, over the days the cohort
+    # evaluated -- the yield the data-availability change moves.
+    _ev = [(ps or 0, fe or 0) for oc, ps, fe in latest.values()
+           if oc in ("PICKS_MADE", "NONE_QUALIFIED")]
+    _evaluated = sum(fe for _p, fe in _ev)
     return {
         "cohort": cohort, "today": str(today),
         "tables_not_installed": missing,
@@ -1323,9 +1329,71 @@ def prospective(cohort: Optional[str] = None,
                           if counts else None),
         "shadow": summarise_settled(list(shadow.values())),
         "paired": paired_settled(live, shadow),
-        "separation": separation_progress(len(live), PROSPECTIVE_START,
+        "picks_per_priced_fixture": ({
+            "picks": sum(p for p, _f in _ev), "fixtures_evaluated": _evaluated,
+            "rate": sum(p for p, _f in _ev) / _evaluated}
+            if _evaluated else None),
+        "start": str(start or PROSPECTIVE_START),
+        "separation": separation_progress(len(live), start or PROSPECTIVE_START,
                                           today),
     }
+
+
+#: ── THE COHORTS ARE REPORTED SIDE BY SIDE, NEVER POOLED. 2026-12-02. ──────
+#:
+#: The operator's decision: s5.24 is NOT pooled with s5.23. s5.24 kept the
+#: rule and changed which fixtures can be priced (API-Football suspended, six
+#: leagues not fetched), so the two are different populations under one rule.
+#: Every running total names its cohort, with its own n, hit rate, average
+#: odds, return, predicted hit rate, shadow pairing and registered sample.
+#: `tests/test_cohorts_not_pooled.py` holds it: each cohort is measured by its
+#: own call, and every query `prospective` makes binds ONE model_version.
+COHORTS_REPORTED = (
+    # (label, model_version, the first day the cohort picks)
+    ("s5.23", "stage5_baseline_20260807.5bca73", _dt.date(2026, 11, 15)),
+    ("s5.24", "stage5_baseline_20260807.7a2a20", _dt.date(2026, 11, 30)),
+)
+#: The weekly comparison starts with the first full December week; before it
+#: closes, nothing is concluded.
+FIRST_FULL_WEEK_ENDS = _dt.date(2026, 12, 7)
+
+
+def prospective_by_cohort(today: Optional[_dt.date] = None,
+                          measure=None) -> dict:
+    """Each cohort measured on its own, side by side, and the weekly
+    comparison of s5.24's yield against s5.23's. `measure` is the seam."""
+    measure = measure or prospective
+    today = today or _dt.date.today()
+    out = {"today": str(today), "pooled": False, "cohorts": {}}
+    for label, version, start in COHORTS_REPORTED:
+        out["cohorts"][label] = dict(measure(cohort=version, today=today,
+                                             start=start),
+                                     label=label)
+    old, new = (out["cohorts"][lbl] for lbl, _v, _s in COHORTS_REPORTED)
+
+    def _ppd(c):
+        sep = c.get("separation") or {}
+        return sep.get("observed_per_day")
+
+    def _ppf(c):
+        r = c.get("picks_per_priced_fixture")
+        return r["rate"] if r else None
+
+    sep_new = (new.get("separation") or {}).get("targets") or {}
+    out["weekly"] = {
+        "s5.24_picks_per_day": _ppd(new), "s5.23_picks_per_day": _ppd(old),
+        "s5.24_picks_per_priced_fixture": _ppf(new),
+        "s5.23_picks_per_priced_fixture": _ppf(old),
+        "s5.24_reaches_registered_sample": {
+            k: v.get("reached_on") for k, v in sep_new.items()},
+        "conclusion": (None if today <= FIRST_FULL_WEEK_ENDS else
+                       "UNREGISTERED -- the comparison reports; it decides "
+                       "nothing"),
+        "why_no_conclusion": (f"the first full week ends "
+                              f"{FIRST_FULL_WEEK_ENDS}"
+                              if today <= FIRST_FULL_WEEK_ENDS else None),
+    }
+    return out
 
 
 #: THE MEASURED RECORD. Written from the run outputs by a generator, not
@@ -2397,7 +2465,8 @@ def main() -> int:
     elif a.measured:
         r = MEASURED
     elif a.prospective:
-        r = prospective()
+        # Both cohorts, side by side; never one pooled figure (2026-12-02).
+        r = prospective_by_cohort()
     else:
         ap.error("choose a step")
     text = json.dumps(r, indent=1, default=str)
