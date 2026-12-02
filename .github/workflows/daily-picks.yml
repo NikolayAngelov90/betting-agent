@@ -710,6 +710,8 @@ jobs:
           O_SETTLE2: ${{ steps.settle2.outcome }}
           # Stage 37: what the picks step concluded about the DAY.
           PICK_OUTCOME: ${{ steps.picks.outputs.pick_outcome }}
+          # 2026-12-02: the reference's answer on a NO_FIXTURES day.
+          PICK_REFERENCE: ${{ steps.picks.outputs.pick_reference }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python - <<'EOF'
@@ -750,8 +752,19 @@ jobs:
           RUN_GREEN_OUTCOMES = ("PICKS_MADE", "NONE_QUALIFIED",
                                 "ALREADY_RAN_TODAY")
           outcome = os.environ.get("PICK_OUTCOME", "")
+          # 2026-12-02, the operator's decision: NO_FIXTURES stays red EXCEPT
+          # when the external reference confirms nothing was scheduled that
+          # day -- `src.data.pick_runs.REFERENCE_CONFIRMS_EMPTY`, the state
+          # Stage 33 built for Reminders. A discovery failure that looks
+          # empty has no such confirmation and stays red.
+          REFERENCE_CONFIRMS_EMPTY = "NO_SCHEDULED_FIXTURES"
+          confirmed_empty = (
+              outcome == "NO_FIXTURES"
+              and os.environ.get("PICK_REFERENCE", "")
+              == REFERENCE_CONFIRMS_EMPTY)
           lost_card = (steps["picks (incl. review)"] == "success"
-                       and outcome not in RUN_GREEN_OUTCOMES)
+                       and outcome not in RUN_GREEN_OUTCOMES
+                       and not confirmed_empty)
 
           def _lost_card_exit():
               print(f"::error::No card for today: the picks step recorded "

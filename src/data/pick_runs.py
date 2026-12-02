@@ -79,18 +79,47 @@ NOT_A_DAY_OUTCOME = (ALREADY_RAN_TODAY,)
 RUN_GREEN_OUTCOMES = (PICKS_MADE, NONE_QUALIFIED, ALREADY_RAN_TODAY)
 
 
-def write_step_outcome(outcome: str) -> None:
-    """Publish the picks step's outcome as `pick_outcome` on `$GITHUB_OUTPUT`.
-    Outside Actions there is no file and this does nothing. Never raises."""
+def write_step_outcome(outcome: str, name: str = "pick_outcome") -> None:
+    """Publish a picks-step output (`pick_outcome` by default) on
+    `$GITHUB_OUTPUT`. Outside Actions there is no file and this does nothing.
+    Never raises."""
     import os
     path = os.environ.get("GITHUB_OUTPUT")
     if not path:
         return
     try:
         with open(path, "a", encoding="utf-8") as fh:
-            fh.write(f"pick_outcome={outcome}\n")
+            fh.write(f"{name}={outcome}\n")
     except OSError:
         pass
+
+
+#: ── AN EMPTY SLATE IS GREEN ONLY WHEN THE REFERENCE SAYS SO. 2026-12-02. ──
+#:
+#: The operator's decision: `NO_FIXTURES` stays red -- a discovery failure
+#: looks exactly like an empty slate -- EXCEPT when the external reference
+#: confirms nothing is scheduled that day. That confirmation is the
+#: `NO_SCHEDULED_FIXTURES` state Stage 33 built for the Reminders live check
+#: (`scripts.schedule_deadline.reference_earliest`), REUSED, not rebuilt: the
+#: provider answered, and its own schedule has rows only on later days.
+#:
+#: WHAT IT CANNOT SEE, stated: the reference covers 9 of the 30 configured
+#: leagues. In an international window the top leagues stop and lower ones
+#: may play, so "the reference confirms empty" is a statement about ITS
+#: leagues -- the operator's chosen bar, not proof that all 30 are empty.
+REFERENCE_CONFIRMS_EMPTY = "NO_SCHEDULED_FIXTURES"
+
+
+def reference_state(day, reference=None) -> str:
+    """The reference's state for `day`, or `UNEVALUATED`. Never raises: a
+    reference that cannot be read must leave an empty slate RED."""
+    try:
+        if reference is None:
+            from scripts.schedule_deadline import reference_earliest
+            reference = reference_earliest
+        return str((reference(day) or {}).get("state") or "UNEVALUATED")
+    except Exception:                                   # noqa: BLE001
+        return "UNEVALUATED"
 
 
 #: The fallback cron's nominal minute, UTC: `0 11 * * *` in `daily-picks.yml`

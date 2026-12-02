@@ -573,8 +573,13 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       dropped leagues not fetched and the rest fetched, an empty list
     #       restoring them, closing-line capture retired and its control, and
     #       the deployed list against its recorded basis.
-    assert len(gate) == 1874, (
-        f"the gating selection is {len(gate)}, recorded 1874 — say what moved")
+    #   +4  2026-12-02, NO_FIXTURES green only with the reference's
+    #       confirmation (operator's decision), by node id: 4 added in
+    #       test_once_per_day.py -- the picks path asks the reference on an
+    #       empty slate and the colour follows, three ways; a priced day
+    #       never asks.
+    assert len(gate) == 1878, (
+        f"the gating selection is {len(gate)}, recorded 1878 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -793,8 +798,11 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   test_decision_record_is_not_a_live_constant.py -- both duration
     #   substitutions swapped: each superseded record read by nothing live,
     #   each live term what the margin reads.
-    assert len(nong) == 1289, (
-        f"the non-gating selection is {len(nong)}, recorded 1289")
+    #   2026-12-02, NO_FIXTURES + reference: +8 by node id in
+    #   test_red_run_policy.py (7 outcome/reference pairs through the colour
+    #   script, and the literal pinned to Stage 33's state).
+    assert len(nong) == 1297, (
+        f"the non-gating selection is {len(nong)}, recorded 1297")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

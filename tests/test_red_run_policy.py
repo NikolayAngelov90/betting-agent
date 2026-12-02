@@ -360,3 +360,39 @@ def test_a_LOST_CARD_with_a_FAILED_step_keeps_the_STEP_STATES_line():
     assert code != 0, out
     assert "step(s) FAILED — update" in out, out
     assert "::error::No card for today" in out, out
+
+
+# ── AN EMPTY SLATE IS GREEN ONLY WHEN THE REFERENCE CONFIRMS IT. 2026-12-02. ─
+
+@pytest.mark.parametrize("outcome, reference, red", [
+    ("NO_FIXTURES", "NO_SCHEDULED_FIXTURES", False),  # e.g. a FIFA window day
+    ("NO_FIXTURES", "OK", True),            # reference HAS fixtures: discovery failed
+    ("NO_FIXTURES", "NO_FIXTURE", True),
+    ("NO_FIXTURES", "FETCH_FAILED", True),  # could not confirm
+    ("NO_FIXTURES", "UNEVALUATED", True),
+    ("NO_FIXTURES", "", True),
+    ("NO_PRICED_FIXTURES", "NO_SCHEDULED_FIXTURES", True),  # only NO_FIXTURES is excused
+])
+def test_NO_FIXTURES_is_green_ONLY_with_the_reference_s_confirmation(
+        outcome, reference, red):
+    code, out = _run({"PICK_OUTCOME": outcome, "PICK_REFERENCE": reference})
+    assert (code != 0) is red, (outcome, reference, code, out)
+
+
+def test_the_colour_step_s_CONFIRMATION_literal_IS_the_reference_state():
+    """Reused, not rebuilt: the literal is Stage 33's state, by name."""
+    import ast as _ast
+
+    from scripts.schedule_deadline import REF_NO_SCHEDULED
+    from src.data.pick_runs import REFERENCE_CONFIRMS_EMPTY
+    script = re.search(r"<<'EOF'\n(.*?)\n\s*EOF", _check_step()["run"],
+                       re.S).group(1)
+    lit = [n.value for n in _ast.walk(_ast.parse(script))
+           if isinstance(n, _ast.Assign) and any(
+               getattr(t, "id", "") == "REFERENCE_CONFIRMS_EMPTY"
+               for t in n.targets)]
+    assert [_ast.literal_eval(v) for v in lit] == [REFERENCE_CONFIRMS_EMPTY]
+    assert REFERENCE_CONFIRMS_EMPTY == REF_NO_SCHEDULED
+    env = _check_step().get("env") or {}
+    assert env.get("PICK_REFERENCE") == \
+        "${{ steps.picks.outputs.pick_reference }}"

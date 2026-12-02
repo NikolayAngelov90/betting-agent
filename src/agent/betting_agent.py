@@ -5154,6 +5154,12 @@ async def main():
                              if (_stage or {}).get("stage")
                              == _pick_runs.STAGE_ALREADY_GENERATED
                              else "NOT_RECORDED"))
+            # 2026-12-02: an empty slate is green only if the reference
+            # confirms nothing was scheduled; ask it, and publish the answer.
+            if _outcome == _pick_runs.NO_FIXTURES:
+                _pick_runs.write_step_outcome(
+                    _pick_runs.reference_state(date.today()),
+                    name="pick_reference")
             _mode_raw = agent.config.get("betting.selection_mode", None)
             if _outcome is not None:
                 try:

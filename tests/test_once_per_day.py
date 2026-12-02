@@ -340,3 +340,38 @@ def test_DRIVEN_the_picks_path_PUBLISHES_the_day_and_the_COLOUR_follows(
     code, log = _run({"PICK_OUTCOME": got[0]})
     assert (code != 0) is red, (want, code, log)
 
+
+
+@pytest.mark.parametrize("ref_state, red", [
+    ("NO_SCHEDULED_FIXTURES", False),  # the reference confirms an empty day
+    ("OK", True),                      # it has fixtures: discovery failed
+    ("FETCH_FAILED", True),            # it could not confirm
+])
+def test_DRIVEN_an_EMPTY_slate_asks_the_REFERENCE_and_the_COLOUR_follows(
+        db, monkeypatch, ref_state, red):
+    """2026-12-02. The real `--picks` path records NO_FIXTURES, asks the
+    reference through its own seam (`reference_earliest`, Stage 33's), and
+    the workflow's colour script decides from both outputs."""
+    import scripts.schedule_deadline as sd
+    from tests.test_red_run_policy import _run
+    asked = []
+    monkeypatch.setattr(sd, "reference_earliest",
+                        lambda day, **k: asked.append(day) or
+                        {"state": ref_state})
+    _workflow_run(db, _Client(), TODAY, picks=0, stage=pr.STAGE_NO_FIXTURES)
+    out = pathlib.Path(db.config.database["sqlite_path"]).with_suffix(
+        ".out").read_text(encoding="utf-8")
+    got = dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+    assert got.get("pick_outcome") == pr.NO_FIXTURES, out
+    assert got.get("pick_reference") == ref_state, out
+    assert asked == [TODAY], "the reference was not asked about today"
+    code, log = _run({"PICK_OUTCOME": got["pick_outcome"],
+                      "PICK_REFERENCE": got["pick_reference"]})
+    assert (code != 0) is red, (ref_state, code, log)
+
+
+def test_a_day_WITH_fixtures_never_asks_the_reference(db, monkeypatch):
+    import scripts.schedule_deadline as sd
+    monkeypatch.setattr(sd, "reference_earliest", lambda *a, **k: (
+        _ for _ in ()).throw(AssertionError("asked on a priced day")))
+    _workflow_run(db, _Client(), TODAY, picks=1)
