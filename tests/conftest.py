@@ -407,7 +407,7 @@ def pytest_collection_modifyitems(config, items):
     #     A shadowed hook is invisible. `test_ONE_collection_hook` refuses a
     #     second definition rather than leaving it to be noticed.
     try:
-        from scripts.capture_critical import classify
+        from scripts.capture_critical import classify, gated_by_node
         critical = {k for k, v in classify().items() if v["critical"]}
     except Exception:
         # FAIL CLOSED: an unreadable criterion marks EVERYTHING, because the
@@ -416,7 +416,8 @@ def pytest_collection_modifyitems(config, items):
         critical = None
     for item in items:
         name = _pathlib.Path(str(item.fspath)).name
-        if critical is None or name in critical:
+        # Stage 41: card-path tests outside the write path, by node id.
+        if critical is None or name in critical or gated_by_node(item.nodeid):
             item.add_marker(_pytest.mark.capture_critical)
 
 

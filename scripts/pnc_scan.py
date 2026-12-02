@@ -116,6 +116,14 @@ DECLARED_INTENTIONAL: Dict[str, str] = {
         "the test harness, not a test. The scan classifies anything under "
         "tests/ as a test consumer, which is right for an assertion and "
         "wrong for a hook.",
+    "scripts/capture_critical.py:gated_by_node":
+        "Stage 41: its consumer is the pytest_collection_modifyitems HOOK in "
+        "tests/conftest.py, which marks the card-path nodes on EVERY "
+        "collection -- production for the gate, not a test. Same scan "
+        "limitation as calendar_marker_scan:nodeid.",
+    "scripts/capture_critical.py:GATE_BY_NODE":
+        "Stage 41: read by gated_by_node, whose consumer is the conftest "
+        "collection hook (see the entry above).",
     "scripts/schedule_deadline.py:OBSERVED_EARLIEST_LOCAL_MIN":
         "a MEASURED anchor kept beside DEADLINE_PERCENTILES so a fallback "
         "can never drift laxer than the figure that justified the cron. Its "

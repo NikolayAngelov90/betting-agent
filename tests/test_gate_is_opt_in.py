@@ -248,7 +248,11 @@ from scripts.capture_critical import (
 #: anchor, test_model_integrity_observable, test_saturation_and_resolution
 #: and test_source_echo_is_stripped run non-gating (they test the test
 #: harness, scanners and reports, not capture).
-CENSUS = {"files": 155, "capture_critical": 62, "not_critical": 93}
+#: RE-MEASURED 2026-12-02, Stage 41: files 155 -> 156, not_critical 93 -> 94
+#: (test_gate_membership_is_exercised.py). capture_critical is FILE-level and
+#: unchanged at 62: the 30 card-path nodes put back by the audit are gated
+#: BY NODE ID (capture_critical.GATE_BY_NODE), not by reclassifying files.
+CENSUS = {"files": 156, "capture_critical": 62, "not_critical": 94}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -641,8 +645,13 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       3 H1 dormancy tests in test_band_on_legs; 161 RECLASSIFIED to
     #       non-gating, see CENSUS) and 3 in (test_budget_equivalence 2, the
     #       kept-H1-records check in test_band_on_legs 1).
-    assert len(gate) == 1522, (
-        f"the gating selection is {len(gate)}, recorded 1522 — say what moved")
+    #   +30 2026-12-02, Stage 41, by node id: the reclassification audit put
+    #       back every card-path test (GATE_BY_NODE, 28 functions / 30 nodes):
+    #       test_dst_transition 12, test_calendar_separation 8,
+    #       test_coverage_residual 5, test_model_integrity_observable 3,
+    #       test_contamination_and_margin 1, test_duration_profile_and_reach 1.
+    assert len(gate) == 1552, (
+        f"the gating selection is {len(gate)}, recorded 1552 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -887,8 +896,10 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   the gate, the injury-deletion test, the control's new parametrisation.
     #   2026-12-02, Stage 40 Step 3: +161 reclassified from the gate, -1 in
     #   test_reminders_are_evaluated (the H1 reminders' registry case).
-    assert len(nong) == 1443, (
-        f"the non-gating selection is {len(nong)}, recorded 1443")
+    #   2026-12-02, Stage 41: -30 to the gate by node id, +6 in
+    #   test_gate_membership_is_exercised.py.
+    assert len(nong) == 1419, (
+        f"the non-gating selection is {len(nong)}, recorded 1419")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

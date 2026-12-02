@@ -92,6 +92,76 @@ CAPTURE_PATH: Tuple[str, ...] = (
     "src.data.price_history",
 )
 
+#: ── THE CARD PATH, GATED BY NODE ID. Stage 41, 2026-12-02. ─────────────
+#:
+#: The import-graph criterion above selects tests that reach the WRITE path.
+#: It cannot see a test that reaches the CARD path through a workflow script
+#: or a pure module outside `CAPTURE_PATH` -- and until Stage 40 several such
+#: tests sat in the gate only because `tests/conftest.py` imported
+#: `src.data.odds_quota` (the deleted H1 fixture) and the one-hop helper rule
+#: counted conftest. When that import went, 161 tests left the gate.
+#:
+#: The Stage 41 audit read all 14 reclassified files against the operator's
+#: card-path list and put back, BY NODE ID, every test that exercises it.
+#: Each entry is `file::test_function` (all its parametrisations) -> reason.
+GATE_BY_NODE: Dict[str, str] = {
+    # DST handling of the card, the 10:30 run and the deadline floors
+    **{f"test_dst_transition.py::{t}": "DST: the card's clock, the crons "
+       "and the 12:30/12:00 deadline floors across the Sofia transition"
+       for t in (
+           "test_the_TRANSITION_DATE_and_DIRECTION_are_what_this_file_assumes",
+           "test_the_ABBREVIATION_changes_too_which_is_what_a_LITERAL_label_misses",
+           "test_the_TELEGRAM_CARD_derives_its_offset_and_names_its_clock",
+           "test_the_CARD_formats_the_same_instant_differently_on_each_side",
+           "test_the_IN_TZ_helpers_were_ALREADY_DERIVING_and_still_are",
+           "test_the_CRONS_DO_NOT_MOVE_but_their_LOCAL_MEANING_SHIFTS_an_hour",
+           "test_the_WEEKDAY_MINIMUM_is_the_SAME_LOCAL_TIME_on_both_sides",
+           "test_the_DEADLINE_FLOOR_IS_NOW_LOCALISED_and_the_RETIRED_PAIR_is_kept",
+           "test_the_WEEKEND_floor_is_now_the_EARLIER_one_on_BOTH_sides",
+           "test_the_OFFSET_HELPER_RAISES_rather_than_guessing")},
+    # the run's red/green: the SHIPPED colour-decision script in daily-picks
+    **{f"test_calendar_separation.py::{t}": "red/green: executes the "
+       "daily-picks colour-decision script, which decides the run's colour"
+       for t in (
+           "test_DIRECTION_1_the_reminders_CANNOT_gate_capture",
+           "test_DIRECTION_2_the_correctness_suite_STILL_gates_capture",
+           "test_POSITIVE_CONTROL_capture_OK_now_exits_0_and_SAYS_NOTHING",
+           "test_the_control_in_the_OTHER_direction_a_clean_run_stays_silent",
+           "test_a_CAPTURE_failure_still_alerts_after_the_WORKFLOW_SPLIT",
+           "test_a_CAPTURE_failure_is_reported_ON_ITS_OWN_TERMS",
+           "test_a_REMINDER_CANNOT_REDDEN_daily_picks",
+           "test_KNOWN_WRONG_todays_reminder_reddens_REMINDERS_and_NOT_daily_picks")},
+    # the reference that decides whether NO_FIXTURES is green
+    **{f"test_coverage_residual.py::{t}": "red/green: the football-data.org "
+       "reference's states (reference_earliest), which confirm or refuse an "
+       "empty day"
+       for t in (
+           "test_KNOWN_WRONG_the_2027_04_02_response_VERBATIM_gives_NO_FIXTURE",
+           "test_the_PROVIDER_ECHOES_THE_REQUEST_and_date_is_a_TWO_DAY_WINDOW",
+           "test_an_ECHO_THAT_DISAGREES_is_a_FAILED_FETCH_not_an_answer",
+           "test_FOUR_STATES_where_there_are_FOUR_FACTS",
+           "test_the_states_are_ENUMERATED_and_all_five_are_reachable")},
+    # ML model loading on the picks path (the shadow rule's ensemble)
+    **{f"test_model_integrity_observable.py::{t}": "the shadow rule: the ML "
+       "models the picks run loads, and what an integrity failure does"
+       for t in (
+           "test_POSITIVE_CONTROL_corrupted_bytes_alert_with_the_right_content",
+           "test_NEGATIVE_CONTROL_an_intact_model_is_SILENT",
+           "test_a_MISSING_signature_alerts_and_STILL_LOADS")},
+    "test_contamination_and_margin.py::test_the_fingerprint_SEPARATES_the_three_things_that_define_a_population":
+        "pick_runs/picks: the fingerprint stamped as model_version on both",
+    "test_duration_profile_and_reach.py::test_the_INJURY_PRODUCER_and_the_CARD_LINE_are_DELETED":
+        "the card formatter: no line may report injury data nothing produces",
+}
+
+
+def gated_by_node(nodeid: str) -> bool:
+    """Whether a collected node id (`tests/x.py::name[param]` or `x.py::...`)
+    is on the card path by registration. Parametrisations inherit."""
+    base = nodeid.replace("\\", "/").split("/")[-1].split("[", 1)[0]
+    return base in GATE_BY_NODE
+
+
 #: The marker a capture-critical test carries, and the COMPLETE `-m`
 #: expressions the three workflows run.
 #:
@@ -132,7 +202,11 @@ def _on_capture_path(mods: Set[str]) -> Set[str]:
     return hit
 
 
-def classify(paths=None) -> Dict[str, Dict]:
+#: Helper modules that are infrastructure, never a reach into the code.
+NOT_A_HOP = ("conftest",)
+
+
+def classify(paths=None, helper_sources=None) -> Dict[str, Dict]:
     """`{test_file: {"critical": bool, "via": [...], "helpers": [...]}}`.
 
     TRANSITIVE THROUGH TEST HELPERS ONLY, one hop. A test importing
@@ -144,14 +218,23 @@ def classify(paths=None) -> Dict[str, Dict]:
     """
     files = sorted(paths or TESTS.glob("test_*.py"))
     helpers: Dict[str, Set[str]] = {}
-    for h in sorted(TESTS.glob("*.py")):
-        if h.name.startswith("test_"):
+    sources = helper_sources if helper_sources is not None else {
+        h.stem: h.read_text(encoding="utf-8")
+        for h in sorted(TESTS.glob("*.py"))
+        if not h.name.startswith("test_")}
+    for stem, text in sources.items():
+        # CONFTEST IS NEVER A HOP. Stage 41, 2026-12-02. It is pytest's
+        # infrastructure: a test that imports `tests.conftest` for a helper
+        # (`anchored`, `capture_loguru`) does not exercise whatever conftest's
+        # FIXTURES import. Counting it made gate membership a side effect of
+        # one fixture: the H1 fixture's `odds_quota` import held 161 tests in
+        # the gate until it was deleted. Membership is what a test exercises.
+        if stem in NOT_A_HOP:
             continue
         try:
-            helpers[f"tests.{h.stem}"] = _modules_imported(
-                ast.parse(h.read_text(encoding="utf-8")))
+            helpers[f"tests.{stem}"] = _modules_imported(ast.parse(text))
         except SyntaxError:
-            helpers[f"tests.{h.stem}"] = set()
+            helpers[f"tests.{stem}"] = set()
 
     out: Dict[str, Dict] = {}
     for f in files:
