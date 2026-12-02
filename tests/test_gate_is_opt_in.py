@@ -224,7 +224,10 @@ from scripts.capture_critical import (
 #: rides every session; test_redaction_gate.py via src.data.models -- the
 #: operator ruled the key-redaction test GATING), not_critical 79 -> 80
 #: (test_oddspapi_probe.py: measurement only, never feeds the card).
-CENSUS = {"files": 166, "capture_critical": 86, "not_critical": 80}
+#: RE-MEASURED 2026-12-02, Stage 40 Step 1: files 166 -> 167, not_critical
+#: 80 -> 81 (test_selection_harness.py, critical=False: the harness's pure
+#: as-of rules and comparison; the replay itself runs in its container).
+CENSUS = {"files": 167, "capture_critical": 86, "not_critical": 81}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -829,8 +832,11 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   and the aggregate report: Shin on prices, agreement, the three-way
     #   coverage, anchor-only potential) and 1 in test_cohorts_not_pooled.py
     #   (score disagreements in the weekly block).
-    assert len(nong) == 1325, (
-        f"the non-gating selection is {len(nong)}, recorded 1325")
+    #   2026-12-02, Stage 40 Step 1: +15 by node id, all in
+    #   test_selection_harness.py (the as-of rules, canonical form, per-field
+    #   comparison, discovery order, the manifest carries no prices).
+    assert len(nong) == 1340, (
+        f"the non-gating selection is {len(nong)}, recorded 1340")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

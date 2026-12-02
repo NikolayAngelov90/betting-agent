@@ -240,6 +240,13 @@ _SNAPSHOT_READERS = {
     "h1_collection_check.py": (
         "H1's analysis. It MEASURES the price path; it does not feed a "
         "prediction, so it is not a cohort event"),
+    # THE SELECTION HARNESS, declared 2026-12-02 (Stage 40 Step 1). It COPIES
+    # the table into a local frozen SQLite snapshot as of a past pick step,
+    # so a replay sees what that run saw. Writes nothing to production and
+    # feeds no prediction there.
+    "selection_harness.py": (
+        "copies the table into a frozen local replay; no production write, "
+        "no prediction"),
 }
 
 
