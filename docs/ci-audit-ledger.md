@@ -41219,3 +41219,209 @@ series for drift.
 Suite on `dcc38f6`: 3172 passed, 1 skipped, 0 failed. Fingerprint s5.24 / 7a2a20.
 
 *Recorded 2026-11-29.*
+
+---
+
+## 2026-12-02 — STAGE 39: 12-01 lost to the gate, two operator decisions
+
+Resumed 2026-12-02 08:01 UTC after an interruption. Fingerprint `s5.24 /
+7a2a20`, unchanged by everything below.
+
+### Classified first: the runs since 2026-11-29 14:00 UTC
+
+| day | run | trigger | recorded | why |
+|---|---|---|---|---|
+| 11-29 18:58 | fallback | schedule | `ALREADY_RAN_TODAY` | the late card had been sent; stopped at the gate, as designed |
+| 11-30 08:30 | dispatch | dispatch | `NO_PRICED_FIXTURES`, **red** | VERDICT: no credits (442/450, margin 50). Accepted by the operator; the lost-card red notified as designed |
+| 11-30 23:53 | 11-30's fallback, 12h53m late | schedule | none, **red** | MACHINERY: the gate, below |
+| 12-01 08:30 | dispatch | dispatch | **none, red; the card was LOST** | MACHINERY: the gate, below |
+| 12-02 08:25 | 12-01's fallback, **21h25m late** | schedule | none, green | the late-fallback guard (Stage 35), live: "LATE FALLBACK: ... 2026-12-01's slot landed after midnight", picks job skipped |
+
+**12-01'S CARD WAS LOST IN THE CAPTURE GATE — MACHINERY, ONE FINDING.**
+* **What failed:** three H1 tests, `KeyError: 'h1_stop'` and "the loop ran
+  [1, 2, 3] rounds after the reservation was exhausted". The job halted
+  before `--update`, so no `pick_runs` row exists for 12-01.
+* **The cause:** `h1_credits_used` sums the H1 WINDOW's month keys
+  (`h1_window.month_keys()`, i.e. November). Two test helpers wrote the
+  spend under `month_key()`, the clock's month. They agreed only while the
+  clock was in November, and from 2026-12-01 the reader saw
+  `credits=0/168`.
+* **The class:** the same as the 11-01 card loss, now on the window axis. The
+  production reader is right; the fixtures were wrong.
+* **Cleared:** commit `7138271`, pushed 08:08 UTC, before the 12-02
+  dispatch. The fixtures now write under the window's month, independent of
+  the clock.
+* **Verified:** the gate selection (`capture_critical and not calendar and
+  not live`) passed 1874/1874 locally first.
+* **Not done:** the H1 reservation machinery whose tests these are is
+  REGISTERED FOR DELETION (Stage 36), and the deletion would remove this
+  class entirely. It remains a separate stage.
+
+### 1. `NO_FIXTURES` GREEN ONLY ON THE REFERENCE'S WORD — commit `ae01981`
+
+**THE OPERATOR'S DECISION:** `NO_FIXTURES` stays red, except when the
+external reference confirms no scheduled fixtures that day.
+* **Reused, not rebuilt:** Stage 33's `NO_SCHEDULED_FIXTURES`
+  (`schedule_deadline.reference_earliest`).
+* **How:** on a `NO_FIXTURES` day the picks step asks the reference and
+  publishes its state as `pick_reference`. The colour step accepts
+  `NO_FIXTURES` only with `NO_SCHEDULED_FIXTURES`. `OK`, `NO_FIXTURE`,
+  `FETCH_FAILED`, `UNEVALUATED` and no answer all stay red, and no other
+  outcome is excused.
+* **Stated limit:** the reference covers 9 of the 30 configured leagues. In
+  an international window the top leagues stop while lower ones may play,
+  so the confirmation is about ITS leagues: the operator's bar, not proof
+  that all 30 are empty.
+* **Driven both ways, end to end** through the real `--picks` path and the
+  workflow's own colour script:
+  * the reference confirms the day empty → **green**;
+  * the reference shows fixtures (a discovery failure that looks empty) →
+    **red**;
+  * the reference cannot answer → **red**;
+  * a priced day never asks;
+  * the literal is pinned to Stage 33's state.
+* **Mutation 2/2 caught;** restored byte-identical.
+
+### 2. s5.24 NOT POOLED WITH s5.23 — commit `8aa3ee6`
+
+**THE OPERATOR'S DECISION.** `confident_backtest.prospective_by_cohort()`
+measures each registered cohort by its own call. `--prospective` now prints
+the pair.
+* **The cohorts** (`COHORTS_REPORTED`): s5.23 `5bca73` from 11-15, and s5.24
+  `7a2a20` from 11-30, its first run that could pick.
+* **Each cohort carries its own:** n, hit rate, average odds, return,
+  predicted hit rate, shadow pairing, picks per priced fixture and
+  registered sample.
+* **`tests/test_cohorts_not_pooled.py`:**
+  * driven: one call per cohort, and no figure is their sum;
+  * static: every query the measurement makes binds ONE model_version,
+    with a planted `IN (...)` query caught as the control;
+  * the reported cohorts are the pinned ones.
+* **Two matcher sites** first raised the unguarded backlog from 39 to 40.
+  Each was anchored on its own input before commit; the backlog is back at
+  39.
+* **Flagged, NOT changed:** the client settlement message's experiment block
+  (`experiment_record`) totals the whole paper record since August across
+  every cohort, labelled "n across k cohorts", with the current cohort's n
+  beside it. Whether to split it is the operator's call.
+
+**THE RUNNING TOTALS, SIDE BY SIDE.**
+* **Population:** `saved_picks`, `disposition IS NULL`; shadow =
+  `shadow_picks` rule standard, graded on read.
+* **Method:** grain = pick, 1-unit stake, fixture-bootstrap CIs. Measured
+  2026-12-02 08:20 UTC.
+
+| | s5.23 (5bca73, 11-15..11-29) | s5.24 (7a2a20, from 11-30) |
+|---|---|---|
+| live settled | n=105, 55.2%, avg odds 1.734, −4.2%, predicted 55.6% | **n=0** |
+| shadow | n=414, 57.2%, 1.664, −5.5%, predicted 61.6% | n=0 |
+| paired | 100 fixtures: live 55.0% / 1.735 / −4.6% vs shadow 57.0% / 1.662 / −6.7%; diff −2.0pp hit, +2.1pp return | — |
+| picks per priced fixture | 105 / 425 = 0.247 | none yet |
+| days recorded | 15 | 1 (`NO_PRICED_FIXTURES`) |
+| registered 865 @ 50% | 760 remaining, about 2027-04-13 at 5.8/day | 865 remaining |
+
+* **s5.24 has no settled pick:** 11-30 had no credits, and 12-01 was lost to
+  the gate.
+* **Weekly comparison:** from the first full December week (12-01..12-07),
+  reported after 12-07. **Nothing is concluded before then.**
+
+**2026-12-02, the first run on the gate fix:** run 46841949073, dispatched
+08:30:43 UTC on `7138271`, GREEN.
+* **Gate:** 1874 passed.
+* **The Odds API,** on the December reset: "claimed 6 credits for 3 league
+  request(s). Month 2026-12: 6/450 used"; 1,529 rows.
+* **The slate:** 16 fixtures (EPL 8, Scottish Premiership 6, LaLiga 2).
+  "Found 0 picks (confident_value: price floor 1.70, p_min 0.54)".
+* **Outcome:** `NONE_QUALIFIED`. The client received ONE zero-pick line
+  (`report=no picks today sent=1 failed=none`); the run stayed green, as
+  decided.
+* **s5.24's first fully evaluated day. Nothing is concluded.**
+
+### Census
+
+Files 161 → 162; not_critical 77 → 78.
+* **Gate 1874 → 1878** by node id: +4, all decision 1.
+* **Non-gating 1289 → 1302:** +8 for decision 1, +5 for decision 2.
+* **Suite:** 3188 passed, 1 skipped, plus the matcher ratchet fixed before
+  commit.
+
+*Recorded 2026-12-02.*
+
+---
+
+## 2026-12-02 — STAGE 40 (the operator's "Stage 38"): football-data.co.uk and ClubElo, MEASURED, nothing adopted
+
+Fingerprint `s5.24 / 7a2a20`, untouched; no code changed.
+
+### `TERMS` — football-data.co.uk: FORBIDS our use, so Parts B and C STOP
+
+Fetched 2026-12-02 08:41-08:43 UTC with a generic client name.
+* **https://football-data.co.uk/data.php:** "What's more, it's all FREE,
+  however its use is intended for private individuals only, NOT commerical
+  or data training products using automated bots/scrapers/AI."
+* **https://football-data.co.uk/disclaimer.php:** a liability disclaimer
+  only. It grants no licence and does not address republication.
+* **https://www.football-data.co.uk/matches.php:** the upcoming-fixtures
+  file exists ("Download fixtures in CSV format"; "Latest fixtures uploaded:
+  01/12/26 10:38 UK time"). "the odds are collected for the downloadable
+  weekend fixtures on Fridays afternoons generally not later than 17:00
+  British Standard Time. Odds for midweek fixtures are collected Tuesdays
+  not later than 13:00 British Standard Time."
+
+**Reading:** a daily automated fetch feeding a card sent to a client is a
+product "using automated bots", which the terms exclude. Derived figures
+have no publication grant, so the README restoration is not available
+through this source.
+* **Not downloaded for evaluation:** no fixtures file and no historical CSV.
+* **From the provider's own page, NOT a measurement:** a weekend price
+  collected Friday by 17:00 UK is about 39.5 h old at our 10:30 Sofia run on
+  Sunday (08:30 UK), and about 15.5 h old on Saturday. The freshness lesson
+  applies.
+* **The only route** is the owner's written permission, which is the
+  operator's call.
+
+### `CLUBELO` — terms UNOBTAINABLE, so Part D STOPS
+
+* **Pages fetched 2026-12-02 08:42 UTC:** `http://clubelo.com/`, `/API`,
+  `/System`, `/About`. All four serve the same client-rendered ranking page,
+  and none carries terms, a licence or a usage statement.
+* **The API host:** `http://api.clubelo.com/` and `/2026-12-01` did not
+  answer (HTTP status 000, no connection).
+* **A web search** found no statement of ClubElo's own, only a third-party
+  library describing the CSV API.
+* **Not used.** The stated expectation was zero, as our Elo's was in Stage
+  30.
+
+### `SETTLEMENT TWO-SOURCE` — ONE source, last writer wins
+
+* **How grading works:** it reads `matches.home_goals/away_goals`, written by
+  whichever source wrote last (Flashscore, football-data.org, API-Football
+  until 11-29). There is **no two-source confirmation before grading**, and
+  per-source scores are not stored.
+* **What exists:** a 3-day correction pass re-settles a pick whose match
+  score changed after grading ("Score mismatch on settled pick ...
+  re-settling").
+* **Measured:**
+  * **Population:** `daily-picks` runs since 2026-11-01 with a readable log,
+    n=47.
+  * **Method:** "Settled N picks" and "Score mismatch" log lines; grain =
+    settled pick.
+  * **Result: 0 re-settlements against 450 picks settled.**
+* **What this does NOT measure:** agreement between sources. A wrong first
+  score that is never overwritten leaves no trace. Disagreement is
+  UNEVALUATED without per-source storage.
+
+### Caching and fallback — every source DEGRADES
+
+* **API-Football:** suspended. Skipped for the run after one request (Stage
+  37, driven).
+* **The Odds API:** exhausted 11-26..11-30. "making NO requests this run",
+  0 rows, the run continues. A day with no price at all ends red.
+* **Flashscore:** per-league discovery notes. The results scrape is
+  `continue-on-error`. An apparent empty slate is red unless the reference
+  confirms it.
+* **football-data.org:** `FETCH_FAILED` is a named state, never a pass.
+* **The one break this week** was the capture gate (12-01, Stage 39), not a
+  source.
+
+*Recorded 2026-12-02.*
