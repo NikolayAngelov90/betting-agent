@@ -216,7 +216,10 @@ from scripts.capture_critical import (
 #: 84 (test_league_drop_s524.py, via the Odds API scraper and the database).
 #: RE-MEASURED 2026-12-02: files 161 -> 162, not_critical 77 -> 78
 #: (test_cohorts_not_pooled.py, critical=False).
-CENSUS = {"files": 162, "capture_critical": 84, "not_critical": 78}
+#: RE-MEASURED 2026-12-02, Stage 39 A: files 162 -> 163, not_critical 78 ->
+#: 79 (test_gate_clock_purity.py, critical=False: the purity guard's pure
+#: logic; running the gate at fixed instants is its workflow's job).
+CENSUS = {"files": 163, "capture_critical": 84, "not_critical": 79}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -805,8 +808,13 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   script, and the literal pinned to Stage 33's state).
     #   2026-12-02, s5.24 NOT POOLED with s5.23: +5 by node id, all in
     #   test_cohorts_not_pooled.py.
-    assert len(nong) == 1302, (
-        f"the non-gating selection is {len(nong)}, recorded 1302")
+    #   2026-12-02, Stage 39 A, gate clock-purity: +6 by node id: +5 in
+    #   test_gate_clock_purity.py (junit reading, agreement both ways, an
+    #   empty run UNEVALUATED, the registered instants), +1 in
+    #   test_entrypoints_are_invocable.py (the duplicate-key check over the
+    #   new gate-clock-purity.yml). Gate unchanged.
+    assert len(nong) == 1308, (
+        f"the non-gating selection is {len(nong)}, recorded 1308")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

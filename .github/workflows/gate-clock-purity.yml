@@ -1,0 +1,72 @@
+name: Gate Clock Purity
+
+# ── WHY. 2026-12-02, Stage 39 A. ────────────────────────────────────────────
+#
+# 2026-11-01 and 2026-12-01 each lost the day's card to gating tests that
+# passed on every day of the month but the first. Both reached the clock
+# INDIRECTLY -- a helper's `month_key()` default, read against code that sums
+# a different month -- and the static guards (calendar_marker_scan, the
+# live-state AST predicate) read only a test's own body, so neither could see
+# it. The clock is reached at run time; only a run can find it.
+#
+# This runs the capture gate on the real clock and again with the clock
+# patched (time-machine, C-level) to a month end, a year end, 29 February and
+# both Europe/Sofia DST changes, and fails if ANY gating test's outcome moved.
+#
+# ── WHY ITS OWN WORKFLOW ────────────────────────────────────────────────────
+#
+# ONE MEANING PER RUN. Red here = a gating test depends on the date, which is
+# a FUTURE loss, not today's. Inside daily-picks it would put a second fact on
+# the card's colour; it also costs six gate runs (~20 min), which the card's
+# margin cannot spend. It runs when the tree changes and weekly, so a clock
+# reader is found days before its date arrives, not on it.
+#
+# time-machine is installed HERE ONLY. It is not in requirements.txt: nothing
+# on the picks path may depend on a clock-patching library.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "tests/**"
+      - "config/**"
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: gate-clock-purity
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  purity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Create directories
+        run: mkdir -p data/models logs
+
+      - name: Create config from example
+        run: cp config/config.example.yaml config/config.yaml
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install time-machine
+
+      - name: Run the gate at fixed instants and compare
+        # Exit 0 = identical outcomes in every run; 1 = a gating test moved
+        # with the date (named in the log); 2 = UNEVALUATED (a run produced
+        # no readable result -- never read as pure).
+        run: python -m scripts.gate_clock_purity

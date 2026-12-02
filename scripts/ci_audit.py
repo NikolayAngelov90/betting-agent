@@ -114,7 +114,11 @@ WORKFLOWS = ("daily-picks.yml", "closing-lines.yml", "paper-trading-report.yml",
              # red means "a defect that does not touch capture" — a third
              # distinct meaning, alongside daily-picks' "capture is at risk"
              # and reminders' "a decision is due".
-             "non-gating-tests.yml")
+             "non-gating-tests.yml",
+             # ADDED 2026-12-02 WITH THE WORKFLOW ITSELF (Stage 39 A). Its red
+             # means "a gating test depends on the date" -- a FUTURE card
+             # loss, found before its date arrives, not on it.
+             "gate-clock-purity.yml")
 
 #: Workflow files deliberately outside the audit, each with its reason. Empty
 #: today: every workflow is audited. An entry here is a decision, not an
