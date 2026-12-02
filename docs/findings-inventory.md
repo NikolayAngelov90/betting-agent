@@ -489,3 +489,68 @@ and 5. Nothing measured, nothing published.*
   `injury_observations`. Diagnosed finding [6] is FIXED by this deletion.
   Step 3 (the capture path: `odds_quota.py`, `theodds_scraper.py`, and the
   rest of `h1_window.py` with the H1 calendar guards) is separate.
+
+## 7. H1 — the records, kept after the machinery was deleted (Stage 40, 2026-12-02)
+
+`src/data/h1_window.py` was deleted with the rest of H1's machinery in Stage 40 Step 3.
+Its decision records are kept here VERBATIM (as the module held them at `3800a50`), so the
+retirement stays readable; the code that enforced them is gone and git history holds it.
+
+**Windows.** Collection window (re-run) `FROM` = `2026-11-01`, `UNTIL` = `2026-11-09` (exclusive); the
+first, retired window `RETIRED` = `2026-10-09 .. 2026-10-17`; `STOPPED_ON` = `2026-11-05`.
+
+**RETIREMENT** (decided 2026-11-25, supersedes DORMANCY):
+
+```python
+RETIREMENT = {'decided': '2026-11-25',
+ 'decision': 'RETIRED',
+ 'authorised_by': 'operator (Niki), 2026-11-25, Stage 36',
+ 'supersedes': 'DORMANCY (decided 2026-11-11, review anchor 2026-11-24)',
+ 'reasons': ("the project's objective is now hit rate at taken odds >= 1.70 "
+             '(confident_value), which H1 does not serve',
+             'two windows failed on infrastructure, not method',
+             'the conditions it waited on -- market coverage, and a venue '
+             'with measurable depth -- have not moved since 2026-11-11'),
+ 'kept_in_the_ledger': ('FIRST TRAJECTORIES (2026-11-04, n=12 of 39 on the '
+                        'day-5 rule)',
+                        'H1 WINDOW FAILED (2026-11-05)',
+                        'H1 DORMANT (2026-11-11)'),
+ 'machinery': 'the reservation machinery, 274 refs / 61 assertions (sized '
+              '2026-11-06), is DELETABLE: no future attempt is planned, so '
+              'the 51 assertions that protected a retry protect nothing',
+ 'deletion': 'REGISTERED as a separate later stage; not done in Stage 36'}
+```
+
+**DORMANCY** (decided 2026-11-11, superseded by RETIREMENT):
+
+```python
+DORMANCY = {'decided': '2026-11-11',
+ 'decision': 'DORMANT',
+ 'authorised_by': 'operator, 2026-11-11, in response to the 11-09 expiry',
+ 'deletion': 'EXCLUDED - 274 refs / 61 assertions, 51 protect a retry',
+ 'stopped_on_stays': True,
+ 'reasons': ('the pick population changed twice in four days (min_odds 1.50 '
+             '-> 1.14 -> 1.50, cohorts s5.20 then s5.21; s5.20 is 86 picks '
+             'over two days at avg 1.464) and the three cohorts may not be '
+             'pooled',
+             'the registered limit is MARKET COVERAGE (57.1% reachable / '
+             '42.9% not) and the band change altered which markets picks '
+             'fall in, so the ceiling is stale until re-measured on s5.21',
+             'the leg-level band test already establishes the anomaly (four '
+             'bands PRESENT, +1.14..+2.38pp) and establishes it is NOT '
+             'collectable at any venue with an established price; what '
+             'blocks acting is VENUE DEPTH, not price history, so a '
+             'price-path collection is not the binding measurement today'),
+ 'review_mechanisms': ('the market-coverage ceiling re-measured on the s5.21 '
+                       'composition',
+                       'a venue with MEASURABLE DEPTH becoming available'),
+ 'review_anchor': datetime.date(2026, 11, 24),
+ 'review_anchor_basis': 'the next UEFA matchday cluster, MD5 on 24-25 '
+                        'November 2026 -- an external fixture fact, not a '
+                        'chosen deadline. It is the first opportunity a '
+                        'window could be anchored to, and anchoring to a '
+                        "real cluster is what the first attempt's sizing "
+                        'lacked',
+ 'provenance': 'recorded 2026-11-11; the band figures are measured, '
+               'grain=LEG, n=52,737'}
+```

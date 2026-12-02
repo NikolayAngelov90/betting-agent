@@ -108,17 +108,6 @@ DECLARED_INTENTIONAL: Dict[str, str] = {
         "shared its name, and the scan is keyed by name. Deleting the "
         "module unmasked it. It goes when the MatchReportGenerator cluster "
         "is deleted, not on its own.",
-    "src/data/h1_window.py:RETIRED":
-        "IT IS CONSUMED, and this entry records a SCAN LIMITATION rather than "
-        "an intention. `odds_quota` reads it as `_h1_window.RETIRED` through "
-        "a module alias and re-publishes it as "
-        "`RETIRED_H1_RESERVATION_WINDOW`, which is verified at runtime and by "
-        "`test_the_RETIRED_WINDOW_IS_HERE_AND_INERT`. The reference-collector "
-        "does not resolve an attribute read through an aliased module import, "
-        "so this reads as an orphan. Declared with the limitation named "
-        "rather than deleted -- a figure measured inside the October window "
-        "is not comparable with one measured inside November's, and the first "
-        "attempt's n=4 belongs to those dates.",
     "src/scrapers/flashscore_scraper.py:DISCOVERY_STATES":
         "the discovery instrumentation's state set, same contract.",
     "scripts/calendar_marker_scan.py:nodeid":

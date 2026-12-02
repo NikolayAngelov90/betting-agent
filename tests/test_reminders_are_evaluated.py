@@ -58,9 +58,9 @@ REMINDERS = {
     # so it is still a reminder in the sense that matters -- it fails if the
     # reservation starts funding a stopped experiment again -- but it cannot
     # expire. The count below moves with it.
-    "tests/test_calendar_separation.py": [
-        "test_the_H1_RESERVATION_WINDOW_EXPIRES",
-        "test_the_H1_RESERVATION_SUCCESSOR_CONTRACT_HOLDS"],
+    # BOTH H1 reminders left 2026-12-02 (Stage 40): the reservation they
+    # watched was deleted with H1's machinery, so there is no date or
+    # property left for them to hold.
     # RE-POINTED 2026-11-21 (Stage 34): the weekday margin is read from the
     # DISPATCHED runs, and the reminder now also fails if the external
     # dispatch stops dispatching (after a dated grace).

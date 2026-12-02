@@ -235,7 +235,20 @@ from scripts.capture_critical import (
 #: graph -- its capture-path import was the injury scraper); not_critical
 #: 81 -> 80 (test_h1_analysis, test_h1_collection_check out; the
 #: reclassified file in).
-CENSUS = {"files": 154, "capture_critical": 74, "not_critical": 80}
+#: RE-MEASURED 2026-12-02, Stage 40 Step 3 (H1 off the capture path):
+#: files 154 -> 155 (+test_budget_equivalence.py, critical: it drives
+#: odds_quota); capture_critical 74 -> 62 and not_critical 80 -> 93 --
+#: THIRTEEN FILES RECLASSIFIED by the import graph, not by hand. The deleted
+#: autouse fixture in tests/conftest.py imported src.data.odds_quota, which
+#: made every test file importing conftest capture-critical; with it gone,
+#: test_calendar_marker_enforced, test_calendar_separation,
+#: test_caplog_is_refused, test_code_of_is_enforced, test_code_of_is_version_
+#: independent, test_contamination_and_margin, test_coverage_residual,
+#: test_dst_transition, test_falsy_zero_swept, test_matchers_assert_their_
+#: anchor, test_model_integrity_observable, test_saturation_and_resolution
+#: and test_source_echo_is_stripped run non-gating (they test the test
+#: harness, scanners and reports, not capture).
+CENSUS = {"files": 155, "capture_critical": 62, "not_critical": 93}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -623,8 +636,13 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       the gate (test_duration_profile_and_reach.py, whose capture-path
     #       import was the deleted injury scraper). Proven by the selection
     #       harness: three frozen days hash-identical.
-    assert len(gate) == 1690, (
-        f"the gating selection is {len(gate)}, recorded 1690 — say what moved")
+    #   -168 2026-12-02, Stage 40 Step 3, by node id against 3800a50: 171
+    #       out (10 DELETED -- 7 H1 calendar tests in test_calendar_separation,
+    #       3 H1 dormancy tests in test_band_on_legs; 161 RECLASSIFIED to
+    #       non-gating, see CENSUS) and 3 in (test_budget_equivalence 2, the
+    #       kept-H1-records check in test_band_on_legs 1).
+    assert len(gate) == 1522, (
+        f"the gating selection is {len(gate)}, recorded 1522 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -867,8 +885,10 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   exclusion), test_alarm_surface 1, and the positive control's old
     #   parametrisation 1 (renamed, below). Added: the 17 reclassified from
     #   the gate, the injury-deletion test, the control's new parametrisation.
-    assert len(nong) == 1283, (
-        f"the non-gating selection is {len(nong)}, recorded 1283")
+    #   2026-12-02, Stage 40 Step 3: +161 reclassified from the gate, -1 in
+    #   test_reminders_are_evaluated (the H1 reminders' registry case).
+    assert len(nong) == 1443, (
+        f"the non-gating selection is {len(nong)}, recorded 1443")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

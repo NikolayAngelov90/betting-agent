@@ -113,8 +113,9 @@ def test_the_scan_finds_ALL_THREE_tests_the_MARKER_EXISTS_FOR():
     # FAILED on the rename before being updated, which is how a
     # name-keyed guard is shown not to be vacuous.
     found = {f.name for f in scan.scan() if f.markers}
-    for name in ("test_the_H1_RESERVATION_WINDOW_EXPIRES",
-                 "test_the_suppression_has_EXPIRED"):
+    # ONE from 2026-12-02: the H1 window guard was deleted with the
+    # reservation it watched (Stage 40).
+    for name in ("test_the_suppression_has_EXPIRED",):
         assert name in found, (
             f"{name} is no longer flagged; the predicate has lost the "
             f"instances the marker exists for")

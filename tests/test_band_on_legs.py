@@ -448,46 +448,18 @@ def test_the_BREAK_EVEN_WIN_RATE_is_arithmetic_not_a_claim():
         "uninformative and that n=85 over two days supports no conclusion")
 
 
-# ── 7. H1 IS DORMANT, AS A RECORDED DECISION ─────────────────────────────
+# ── 7. H1: DORMANT (11-11), THEN RETIRED (11-25), THEN DELETED (12-02) ──
 
-def test_H1_DORMANCY_IS_A_DECISION_WITH_ITS_REASONS():
-    from src.data.h1_window import DORMANCY, STOPPED_ON
-    assert DORMANCY["decision"] == "DORMANT"
-    assert DORMANCY["decided"] == "2026-11-11"
-    assert STOPPED_ON is not None and DORMANCY["stopped_on_stays"] is True, (
-        "STOPPED_ON was cleared. Clearing it is how a NEW WINDOW starts, "
-        "which is the other choice, not this one")
-    assert "EXCLUDED" in DORMANCY["deletion"]
-    assert len(DORMANCY["reasons"]) == 3, (
-        "the dormancy record no longer carries three reasons; the guard's "
-        "next firing needs something to compare against")
-    joined = " ".join(DORMANCY["reasons"])
-    for needed in ("s5.20", "MARKET COVERAGE", "VENUE DEPTH"):
-        assert needed in joined, f"the reasons no longer name {needed!r}"
-
-
-def test_the_H1_REVIEW_IS_A_MECHANISM_with_a_DERIVED_anchor():
-    import datetime as dt
-
-    from src.data.h1_window import DORMANCY
-    assert len(DORMANCY["review_mechanisms"]) == 2
-    assert DORMANCY["review_anchor"] == dt.date(2026, 11, 24)
-    assert "UEFA" in DORMANCY["review_anchor_basis"], (
-        "the anchor no longer names the external fixture fact it is derived "
-        "from, so it is a chosen deadline again")
-    assert "not a chosen deadline" in DORMANCY["review_anchor_basis"]
-    # the anchor must be AFTER the decision, or it is already expired
-    assert dt.date.fromisoformat(DORMANCY["decided"]) < DORMANCY[
-        "review_anchor"]
-
-
-def test_the_DORMANCY_CARRIES_WHAT_THE_BAND_TEST_FOUND():
-    """Its review is keyed to mechanisms, so the record must say what those
-    mechanisms turned up — otherwise the next firing re-derives it."""
-    from src.data.h1_window import DORMANCY
-    joined = " ".join(DORMANCY["reasons"])
-    up = joined.upper()
-    assert "PRESENT" in up and "NOT COLLECTABLE" in up, (
-        "the dormancy reasons no longer carry the band test's verdict, which "
-        "is the measurement that made H1 not the binding question")
-    assert "52,737" in DORMANCY["provenance"]
+def test_the_H1_RECORDS_stay_READABLE_after_the_module_was_deleted():
+    """`src/data/h1_window.py` held the DORMANCY and RETIREMENT records and
+    was deleted with H1's machinery (Stage 40). The records moved VERBATIM to
+    `docs/findings-inventory.md` -- the decision outlives the code."""
+    import importlib.util
+    assert importlib.util.find_spec("src.data.h1_window") is None
+    doc = pathlib.Path("docs/findings-inventory.md").read_text(encoding="utf-8")
+    sec = doc[doc.index("H1 — the records, kept after the machinery"):]
+    for needed in ("RETIREMENT = {", "'decision': 'RETIRED'",
+                   "'authorised_by': 'operator (Niki), 2026-11-25, Stage 36'",
+                   "DORMANCY = {", "'decision': 'DORMANT'", "52,737",
+                   "`STOPPED_ON` = `2026-11-05`"):
+        assert needed in sec, f"{needed!r} is no longer in the kept record"
