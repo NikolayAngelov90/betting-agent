@@ -390,12 +390,12 @@ Every configuration key, with its reason, is in [`config/config.example.yaml`](c
 | [football-data.co.uk](https://www.football-data.co.uk/) | not used | "private individuals only, NOT commercial or data training products using automated bots/scrapers/AI" | 2026-12-02 |
 | [ClubElo](http://clubelo.com/) | not used | terms not obtainable | 2026-12-02 |
 
-**football-data.co.uk in detail.** The daily run no longer downloads from
-it. Its loader stands down once the database holds more than 2,000
-completed matches, and on 2026-12-03 it held 43,786. No price from it
+**football-data.co.uk in detail.** Its loader was deleted on 2026-12-03,
+so nothing in the repository can download from it. No price from it
 remains in the database (none on 2026-12-03). Results it loaded in earlier
-seasons may remain in the match history, because the database does not
-record which source wrote a result. Nothing derived from it is published.
+seasons may remain in the match history and cannot be identified, because
+the database recorded no source per result before 2026-12-03. Nothing
+derived from it is published.
 
 **This README publishes no data from Flashscore, API-Football, The Odds API
 or OddsPapi**: no odds, results, rows or tables. Apart from arithmetic and

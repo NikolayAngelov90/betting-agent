@@ -33,7 +33,6 @@ SOURCES = {
     "flashscore_scraper": "flashscore",
     "footballdataorg_scraper": "football-data.org",
     "apifootball_scraper": "api-football",
-    "historical_loader": "historical",
 }
 
 RECENT_DAYS = 7

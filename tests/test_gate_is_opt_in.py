@@ -903,8 +903,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   table, ISO dates and their known-wrong controls. A 15th, the as-of
     #   date not in the future, is `calendar` and runs in reminders.yml.
     #   Gate unchanged at 1552.
-    assert len(nong) == 1433, (
-        f"the non-gating selection is {len(nong)}, recorded 1433")
+    #   2026-12-03, Stage 43: +3 by node id, 0 removed, all in
+    #   test_readme_matches_config.py -- every setup command names an
+    #   installed package or a repo module, and its two known-wrong controls.
+    #   Gate unchanged at 1552.
+    assert len(nong) == 1436, (
+        f"the non-gating selection is {len(nong)}, recorded 1436")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

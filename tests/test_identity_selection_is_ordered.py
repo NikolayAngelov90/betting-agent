@@ -63,17 +63,13 @@ IDENTITY_MODULES = (
     "src/scrapers/flashscore_scraper.py",
     "src/scrapers/apifootball_scraper.py",
     "src/scrapers/footballdataorg_scraper.py",
-    "src/scrapers/historical_loader.py",
 )
 
 #: `file:line` -> why an unordered selection is correct there.
-EXISTENCE_PROBES = {
-    # Odds de-duplication on re-run. The query asks "is there already a row for
-    # this (match, bookmaker, market, selection)" and the caller's only response
-    # is `continue`. WHICH row comes back cannot change the outcome, so an
-    # ORDER BY would be noise pinned by a test.
-    "src/scrapers/historical_loader.py:475",
-}
+#: EMPTY since Stage 43 (2026-12-03): its one entry was the odds
+#: de-duplication probe in `src/scrapers/historical_loader.py`, deleted with
+#: the football-data.co.uk loader.
+EXISTENCE_PROBES: dict = {}
 
 #: How many lines above a `.first()` / `.all()` to look for its `.order_by(`.
 _LOOKBEHIND = 8

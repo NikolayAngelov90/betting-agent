@@ -674,17 +674,18 @@ def test_there_is_NO_DATE_DRIVEN_RED_PENDING_and_that_is_MEASURED():
 #: Distribution -> import name, for each package `requirements.txt` lists and
 #: `reminders.yml` does not install. A distribution missing from this table
 #: FAILS the test below, so the table cannot drift silently.
+#: Stage 43 (2026-12-03): alembic, apscheduler, nltk, pytest-asyncio,
+#: statsmodels, transformers and vadersentiment left requirements.txt, and
+#: their rows left with them.
 _IMPORT_NAME = {
-    "alembic": "alembic", "anthropic": "anthropic",
-    "apscheduler": "apscheduler", "camoufox": "camoufox",
-    "lightgbm": "lightgbm", "lxml": "lxml", "nltk": "nltk",
+    "anthropic": "anthropic", "camoufox": "camoufox",
+    "lightgbm": "lightgbm", "lxml": "lxml",
     "playwright": "playwright", "pyarrow": "pyarrow",
-    "pytest-asyncio": "pytest_asyncio", "python-telegram-bot": "telegram",
+    "python-telegram-bot": "telegram",
     "requests": "requests", "scikit-learn": "sklearn",
-    "selenium": "selenium", "statsmodels": "statsmodels",
-    "transformers": "transformers",
+    "selenium": "selenium",
     "undetected-chromedriver": "undetected_chromedriver",
-    "vadersentiment": "vaderSentiment", "xgboost": "xgboost",
+    "xgboost": "xgboost",
 }
 
 #: A module that DOES need `selenium` at import: the canary that proves the

@@ -491,7 +491,7 @@ def test_the_PROSPECTIVE_guard_still_fires_on_a_DIRECT_call():
 # | v3.football.api-sports.io| `?date=`             | no  | rows keyed by afid, own date |
 # | api.the-odds-api.com     | key in PATH, no date | no  | each event's `commence_time` |
 # | www.flashscore.com       | page scrape, none    | no  | rows carry parsed dates |
-# | www.football-data.co.uk  | season/league in PATH| n/a | CSV, no echo to compare |
+# | www.football-data.co.uk  | DELETED 2026-12-03 (Stage 43) with its loader | | |
 # | api.telegram.org         | outbound send        | n/a | nothing read back |
 #
 # GEOCODING, reported and NOT fixed. It fetches 3 results and prefers one
@@ -511,7 +511,8 @@ EXTERNAL_HOSTS = {
     "api.the-odds-api.com",
     "v3.football.api-sports.io",
     "www.flashscore.com",
-    "www.football-data.co.uk",
+    # "www.football-data.co.uk" REMOVED 2026-12-03, Stage 43: its loader was
+    # deleted (the provider's terms forbid our use), so no code reaches it.
     "www.football-data.org",      # the human sign-up page, in a docstring
     # ADDED 2026-11-06, and NEITHER IS A REQUEST TARGET. Both are published
     # commission schedules CITED as provenance in

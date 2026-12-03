@@ -1,7 +1,10 @@
 # The selection harness's environment: CI's numerical stack, exactly.
 # Python 3.11.18 as on GitHub's runners; libgomp1 for LightGBM's OpenMP;
 # pins.txt = the package set the 2026-12-02 daily-picks run installed
-# (identical numerically on 11-28 and 11-29), plus time-machine for the clock.
+# (identical numerically on 11-28 and 11-29), plus time-machine for the clock,
+# less the 30 packages Stage 43 (2026-12-03) removed: alembic, statsmodels,
+# transformers, nltk, vaderSentiment, apscheduler, pytest-asyncio and the 23
+# dependencies only they pulled in. No remaining version changed.
 #
 #   docker build -t selection-harness scripts/harness
 #   docker run --rm --network none \

@@ -179,7 +179,6 @@ PRODUCTION_STATE_PATHS = (
     # Stage 32: the date the client's zero-pick line was last sent.
     ("src.reporting.telegram_bot", "_NO_PICKS_NOTICE_STATE", "file"),
     ("src.scrapers.barren_leagues", "DEFAULT_PATH", "file"),
-    ("src.scrapers.historical_loader", "CACHE_FILE", "file"),
     ("src.scrapers.theodds_scraper", "_CREDITS_STATE_PATH", "file"),
 )
 

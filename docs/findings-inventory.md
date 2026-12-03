@@ -556,6 +556,21 @@ and 5. Nothing measured, nothing published.*
   `injury_observations`. Diagnosed finding [6] is FIXED by this deletion.
   Step 3 (the capture path: `odds_quota.py`, `theodds_scraper.py`, and the
   rest of `h1_window.py` with the H1 calendar guards) is separate.
+* **The registered sample size stays WITHHELD (2026-12-03, the operator's
+  decision).** Stage 42 asked for it to be stated in the README, and the
+  operator has since called that request an error. It back-solves to the
+  withheld margin (§5, item 5), so the README keeps its wording: s5.23 is
+  "far short of the sample size registered", with a link to the
+  registration and no figure.
+* **The football-data.co.uk loader is DELETED (Stage 43, 2026-12-03).**
+  `src/scrapers/historical_loader.py` is gone, with its call in `--update`,
+  its league maps in the `--picks` coverage warning, its cache file in
+  `daily-picks.yml` and its test registrations. The provider's terms forbid
+  our use (§3). It had stood down on every run since the database passed
+  2,000 results, and now it cannot run at all. No config key was involved,
+  so `TRACKED_KEYS` is untouched. Seven unused packages left
+  `requirements.txt` in the same stage. The three frozen days replay
+  hash-identical on the trimmed dependency set.
 
 ## 7. H1 — the records, kept after the machinery was deleted (Stage 40, 2026-12-02)
 
@@ -722,3 +737,39 @@ apart, and refusal once the monthly quota is exhausted, even though
 historical calls on finished fixtures are not counted against the 250
 requests. History starts in January 2026, and prices recorded more than
 about 75 days before kickoff are not included.
+
+### Match history of unknown provenance — registered, NOT now (Stage 43, 2026-12-03)
+
+Results that the deleted football-data.co.uk loader wrote in earlier seasons
+may remain in `matches`, and they cannot be identified. The database recorded
+no source per result before `match_score_reports`. Its first row was written
+on 2026-12-03 at 08:36 UTC, by the first card run on the Stage 39 D code.
+
+*Measured 2026-12-03, read-only:*
+
+| figure | value |
+|---|---|
+| completed results in `matches` | 43,801 |
+| with at least one per-source record | 15 |
+| with none, so of unknown source | 43,786 (99.97%), kickoffs 2021-03-26 to 2026-12-01, in 70 leagues |
+| upper bound of results the loader could have written | 26,106 (59.6% of all completed) |
+
+The upper bound counts the unsourced results in the loader's 26 leagues with
+kickoffs from 2022-07-01 to 2025-06-30. That is its three `mmz4281` seasons
+(2022/23 to 2024/25). Its eight `/new/` leagues kept their last three seasons
+and are approximated by the same window. The 26 leagues are:
+* England: Premier League, Championship, League One, League Two;
+* Spain: LaLiga, LaLiga2; Germany: Bundesliga, 2. Bundesliga;
+  Italy: Serie A, Serie B; France: Ligue 1, Ligue 2;
+* Netherlands Eredivisie, Portugal Primeira Liga, Belgium Jupiler Pro League,
+  Turkey Super Lig, Scotland Premiership, Greece Super League;
+* Austria, Switzerland, Denmark, Norway, Sweden, Finland, Poland and Romania
+  (the eight `/new/` leagues).
+
+football-data.org's season backfill, API-Football's team backfill and
+Flashscore's results scrape could also have written these rows, and with the
+last writer winning, nothing records which did. The bound counts results that
+MAY have come from the CSVs, not results that did.
+
+**Not now.** Re-sourcing or purging these results would change the Elo and
+Poisson inputs, so it is a candidate for the NEXT AUTHORISED COHORT CHANGE.

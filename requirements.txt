@@ -32,7 +32,6 @@ camoufox>=0.4.0        # Firefox-based anti-fingerprinting browser (Cloudflare b
 # URL — not SQLite, which never reaches this code path.
 sqlalchemy>=2.0.0,<2.1
 psycopg2-binary>=2.9.0
-alembic>=1.13.0
 
 # Data Processing
 pandas>=2.1.0
@@ -50,15 +49,10 @@ lightgbm>=4.1.0
 
 # Statistics
 scipy>=1.11.0
-statsmodels>=0.14.0
 
-# NLP (for news sentiment)
-transformers>=4.35.0
-nltk>=3.8.0
-vaderSentiment>=3.3.2
-
-# Scheduling
-apscheduler>=3.10.0
+# (Stage 43, 2026-12-03: alembic, statsmodels, transformers, nltk,
+# vaderSentiment, apscheduler and pytest-asyncio REMOVED -- nothing imports,
+# loads or invokes them; the per-package evidence is in the Stage 43 commit.)
 
 # Notifications
 python-telegram-bot>=20.0
@@ -73,4 +67,3 @@ loguru>=0.7.0
 
 # Testing
 pytest>=7.4.0
-pytest-asyncio>=0.21.0

@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import List, Optional, Dict
 
 from src.scrapers.flashscore_scraper import FlashscoreScraper
-from src.scrapers.historical_loader import HistoricalDataLoader
 from src.scrapers.apifootball_scraper import APIFootballScraper
 from src.scrapers.footballdataorg_scraper import FootballDataOrgScraper
 from src.scrapers.theodds_scraper import TheOddsScraper
@@ -256,7 +255,6 @@ class FootballBettingAgent:
         # Initialize components
         self.db = init_db()
         self.scraper = FlashscoreScraper(self.config)
-        self.historical_loader = HistoricalDataLoader(self.config)
         self.apifootball = APIFootballScraper(self.config)
         self.footballdataorg = FootballDataOrgScraper(self.config)
         self.theodds = TheOddsScraper(self.config)
@@ -432,11 +430,9 @@ class FootballBettingAgent:
         except Exception as e:
             logger.warning(f"Odds pruning failed (non-fatal): {e}")
 
-        # 1. Historical data (bootstrap — loads CSV results from football-data.co.uk)
-        try:
-            await self.historical_loader.update()
-        except Exception as e:
-            logger.error(f"Historical data loading failed: {e}")
+        # 1. The football-data.co.uk CSV loader was DELETED in Stage 43
+        # (2026-12-03): the provider's terms forbid automated use. It had
+        # stood down on every run since the DB passed 2,000 results.
 
         # 1b. football-data.org: fixtures + results for 9 top leagues (free, no quota).
         # Runs before Flashscore so it can fill gaps when Chrome scraping fails.
@@ -1757,15 +1753,11 @@ class FootballBettingAgent:
                         logger.warning(f"API-Football fallback failed for fixture {fixture_id}: {exc}")
 
         # Data coverage report — flag under-covered fixtures and leagues
-        from src.scrapers.historical_loader import LEAGUE_CSV_MAP, EXTRA_LEAGUE_CSV_MAP
-        # Flashscore-scraped leagues count as "covered" (results come from live scraping,
-        # not from football-data.co.uk CSVs).  CL/EL/ECL are covered this way.
-        _flashscore_leagues = set(self.config.get("scraping.flashscore_leagues", []))
-        all_hist_leagues = (
-            set(LEAGUE_CSV_MAP.keys())
-            | set(EXTRA_LEAGUE_CSV_MAP.keys())
-            | _flashscore_leagues
-        )
+        # A league counts as "covered" when Flashscore scrapes its results.
+        # The football-data.co.uk CSV maps that also counted here went with
+        # their loader in Stage 43 (2026-12-03); every league they named is
+        # also a Flashscore league, so the warning below is unchanged.
+        all_hist_leagues = set(self.config.get("scraping.flashscore_leagues", []))
 
         with self.db.get_session() as session:
             low_coverage = []
@@ -1792,7 +1784,7 @@ class FootballBettingAgent:
                 logger.warning(
                     f"Leagues with fixtures but NO historical data source: "
                     f"{', '.join(sorted(uncovered_leagues))}. "
-                    f"Add them to historical_loader.py to improve predictions."
+                    f"Add them to scraping.flashscore_leagues to improve predictions."
                 )
 
         # Value threshold auto-calibration: hot streak → relax, cold streak → tighten.
@@ -4745,7 +4737,6 @@ class FootballBettingAgent:
         self.scraper.close_driver()
         await self.scraper.close()
         await self.apifootball.close()
-        await self.historical_loader.close()
         await self.theodds.close()
         logger.info("Agent shutdown complete")
 

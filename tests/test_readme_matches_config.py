@@ -476,3 +476,73 @@ def test_the_README_AS_OF_date_is_not_in_the_FUTURE():
     m = AS_OF.search(README.read_text(encoding="utf-8"))
     assert m, "the anchor: the as-of line is missing"
     assert _dt.date.fromisoformat(m.group(1)) <= _dt.date.today()
+
+
+# ── STAGE 43 (2026-12-03): EVERY SETUP COMMAND NAMES SOMETHING THAT EXISTS. ──
+#
+# The README told a reader to download nltk's `vader_lexicon` for weeks after
+# nothing imported nltk; the workflow did the same before every card. A setup
+# step that names a package must name one requirements.txt installs, or a
+# module of this repository.
+
+#: Modules every Python install has, or the tools the commands themselves run.
+_ALWAYS_PRESENT = {"venv", "pip"}
+
+
+def _requirement_names() -> set:
+    out = set()
+    for line in (ROOT / "requirements.txt").read_text(
+            encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        m = re.match(r"([A-Za-z0-9_.-]+)", line)
+        if m:
+            out.add(re.sub(r"[-_.]+", "-", m.group(1)).lower())
+    return out
+
+
+def setup_mismatches(readme_text: str) -> list:
+    sec = _subsection(readme_text, SETUP_SECTION)
+    blocks = re.findall(r"```bash\n(.*?)```", sec, flags=re.S)
+    reqs = _requirement_names()
+    out = []
+    named = []
+    for b in blocks:
+        named += re.findall(r"python -m ([A-Za-z_][\w.]*)", b)
+        named += re.findall(r"""python -c ["']import ([A-Za-z_]\w*)""", b)
+    for mod in named:
+        root = mod.split(".")[0]
+        if root in _ALWAYS_PRESENT:
+            continue
+        if root in ("src", "scripts"):
+            if not (ROOT / pathlib.Path(*mod.split("."))).with_suffix(
+                    ".py").exists():
+                out.append(f"setup runs {mod!r}, which is not in the repo")
+            continue
+        if re.sub(r"[-_.]+", "-", root).lower() not in reqs:
+            out.append(f"setup runs {root!r}, which requirements.txt does "
+                       f"not install")
+    return out
+
+
+def test_every_README_SETUP_command_names_an_installed_package_or_repo_module():
+    text = README.read_text(encoding="utf-8")
+    # the anchors: the setup block is there and names a package and a module
+    assert "python -m camoufox fetch" in text
+    assert "python -m src.agent.betting_agent --update" in text
+    problems = setup_mismatches(text)
+    assert problems == [], "\n".join(problems)
+
+
+@pytest.mark.parametrize("old, new, expect", [
+    ("python -m camoufox fetch\n",
+     "python -m camoufox fetch\n"
+     "python -c \"import nltk; nltk.download('vader_lexicon')\"\n",
+     "setup runs 'nltk'"),
+    ("python -m scripts.gate_clock_purity ", "python -m scripts.gate_purity ",
+     "setup runs 'scripts.gate_purity'"),
+])
+def test_KNOWN_WRONG_a_stale_SETUP_command_is_REPORTED(old, new, expect):
+    text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert text.count(old) == 1, f"control is stale: {old!r} not found once"
+    problems = setup_mismatches(text.replace(old, new))
+    assert any(p.startswith(expect) for p in problems), problems

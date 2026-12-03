@@ -347,7 +347,6 @@ jobs:
         with:
           path: |
             data/models/
-            data/historical_load_cache.json
           key: betting-models-${{ github.run_number }}
           restore-keys: |
             betting-models-
@@ -388,7 +387,9 @@ jobs:
           pip install -r requirements.txt -c constraints.txt
           # Remove GPU libraries pulled as XGBoost transitive deps on CPU-only runner
           pip uninstall -y nvidia-nccl-cu12 2>/dev/null || true
-          python -c "import nltk; nltk.download('vader_lexicon', quiet=True)"
+          # The nltk `vader_lexicon` download that stood here went in Stage 43
+          # (2026-12-03): nothing imports nltk, so it was a network step
+          # before the card that served nothing.
 
       - name: Download camoufox Firefox binary
         env:
@@ -889,7 +890,6 @@ jobs:
         with:
           path: |
             data/models/
-            data/historical_load_cache.json
           key: betting-models-${{ github.run_number }}
 
       - name: Save camoufox binary cache
