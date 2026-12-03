@@ -121,3 +121,55 @@ def test_every_DESELECT_in_CI_is_a_registered_LOCAL_ONLY_check():
         path, name = node.split("::")
         assert f"def {name}(" in pathlib.Path(path).read_text(
             encoding="utf-8"), f"stale LOCAL_ONLY entry: {node}"
+
+
+# -- A WHOLE MODULE SKIPPED AT COLLECTION. Found on run 47178263772. ----
+
+MODSKIP = ('<testcase classname="" name="tests.test_b">'
+           '<skipped message="collection skipped"/></testcase>')
+PLAIN = "def test_x():\n    pass\n"
+MARKED = "import pytest\n@pytest.mark.live\ndef test_x():\n    pass\n"
+
+
+def test_a_COLLECTION_skip_is_named_by_its_MODULE():
+    r = ns.parse_junit(_junit([PASS, MODSKIP]), exists=_exists)
+    assert r["skipped"] == [("tests/test_b.py", "collection skipped")]
+
+
+def test_a_module_skipped_at_collection_with_NO_selected_marker_is_REPORTED_not_failed():
+    r = ns.parse_junit(_junit([PASS, MODSKIP]), exists=_exists)
+    ok, lines = ns.judge(r, {}, markers=["calendar", "live"],
+                         read=lambda rel: PLAIN)
+    assert ok
+    assert any("module skipped at collection" in l for l in lines)
+
+
+def test_KNOWN_WRONG_a_module_skipped_at_collection_that_HOLDS_a_reminder_FAILS():
+    r = ns.parse_junit(_junit([PASS, MODSKIP]), exists=_exists)
+    ok, _ = ns.judge(r, {}, markers=["calendar", "live"],
+                     read=lambda rel: MARKED)
+    assert not ok
+
+
+def test_KNOWN_WRONG_without_MARKERS_every_collection_skip_FAILS():
+    r = ns.parse_junit(_junit([PASS, MODSKIP]), exists=_exists)
+    ok, _ = ns.judge(r, {}, read=lambda rel: PLAIN)
+    assert not ok
+
+
+@pytest.mark.parametrize("src, want", [
+    (PLAIN, False), (MARKED, True),
+    ("import pytest\npytestmark = pytest.mark.calendar\n", True),
+    ("import pytest\n@pytest.mark.slow\ndef test_x():\n    pass\n", False),
+    ("import pytest\nclass TestK:\n    @pytest.mark.live\n    def test_x(self):\n        pass\n",
+     True),
+])
+def test_module_holds_marker_reads_decorators_classes_and_pytestmark(src, want):
+    assert ns.module_holds_marker(src, ["calendar", "live"]) is want
+
+
+def test_the_REAL_history_mirror_module_holds_no_reminder():
+    src = pathlib.Path("tests/test_history_mirror.py").read_text(
+        encoding="utf-8")
+    assert "importorskip" in src, "anchor: the skip this case is about"
+    assert ns.module_holds_marker(src, ["calendar", "live"]) is False

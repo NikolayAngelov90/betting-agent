@@ -345,8 +345,17 @@ jobs:
       - name: Restore ML models + history mirror cache
         uses: actions/cache/restore@v5
         with:
+          # THE SECOND PATH STAYS, AND IT IS LOAD-BEARING (Stage 46, 2026-12-03).
+          # The football-data.co.uk loader and its cache file were deleted in
+          # Stage 43, which also took this line out. But actions/cache keys a
+          # cache's VERSION on the exact path list, so every saved
+          # betting-models cache (version e7f6d5a7bac1) stopped matching, and
+          # the next card run would have started with no models. It is back,
+          # word for word. tests/test_models_cache_version.py pins every
+          # models-cache step to that version.
           path: |
             data/models/
+            data/historical_load_cache.json
           key: betting-models-${{ github.run_number }}
           restore-keys: |
             betting-models-
@@ -890,6 +899,7 @@ jobs:
         with:
           path: |
             data/models/
+            data/historical_load_cache.json
           key: betting-models-${{ github.run_number }}
 
       - name: Save camoufox binary cache

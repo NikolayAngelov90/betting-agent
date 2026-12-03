@@ -578,4 +578,11 @@ jobs:
       # due".
       - name: No silent skips
         if: always()
-        run: python -m scripts.no_silent_skips logs/reminders-junit.xml
+        # `--markers calendar,live`: this run selects only those tests, so a
+        # whole module skipped at COLLECTION (e.g. test_history_mirror, which
+        # needs pyarrow that this minimal install omits) is a failure only if
+        # its source holds a calendar or live test. Found on the first run
+        # with the rule, 47178263772.
+        run: >-
+          python -m scripts.no_silent_skips --markers calendar,live
+          logs/reminders-junit.xml

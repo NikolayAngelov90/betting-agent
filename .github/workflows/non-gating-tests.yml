@@ -113,8 +113,11 @@ jobs:
       - name: Restore the shipped models (read-only)
         uses: actions/cache/restore@v5
         with:
+          # The SAME path list as daily-picks' save step, word for word:
+          # the cache version is a hash of it (tests/test_models_cache_version.py).
           path: |
             data/models/
+            data/historical_load_cache.json
           key: betting-models-none-${{ github.run_id }}
           restore-keys: |
             betting-models-

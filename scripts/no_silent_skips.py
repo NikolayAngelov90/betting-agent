@@ -79,7 +79,11 @@ def node_id(classname: str, name: str,
             exists: Callable[[str], bool] = _exists) -> str:
     """Pure given `exists`. junit's dotted `classname` back to a node id:
     `tests.test_x.TestY` + `test_z[a]` -> `tests/test_x.py::TestY::test_z[a]`.
-    The module is the longest dotted prefix that is a file."""
+    The module is the longest dotted prefix that is a file. A whole MODULE
+    skipped at collection has an empty classname and the dotted module as its
+    name: `("", "tests.test_x")` -> `tests/test_x.py`."""
+    if not classname:
+        return name.replace(".", "/") + ".py"
     parts = classname.split(".")
     for i in range(len(parts), 0, -1):
         rel = "/".join(parts[:i]) + ".py"
@@ -104,9 +108,50 @@ def parse_junit(text: str, exists: Callable[[str], bool] = _exists) -> dict:
     return {"tests": n, "skipped": skipped}
 
 
+def module_holds_marker(source: str, markers) -> bool:
+    """Pure. Does any test in this module source carry one of `markers`?
+    Read by AST: decorators `@pytest.mark.<m>` on functions or classes, and a
+    module-level `pytestmark`. The marker names in `markers` only."""
+    import ast
+    tree = ast.parse(source)
+    wanted = set(markers)
+
+    def _marks(nodes):
+        out = set()
+        for d in nodes:
+            target = d.func if isinstance(d, ast.Call) else d
+            if isinstance(target, ast.Attribute) \
+                    and isinstance(target.value, ast.Attribute) \
+                    and target.value.attr == "mark":
+                out.add(target.attr)
+        return out
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef,
+                             ast.ClassDef)):
+            if _marks(node.decorator_list) & wanted:
+                return True
+        if isinstance(node, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == "pytestmark"
+                for t in node.targets):
+            vals = node.value.elts if isinstance(
+                node.value, (ast.List, ast.Tuple)) else [node.value]
+            if _marks(vals) & wanted:
+                return True
+    return False
+
+
 def judge(results: Optional[dict], allowlist: Dict[str, Dict[str, str]],
-          label: str = "") -> Tuple[bool, List[str]]:
-    """Pure. (passes, report lines). `results` None = no readable junit."""
+          label: str = "", markers=None,
+          read: Callable[[str], str] = None) -> Tuple[bool, List[str]]:
+    """Pure given `read`. (passes, report lines). `results` None = no
+    readable junit.
+
+    `markers`: when the run selects ONLY tests carrying one of these markers
+    (Reminders: `calendar or live`), a whole module skipped at COLLECTION
+    that holds no such test hid nothing this run would have run, so it is
+    reported and not failed. Without `markers`, every skip counts."""
+    read = read or (lambda rel: (REPO / rel).read_text(encoding="utf-8"))
     tag = f"[{label}] " if label else ""
     if results is None:
         return False, [f"::error::{tag}{MARK_FAIL}: no readable junit file, "
@@ -116,6 +161,16 @@ def judge(results: Optional[dict], allowlist: Dict[str, Dict[str, str]],
                        f"file. 'Not measured' is never a pass."]
     lines, ok = [], True
     for node, reason in results["skipped"]:
+        if markers and "::" not in node:
+            try:
+                holds = module_holds_marker(read(node), markers)
+            except (OSError, SyntaxError):
+                holds = True                 # cannot tell: count it
+            if not holds:
+                lines.append(f"{tag}module skipped at collection, holds no "
+                             f"{'/'.join(sorted(markers))} test: {node} -- "
+                             f"{reason}")
+                continue
         if node in allowlist:
             e = allowlist[node]
             lines.append(f"{tag}allowed skip: {node} -- {e['reason']} "
@@ -130,7 +185,13 @@ def judge(results: Optional[dict], allowlist: Dict[str, Dict[str, str]],
 
 
 def main(argv=None) -> int:
-    paths = list(argv if argv is not None else sys.argv[1:])
+    args = list(argv if argv is not None else sys.argv[1:])
+    markers = None
+    if "--markers" in args:
+        i = args.index("--markers")
+        markers = [m for m in args[i + 1].split(",") if m]
+        del args[i:i + 2]
+    paths = args
     bad = allowlist_problems(ALLOWLIST)
     if bad:
         for b in bad:
@@ -145,7 +206,8 @@ def main(argv=None) -> int:
             results = parse_junit(pathlib.Path(p).read_text(encoding="utf-8"))
         except (OSError, ET.ParseError):
             results = None
-        ok, lines = judge(results, ALLOWLIST, label=pathlib.Path(p).name)
+        ok, lines = judge(results, ALLOWLIST, label=pathlib.Path(p).name,
+                          markers=markers)
         print("\n".join(lines))
         all_ok = all_ok and ok
     return 0 if all_ok else 1

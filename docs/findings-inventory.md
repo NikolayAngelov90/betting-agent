@@ -1055,3 +1055,33 @@ output changes, and real CI logs are exactly what CI can read. A local-only
 check would be exercised only when someone happened to have a cache. So it
 was made to evaluate in CI rather than moved out. Run in CI mode on 6
 freshly fetched logs, it passed.
+
+**First CI runs with the rule (2026-12-03, `6808ad6`, dispatched), and what
+they found:**
+* **Reminders 47178263772: all 10 reminders PASSED, 0 skipped.**
+  `test_source_echo_is_stripped` evaluated in CI for the first time, and so
+  did the RLS check.
+  * The rule still failed the run, on a whole MODULE skipped at collection:
+    `tests/test_history_mirror.py` importorskips pyarrow, which the minimal
+    Reminders install omits.
+  * Fixed in the rule: with `--markers calendar,live`, a module skipped at
+    collection fails only if its source holds a calendar or live test (read
+    by AST). This module holds none. Non-Gating passes no markers, so there
+    every collection skip still fails.
+* **Non-Gating 47178271327: 1,491 passed, 2 skipped, and the rule failed the
+  run.** The two weather-pickle tests skipped because the models cache was
+  "not found". Rightly reported, and a real regression behind it:
+  * **The cause was Stage 43.** It removed `data/historical_load_cache.json`
+    from the betting-models cache path list. `actions/cache` keys a cache's
+    VERSION on that exact list, so every saved cache (version `e7f6d5a7bac1`,
+    reproduced as sha256 of
+    `data/models/|data/historical_load_cache.json|zstd-without-long|1.0`)
+    stopped matching.
+  * **The impact was caught before it happened.** The next card run
+    (2026-12-04) would have restored no models. No card run happened between
+    Stage 43 and this fix: the only runs were fallbacks that stood down.
+  * **Fixed:** the line is back, word for word, in `daily-picks.yml`'s restore
+    and save steps and in Non-Gating's restore.
+    `tests/test_models_cache_version.py` pins every betting-models cache step
+    to the recorded version, and keeps the Stage 43 one-path list as its
+    known-wrong control.
