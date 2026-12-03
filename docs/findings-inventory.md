@@ -556,6 +556,9 @@ and 5. Nothing measured, nothing published.*
   `injury_observations`. Diagnosed finding [6] is FIXED by this deletion.
   Step 3 (the capture path: `odds_quota.py`, `theodds_scraper.py`, and the
   rest of `h1_window.py` with the H1 calendar guards) is separate.
+* **The harness proof is `run-and-verify` (Stage 45, 2026-12-03).** The old
+  `verify` could pass on stale output; the flaw, its fix and why the Stage
+  40 to 44 proofs stand are in §10.
 * **The registered sample size stays WITHHELD (2026-12-03, the operator's
   decision).** Stage 42 asked for it to be stated in the README, and the
   operator has since called that request an error. It back-solves to the
@@ -900,3 +903,87 @@ project ref appears in 10 tracked files (`migrations/001` to `007` and three
 documents under `docs/`) and in the history of 8 commits. It is an
 identifier, not a secret. With RLS on and no privileges held by the API
 roles, knowing it grants nothing.
+
+### Harness: verify must prove a FRESH replay (Stage 45, 2026-12-03)
+
+**The flaw.** `selection_harness verify` read whatever `got.json` was on
+disk. A replay that failed to run left the previous replay's output in
+place, and `verify` compared that and printed hash-identical.
+
+**How it was found.** In Stage 44 the replay was started while Docker Desktop
+was not running. Every `docker run` failed at once, and `verify` still
+reported all three days hash-identical. That was 15:10 Sofia; the
+`got.json` files dated from the Stage 43 replays at 11:07. The timestamps
+gave it away before anything was reported. Docker was started, the old
+outputs were moved aside, and the days were replayed again.
+
+**The fix.**
+* **A run record.** Each replay now writes `run.json` beside `got.json`:
+  * a run id, the invocation's start time plus a random nonce;
+  * the start time itself, and the output hash.
+* **One command.** `python -m scripts.selection_harness run-and-verify`
+  checks the environment, replays every manifest day in a fresh container
+  and judges each day. A day is rejected when:
+  * its replay exited non-zero or wrote nothing;
+  * its run id is not this invocation's, or is missing;
+  * its output is older than the start, allowing 60 s of Docker-VM clock
+    skew;
+  * its output disagrees with its own run record.
+* **Exit codes:**
+  * 0: every day replayed in this invocation and matched;
+  * 1: a mismatch;
+  * 2: a replay that failed or was not fresh;
+  * 3: a missing environment (Docker, the image or the frozen inputs), which
+    is never a pass.
+* **The old `verify`** refuses to run without the run id it is verifying.
+* **Tests.** `tests/test_harness_run_and_verify.py`, non-gating, has
+  controls for:
+  * stale output and a missing run id;
+  * output older than the start;
+  * a failed replay with old output present;
+  * Docker unavailable;
+  * a genuine match.
+
+**Proven once, 2026-12-03:**
+* **Docker stopped**, with the matching outputs from 13:12 to 13:14 UTC still
+  on disk: `run-and-verify` printed "ENVIRONMENT MISSING: Docker unavailable
+  ... NOT a pass" and exited 3.
+* **Docker started:** run `20261203T135910Z-789d0fc53293bde5` replayed all
+  three days, writing outputs between 14:00 and 14:01 UTC, matched every
+  manifest hash and exited 0.
+
+**The Stage 40 to 44 proofs stand.** Each manifest hash has been reproduced
+by a replay shown to be fresh:
+* **Stage 44:** the re-run after the flaw was found, with the old outputs
+  moved aside, wrote `got.json` at 13:12:24, 13:13:38 and 13:14:00 UTC
+  (15:12 to 15:14 Sofia).
+* **Stage 45:** the `run-and-verify` run above.
+* **Stage 43:** the replays printed their own `HARNESS ... output_hash=` lines
+  at about 09:07 UTC, which only an executing replay prints.
+
+The one stale read was Stage 44's first attempt, and it was never reported as
+proof.
+
+### Live checks on a developer machine (Stage 45, 2026-12-03)
+
+`tests/live_credentials.require_env` decides what a missing credential means
+for a `live` check:
+* **in CI** (`GITHUB_ACTIONS` set) it is a failure, "couldn't look";
+* **on a developer machine** the check is skipped, with a reason that names
+  the variable.
+
+**Applied to:**
+* the RLS reminder (`RLS_CHECK_DATABASE_URL`);
+* `test_reference_deadline`'s live check (`FOOTBALL_DATA_ORG_KEY`). That one
+  used to skip in CI as well, where a skip reads as green.
+
+**Not changed, with reasons:**
+* **The four `gh`-based live checks** (`test_absent_run_and_unparseable`,
+  `test_cron_split_by_daytype`, `test_contamination_and_margin`,
+  `test_fixture_horizon_probe`). They authenticate through the `gh` CLI's own
+  login, not a variable, and the 2026-11-05 decision makes an unreadable run
+  list a failure, never a skip.
+* **`test_source_echo_is_stripped`.** It depends on a local log cache, not a
+  credential. **Open finding:** it was SKIPPED in Reminders run 47111915696
+  (2026-12-03), because CI has no log cache, so this reminder never evaluates
+  in CI. It is registered here and not fixed in Stage 45.

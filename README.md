@@ -209,6 +209,12 @@ what runs in production.
   Its frozen inputs are never committed, because they contain third-party
   odds. The repository holds only the harness, the input digests and the
   output hashes.
+  * The proof is `run-and-verify`, which replays every frozen day in a fresh
+    container and verifies in one step. It exits 0 only when every day was
+    replayed in that invocation and matched.
+  * An output from an earlier run is rejected by its run id. Exit 1 means a
+    mismatch, 2 a failed replay, and 3 a missing environment (Docker, the
+    image or the frozen inputs). Exit 3 is never a pass.
 
 ## What was measured
 
@@ -370,10 +376,8 @@ python -m scripts.gate_clock_purity                           # the gate at six 
 The selection harness needs frozen inputs on the local machine and Docker:
 
 ```bash
-docker build -t s40-harness:ci-replica scripts/harness
-python -m scripts.selection_harness freeze  --day 2026-12-02 --models DIR
-docker run ... python -m scripts.selection_harness run --day 2026-12-02
-python -m scripts.selection_harness compare --day 2026-12-02
+docker build -t selection-harness scripts/harness
+python -m scripts.selection_harness run-and-verify   # the proof; exit 0 = every day fresh and matched
 ```
 
 Every configuration key, with its reason, is in [`config/config.example.yaml`](config/config.example.yaml).

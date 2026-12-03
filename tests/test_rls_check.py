@@ -9,8 +9,6 @@ red Reminders run.
 The URL arrives as `RLS_CHECK_DATABASE_URL`: tests/conftest.py strips
 `DATABASE_URL` at import, on purpose, and this test leaves it stripped.
 """
-import os
-
 import pytest
 
 from scripts import rls_check as rc
@@ -63,7 +61,11 @@ def test_an_UNREADABLE_database_reports_the_exception_TYPE_only():
 
 @pytest.mark.live
 def test_LIVE_every_public_table_has_RLS_and_no_API_role_holds_a_privilege():
-    r = rc.check(url=os.environ.get("RLS_CHECK_DATABASE_URL", ""))
+    # Stage 45: no variable FAILS in CI and SKIPS on a developer machine.
+    from tests.live_credentials import require_env
+    url = require_env("RLS_CHECK_DATABASE_URL",
+                      "the RLS state of the public schema")
+    r = rc.check(url=url)
     assert r["state"] != rc.UNEVALUATED, (
         f"UNEVALUATED, not clear: {r['why']}. 'Could not look' is not a fact "
         f"about the database. CLEARING ACTION: give this job "

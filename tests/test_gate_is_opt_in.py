@@ -256,7 +256,11 @@ from scripts.capture_critical import (
 #: capture-critical (it imports src.data.database, the card path) -> 63;
 #: test_rls_on_every_table.py (text only) and test_rls_check.py (imports
 #: scripts.rls_check, which imports nothing from src) -> not_critical 96.
-CENSUS = {"files": 159, "capture_critical": 63, "not_critical": 96}
+#: RE-MEASURED 2026-12-03, Stage 45: files 159 -> 161, not_critical 96 ->
+#: 98 (test_harness_run_and_verify.py imports scripts.selection_harness,
+#: which imports nothing from src at load; test_live_credentials.py imports
+#: only tests.live_credentials, standard library and pytest).
+CENSUS = {"files": 161, "capture_critical": 63, "not_critical": 98}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -921,8 +925,13 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   states), 3 in test_reminders_are_evaluated.py (the registry's
     #   per-file case for three newly registered reminder files). Gate
     #   +10, above.
-    assert len(nong) == 1454, (
-        f"the non-gating selection is {len(nong)}, recorded 1454")
+    #   2026-12-03, Stage 45: +27 by node id, 0 removed -- 18 in
+    #   test_harness_run_and_verify.py (stale output, missing run id, old
+    #   output, failed replay over old output, Docker unavailable, a genuine
+    #   match, exit codes) and 9 in test_live_credentials.py (CI fails, a
+    #   developer machine skips). Gate unchanged at 1562.
+    assert len(nong) == 1481, (
+        f"the non-gating selection is {len(nong)}, recorded 1481")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

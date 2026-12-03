@@ -38,8 +38,25 @@ holds this harness, the manifest of input digests and the output hashes
 (`docs/selection-harness/manifest.json`).
 
     python -m scripts.selection_harness freeze  --day 2026-12-02 --models DIR
-    docker run ... python -m scripts.selection_harness run --day 2026-12-02
+    python -m scripts.selection_harness run-and-verify      # THE proof
     python -m scripts.selection_harness compare --day 2026-12-02
+
+THE PROOF IS `run-and-verify`, AND ONLY IT (Stage 45, 2026-12-03). It replays
+every manifest day in a fresh container and verifies, in one step:
+
+    0  every day was replayed IN THIS INVOCATION and matched the manifest
+    1  MISMATCH          a day replayed and its output hash differs
+    2  REPLAY FAILED     a day's replay exited non-zero, produced no output,
+                         or left output that is not this invocation's
+    3  ENVIRONMENT MISSING  Docker, the image or the frozen inputs are absent;
+                         nothing was replayed, and that is never a pass
+
+Each replay writes `run.json` beside `got.json`: a run id (start time plus a
+random nonce) and the invocation's start. Verification rejects an output
+whose run id is not this invocation's, that is older than its start, or whose
+hash disagrees with its own run record. Stage 44 found why: with Docker
+stopped, the old `verify` read the previous day's `got.json` and printed
+hash-identical over a replay that had never run.
 """
 from __future__ import annotations
 
@@ -754,38 +771,197 @@ def record(days: List[str], frozen: pathlib.Path) -> dict:
     return man
 
 
-def verify(days: List[str], frozen: pathlib.Path) -> List[str]:
-    """Days whose replayed output hash differs from the manifest's."""
+# ── VERIFY MUST PROVE A FRESH REPLAY. Stage 45, 2026-12-03. ───────────────
+
+EXIT_MATCH, EXIT_MISMATCH, EXIT_REPLAY_FAILED, EXIT_ENV_MISSING = 0, 1, 2, 3
+MATCH, MISMATCH, REPLAY_FAILED, STALE = (
+    "MATCH", "MISMATCH", "REPLAY_FAILED", "STALE")
+RUN_FILE = "run.json"
+#: The tag `run-and-verify` runs: `docker build -t selection-harness
+#: scripts/harness`.
+DEFAULT_IMAGE = "selection-harness"
+#: The container writes `got.json` through a bind mount, so its mtime comes
+#: from the Docker VM's clock. Allowed skew against the host's start time. A
+#: stale output is minutes to days old, and the run id is the primary check.
+CLOCK_SKEW_S = 60
+#: One day's replay takes about a minute; this is the ceiling.
+REPLAY_TIMEOUT_S = 1800
+
+
+def new_run_id(now: _dt.datetime) -> str:
+    """The invocation's start, UTC, plus a random nonce."""
+    import secrets
+    return f"{now:%Y%m%dT%H%M%SZ}-{secrets.token_hex(8)}"
+
+
+def judge(*, rc: Optional[int], run_meta: Optional[dict],
+          got: Optional[dict], got_mtime: Optional[float], run_id: str,
+          started: _dt.datetime, expected_hash: str) -> Tuple[str, str]:
+    """Pure. One day's verdict and its reason. MATCH only for an output this
+    invocation's replay wrote, whose hash equals the manifest's."""
+    if rc is None or rc != 0:
+        return REPLAY_FAILED, f"the replay exited {rc}"
+    if got is None or run_meta is None:
+        return REPLAY_FAILED, "the replay produced no output"
+    if run_meta.get("run_id") != run_id:
+        return STALE, (f"the output carries run id "
+                       f"{run_meta.get('run_id')!r}, not this replay's")
+    if run_meta.get("started_at") != started.isoformat():
+        return STALE, "the output's start time is not this replay's"
+    if got_mtime is None or got_mtime < started.timestamp() - CLOCK_SKEW_S:
+        return STALE, "the output is older than this replay's start"
+    h = output_hash(got)
+    if run_meta.get("output_hash") != h:
+        return STALE, "the output does not match its own run record"
+    if h != expected_hash:
+        return MISMATCH, f"output hash {h[:12]} != manifest {expected_hash[:12]}"
+    return MATCH, f"output hash {h[:12]}, run {run_id}"
+
+
+def exit_code(states: Dict[str, str], env_missing: Optional[str]) -> int:
+    """Pure. Environment missing outranks a failed replay, which outranks a
+    mismatch. No day judged at all is never a pass."""
+    if env_missing or not states:
+        return EXIT_ENV_MISSING
+    if any(v in (REPLAY_FAILED, STALE) for v in states.values()):
+        return EXIT_REPLAY_FAILED
+    if any(v == MISMATCH for v in states.values()):
+        return EXIT_MISMATCH
+    return EXIT_MATCH
+
+
+def _run_command(cmd: List[str]) -> Tuple[int, str]:
+    """(exit code, stdout+stderr). A command that cannot start is -1."""
+    import subprocess
+    try:
+        p = subprocess.run(cmd, capture_output=True, encoding="utf-8",
+                           errors="replace",
+                           timeout=REPLAY_TIMEOUT_S)
+        return p.returncode, (p.stdout or "") + (p.stderr or "")
+    except (OSError, subprocess.SubprocessError) as exc:
+        return -1, type(exc).__name__
+
+
+def environment_problem(days: List[str], frozen: pathlib.Path, image: str,
+                        runner=_run_command) -> Optional[str]:
+    """What is missing for a replay, or None."""
+    rc, _out = runner(["docker", "version", "--format",
+                       "{{.Server.Version}}"])
+    if rc != 0:
+        return "Docker unavailable (the daemon did not answer)"
+    rc, _out = runner(["docker", "image", "inspect", image])
+    if rc != 0:
+        return (f"harness image {image!r} not found "
+                f"(docker build -t {image} scripts/harness)")
+    absent = [d for d in days if not _day_dir(frozen, d).is_dir()]
+    if absent:
+        return f"frozen inputs absent for {', '.join(absent)}"
+    return None
+
+
+def _read_outputs(frozen: pathlib.Path, day: str):
+    d = _day_dir(frozen, day)
+    got_p, run_p = d / "got.json", d / RUN_FILE
+    got = run_meta = mtime = None
+    try:
+        got = json.loads(got_p.read_text(encoding="utf-8"))
+        mtime = got_p.stat().st_mtime
+    except (OSError, ValueError):
+        pass
+    try:
+        run_meta = json.loads(run_p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    return got, run_meta, mtime
+
+
+def run_and_verify(days: Optional[List[str]], frozen: pathlib.Path,
+                   image: str = DEFAULT_IMAGE, runner=_run_command,
+                   now=None) -> Tuple[int, List[str]]:
+    """Replay every day in a fresh container and verify, in one step.
+    Returns (exit code, report lines)."""
     man = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    bad = []
+    days = list(days or sorted(man["days"]))
+    problem = environment_problem(days, frozen, image, runner)
+    if problem:
+        return EXIT_ENV_MISSING, [
+            f"ENVIRONMENT MISSING: {problem}. Nothing was replayed; this is "
+            f"NOT a pass."]
+    started = (now or (lambda: _dt.datetime.now(_dt.timezone.utc)))()
+    rid = new_run_id(started)
+    states, lines = {}, [f"run {rid}, started {started.isoformat()}"]
     for day in days:
-        got = json.loads((_day_dir(frozen, day) / "got.json").read_text(
-            encoding="utf-8"))
-        if output_hash(got) != man["days"][day]["output_hash"]:
-            bad.append(day)
-    return bad
+        rc, out = runner([
+            "docker", "run", "--rm", "--network", "none",
+            "-v", f"{REPO}:/repo:ro", "-v", f"{frozen}:/frozen",
+            "-e", "PYTHONPATH=/repo", "-w", "/repo", image,
+            "python", "-m", "scripts.selection_harness", "run",
+            "--day", day, "--frozen", "/frozen", "--work", "/tmp/h",
+            "--run-id", rid, "--started", started.isoformat()])
+        got, run_meta, mtime = _read_outputs(frozen, day)
+        state, why = judge(rc=rc, run_meta=run_meta, got=got,
+                           got_mtime=mtime, run_id=rid, started=started,
+                           expected_hash=man["days"][day]["output_hash"])
+        states[day] = state
+        lines.append(f"{day}: {state} -- {why}")
+    code = exit_code(states, None)
+    lines.append({EXIT_MATCH: "ALL DAYS REPLAYED FRESH AND MATCHED",
+                  EXIT_MISMATCH: "MISMATCH: a fresh replay differs from the "
+                                 "manifest",
+                  EXIT_REPLAY_FAILED: "REPLAY FAILED: at least one day was "
+                                      "not replayed fresh"}[code])
+    return code, lines
+
+
+def verify(days: List[str], frozen: pathlib.Path, run_id: str,
+           started: _dt.datetime) -> Dict[str, Tuple[str, str]]:
+    """The judgement alone, for outputs a replay with `run_id` and `started`
+    wrote. `run-and-verify` is the proof; this exists to re-read it."""
+    man = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    out = {}
+    for day in days:
+        got, run_meta, mtime = _read_outputs(frozen, day)
+        out[day] = judge(rc=0, run_meta=run_meta, got=got, got_mtime=mtime,
+                         run_id=run_id, started=started,
+                         expected_hash=man["days"][day]["output_hash"])
+    return out
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("phase", choices=("freeze", "run", "compare", "record",
-                                      "verify"))
-    ap.add_argument("--day", action="append", required=True)
+                                      "verify", "run-and-verify"))
+    ap.add_argument("--day", action="append")
+    ap.add_argument("--image", default=DEFAULT_IMAGE)
+    ap.add_argument("--run-id")
+    ap.add_argument("--started")
     ap.add_argument("--frozen", type=pathlib.Path, default=DEFAULT_FROZEN)
     ap.add_argument("--caches", type=pathlib.Path)
     ap.add_argument("--work", type=pathlib.Path,
                     default=pathlib.Path("/tmp/selection-harness"))
     a = ap.parse_args(argv)
+    if a.phase == "run-and-verify":
+        code, lines = run_and_verify(a.day, a.frozen, a.image)
+        print("\n".join(lines))
+        return code
+    if not a.day:
+        ap.error(f"{a.phase} needs --day")
     if a.phase == "record":
         man = record(a.day, a.frozen)
         for day in a.day:
             print(day, man["days"][day]["output_hash"])
         return 0
     if a.phase == "verify":
-        bad = verify(a.day, a.frozen)
-        for day in a.day:
-            print(f"{day}: {'DIFFERS' if day in bad else 'hash-identical'}")
-        return 1 if bad else 0
+        if not (a.run_id and a.started):
+            print("verify needs --run-id and --started: the run it is "
+                  "verifying. Without them it would read whatever output is "
+                  "on disk. Use run-and-verify.")
+            return EXIT_REPLAY_FAILED
+        res = verify(a.day, a.frozen, a.run_id,
+                     _dt.datetime.fromisoformat(a.started))
+        for day, (state, why) in res.items():
+            print(f"{day}: {state} -- {why}")
+        return exit_code({d: st for d, (st, _w) in res.items()}, None)
     for day in a.day:
         if a.phase == "freeze":
             m = freeze(day, a.caches, a.frozen)
@@ -797,6 +973,19 @@ def main(argv=None) -> int:
             p = _day_dir(a.frozen, day) / "got.json"
             p.write_text(json.dumps(got, indent=1, default=str),
                          encoding="utf-8")
+            # Stage 45: the run record, written AFTER the output, so a run
+            # that dies mid-way leaves the previous record, which then fails
+            # verification by run id.
+            started = a.started or _dt.datetime.now(
+                _dt.timezone.utc).isoformat()
+            (_day_dir(a.frozen, day) / RUN_FILE).write_text(json.dumps({
+                "run_id": a.run_id or new_run_id(
+                    _dt.datetime.fromisoformat(started)),
+                "started_at": started, "day": day,
+                "output_hash": output_hash(got),
+                "finished_at": _dt.datetime.now(
+                    _dt.timezone.utc).isoformat()}, indent=1),
+                encoding="utf-8")
             print(f"HARNESS {day} output_hash={output_hash(got)} "
                   f"picks={len(got['picks'])} "
                   f"shadow={len(got['shadow_picks'])} "

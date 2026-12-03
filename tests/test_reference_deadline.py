@@ -726,8 +726,11 @@ def test_LIVE_the_reference_answers_for_TOMORROW_and_our_table_does_not():
     """
     import os
 
-    if not (os.environ.get(sd.REFERENCE_KEY_ENV) or "").strip():
-        pytest.skip(f"{sd.REFERENCE_KEY_ENV} not set here")
+    # Stage 45 (2026-12-03): a missing key FAILS in CI (it used to skip
+    # there too, which reads as green) and skips only on a developer machine.
+    from tests.live_credentials import require_env
+    require_env(sd.REFERENCE_KEY_ENV,
+                "tomorrow's reference schedule from football-data.org")
     tomorrow = dt.date.today() + dt.timedelta(days=1)
     ref = sd.reference_earliest(tomorrow)
     # THE SAME PREDICATE THE KNOWN-WRONG CONTROLS BELOW DRIVE. Stage 33: a
