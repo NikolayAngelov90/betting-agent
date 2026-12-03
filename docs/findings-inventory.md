@@ -773,3 +773,58 @@ MAY have come from the CSVs, not results that did.
 
 **Not now.** Re-sourcing or purging these results would change the Elo and
 Poisson inputs, so it is a candidate for the NEXT AUTHORISED COHORT CHANGE.
+
+### ONE cohort bump for everything that needs one — registered 2026-12-03, for the decision after the 2026-12-09 report
+
+**The rule.** Every cohort change restarts the count toward the registered
+sample. So every candidate that needs a `CODE_REVISION` bump or a tracked
+setting change ships in ONE bump, decided together after the OddsPapi
+report. Nothing here is implemented until then.
+
+**Candidates for that single bump:**
+
+1. **OddsPapi Pinnacle as the anchor for the leagues The Odds API does not
+   price**, under the display constraints above. The card never shows an
+   OddsPapi price, and nothing client-facing or committed carries one.
+2. **The tie-break fix** (§8): kickoff, then match id ASCENDING. The
+   acceptance check is that the three frozen days reproduce their recorded
+   hashes.
+3. **Market-only weights**: `market: 1.00` and every model weight at 0.00, in
+   every family (`1X2`, `over_under`, `btts`, `team_goals`). Today only
+   `over_under` and `btts` are market-only; `1X2` carries Elo 0.04 and
+   Poisson 0.02, and `team_goals` carries Poisson 0.03.
+   * **Why:**
+     * It removes the live rule's dependence on match history: the blended
+       probability becomes the margin-free price alone. That includes the
+       results of unknown source above (up to 59.6% of completed results).
+     * The 2026-11-12 measurement supports it: fitted per family, "market
+       only" lies inside every weight's 95% interval, and on the held-out
+       fixtures the blend was never better than the market (README item 1).
+   * **What it does NOT remove, stated:** the shadow (`standard`) rule and
+     the ML models still read match history. Only the LIVE rule's
+     probability stops depending on it.
+   * **A caveat for the decision:** the held-out window below
+     (2026-09-01 to 2026-11-09) is the one the current weights were
+     already tested on, and its result informs this proposal. A backtest
+     on it compares the two weight sets on the same fixtures; it is not a
+     fresh out-of-sample test of the choice.
+
+**To prepare in the 2026-12-09 report for candidate (3)** (no change to
+config or code before the decision):
+
+* **The selection harness replay** of the three frozen days (2026-11-28,
+  11-29, 12-02) with market-only weights. Report per day, against the
+  recorded manifest: the live picks changed; the shadow picks, which should
+  not move; and the `pick_runs` row, whose pick count and outcome move only
+  with the live picks.
+* **A held-out backtest**, kickoffs 2026-09-01 to 2026-11-09, market-only
+  weights against the current weights on the same fixtures, with the
+  method of README item 5. Report:
+  * picks changed (added, removed, switched leg);
+  * for each weight set: n, hit rate, predicted, average odds and return
+    per 1-unit pick, with 95% intervals bootstrapped by fixture (4,000
+    draws);
+  * the paired difference, with its interval.
+* **Withholding still applies.** These figures are computed from provider
+  prices, so they go in the operator report only, never in the README,
+  until the withheld-figures route in §5 is satisfied.
