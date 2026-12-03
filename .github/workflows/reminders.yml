@@ -249,6 +249,7 @@ jobs:
           set +e
           python -m pytest tests/ -v --tb=short -m "calendar or live" \
             --continue-on-collection-errors \
+            --junitxml=logs/reminders-junit.xml \
             | tee logs/reminders.txt
           rc=${PIPESTATUS[0]}
           set -e
@@ -565,3 +566,16 @@ jobs:
                 f"upstream={up} trigger={event}")
           sys.exit(0)
           EOF
+
+      # -- NO SILENT SKIPS. Stage 46, 2026-12-03. ---------------------------
+      #
+      # A skipped reminder never evaluated, and it read as green:
+      # `test_source_echo_is_stripped` skipped in EVERY Reminders run until
+      # Stage 46. This fails the run on any skip whose node id is not in
+      # `scripts/no_silent_skips.ALLOWLIST` (with its reason and the owner's
+      # decision date), and on a junit file with zero tests. Its own step,
+      # with its own marker, so a red here is never read as "a reminder is
+      # due".
+      - name: No silent skips
+        if: always()
+        run: python -m scripts.no_silent_skips logs/reminders-junit.xml

@@ -987,3 +987,71 @@ for a `live` check:
   credential. **Open finding:** it was SKIPPED in Reminders run 47111915696
   (2026-12-03), because CI has no log cache, so this reminder never evaluates
   in CI. It is registered here and not fixed in Stage 45.
+
+## 11. No silent skips in CI (Stage 46, 2026-12-03)
+
+**The finding.** A skipped test reads as a pass in a green run. Stage 45 found
+`test_source_echo_is_stripped` SKIPPED in every CI Reminders run, because CI
+has no log cache, so a reminder had been green without ever evaluating. It is
+the same class of flaw as the harness's stale-output read (§10): "couldn't
+look" printed as "fine".
+
+**The rule.** `reminders.yml` and `non-gating-tests.yml` have pytest write
+junit XML, and a final `No silent skips` step runs
+`scripts/no_silent_skips.py` over it. The workflow FAILS when:
+* a test was skipped and its node id is not in `ALLOWLIST`;
+* a junit file holds zero tests ("not measured" is never a pass);
+* a junit file is missing or unreadable.
+
+An allow-list entry needs a one-line reason, the owner's decision date and
+the owner. `tests/test_no_silent_skips.py` holds the controls:
+* a planted unlisted skip fails;
+* a listed skip passes and is reported;
+* zero tests fails, and no file fails;
+* an entry without its decision is refused.
+
+**The allow-list is EMPTY.** No skip needed an exception: three were fixed
+to evaluate in CI, and two were moved out of CI by name (below).
+
+**The capture gate is unchanged.** In the 2026-12-03 10:30 card run
+(47067167440) it ran 1,552 tests: 1,552 passed and 0 skipped. Nothing to
+classify.
+
+**The sweep: every test skipped in the last CI run of each workflow.**
+
+| workflow, run | test | skip reason | done |
+|---|---|---|---|
+| Reminders, 47142207514 | `test_source_echo_is_stripped::test_LIVE_the_strip_still_removes_only_NOISE_on_the_real_cache` | no `ci_logs/` cache in CI | FIXED TO EVALUATE: in CI with no cache it fetches the 6 most recent completed daily-picks logs read-only through `gh` (`ci_audit.fetch_log`), and fails if they cannot be read |
+| Non-Gating, 47111915550 | `test_duration_profile_and_reach::test_the_SHIPPED_PICKLES_contain_NO_weather_feature` | `data/models/*.pkl` not present | FIXED TO EVALUATE: the job restores the card run's `betting-models-` cache, read-only |
+| Non-Gating, 47111915550 | `test_duration_profile_and_reach::test_ALIGNMENT_DROPS_the_weather_columns_with_a_NEGATIVE_CONTROL` | no shipped pickle | FIXED TO EVALUATE: the same restore |
+| Non-Gating, 47111915550 | `test_no_secrets_in_repo::test_the_REAL_ID_APPEARS_IN_NO_COMMIT_measured_over_history` | no `TELEGRAM_CHAT_ID` to search for | MOVED OUT OF CI, local-only: deselected by name in `non-gating-tests.yml`, registered in `no_silent_skips.LOCAL_ONLY` |
+| Non-Gating, 47111915550 | `test_no_secrets_in_repo::test_the_REAL_ID_IS_IN_NO_LEDGER_MEMORY_OR_FIXTURE` | no `TELEGRAM_CHAT_ID` | MOVED OUT OF CI, local-only: the same |
+| Daily Betting Picks (gate), 47067167440 | none | none | the gate had 0 skips |
+
+**Why the two chat-id checks left CI instead.** They search the repository
+and its whole history for the real client chat id, so they need that id.
+The operator's decision of 2026-11-04 (`b4e5433`,
+`tests/test_client_chat_is_sealed.py`) seals the client id to
+`daily-picks.yml`: no step that never sends a card may hold it. A first
+attempt gave it to a dedicated non-gating step, and the seal test failed,
+as it should. So they are LOCAL-ONLY:
+* deselected by name in `non-gating-tests.yml`;
+* registered with their reason and decision in
+  `scripts/no_silent_skips.LOCAL_ONLY`, which
+  `test_every_DESELECT_in_CI_is_a_registered_LOCAL_ONLY_check` pins to
+  that list.
+
+They pass locally, where `.env` holds the id (2026-12-03: 2 passed). A CI
+version that respects the seal would need a separate secret holding only a
+hash of the id, which only the operator can add. That is registered here as
+an option, not done.
+
+**Why `test_source_echo_is_stripped` stays a CI reminder.** It protects
+`ci_audit.strip_non_output`, the step that removes the workflow's own echoed
+commands and comments before `extract()` reads a log, so a detector cannot
+match its own source. Its check is that, on real logs, the strip changes only
+the facts recorded as noise. That property drifts whenever a workflow's
+output changes, and real CI logs are exactly what CI can read. A local-only
+check would be exercised only when someone happened to have a cache. So it
+was made to evaluate in CI rather than moved out. Run in CI mode on 6
+freshly fetched logs, it passed.

@@ -106,6 +106,19 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # Stage 46: the shipped model files, READ-ONLY, from the cache the card
+      # run saved. Two weather-reach tests read the real pickles; without
+      # them they SKIPPED in every run. A cache miss makes them skip again,
+      # and the no-silent-skips step below then fails the run.
+      - name: Restore the shipped models (read-only)
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            data/models/
+          key: betting-models-none-${{ github.run_id }}
+          restore-keys: |
+            betting-models-
+
       - name: Say what triggered this
         run: |
           echo "upstream conclusion : ${{ github.event.workflow_run.conclusion || 'n/a (dispatch)' }}"
@@ -119,6 +132,22 @@ jobs:
         # EXCLUDED here too, because they have their own carrier in
         # `reminders.yml` and running them in two places would relay one
         # decision twice.
+        # LOCAL-ONLY, DESELECTED BY NAME (Stage 46): the two client-chat-id
+        # searches need the real id, and the client id is sealed to
+        # daily-picks.yml by the operator's decision of 2026-11-04
+        # (tests/test_client_chat_is_sealed.py). They skipped here every
+        # day; now they are not run here at all, said so, and registered in
+        # scripts/no_silent_skips.LOCAL_ONLY, which a test pins to this list.
         run: >-
           python -m pytest tests/ -v --tb=short
           -m "not capture_critical and not calendar and not live"
+          --deselect tests/test_no_secrets_in_repo.py::test_the_REAL_ID_APPEARS_IN_NO_COMMIT_measured_over_history
+          --deselect tests/test_no_secrets_in_repo.py::test_the_REAL_ID_IS_IN_NO_LEDGER_MEMORY_OR_FIXTURE
+          --junitxml=logs/non-gating-junit.xml
+
+      # -- NO SILENT SKIPS. Stage 46, 2026-12-03. ---------------------------
+      # A skipped test never evaluated. Fails on any skip not in
+      # `scripts/no_silent_skips.ALLOWLIST`, and on zero tests.
+      - name: No silent skips
+        if: always()
+        run: python -m scripts.no_silent_skips logs/non-gating-junit.xml

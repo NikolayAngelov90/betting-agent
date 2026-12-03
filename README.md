@@ -165,8 +165,8 @@ scheduled runs late.
 | workflow | trigger | what it does |
 |---|---|---|
 | [`daily-picks.yml`](.github/workflows/daily-picks.yml) | manual (the 10:30 Europe/Sofia external dispatch); schedule `0 11 * * *` (late fallback) | discovery, odds, settlement, picks and the card; then the OddsPapi probe, results and a second settlement |
-| [`non-gating-tests.yml`](.github/workflows/non-gating-tests.yml) | after Daily Betting Picks; manual | the tests outside the gate; a failure reddens this workflow, never the card |
-| [`reminders.yml`](.github/workflows/reminders.yml) | after Daily Betting Picks; schedule `0 13 * * *`; manual | the tests marked `calendar` (date-bound decisions) and `live` (live external state) |
+| [`non-gating-tests.yml`](.github/workflows/non-gating-tests.yml) | after Daily Betting Picks; manual | the tests outside the gate; a failure, or any skip not on the allow-list, reddens this workflow, never the card |
+| [`reminders.yml`](.github/workflows/reminders.yml) | after Daily Betting Picks; schedule `0 13 * * *`; manual | the tests marked `calendar` (date-bound decisions) and `live` (live external state); any skip not on the allow-list reddens it |
 | [`ci-audit.yml`](.github/workflows/ci-audit.yml) | after Daily Betting Picks, Closing Line Capture, Paper Trading Report; schedule `0 12 * * *`; manual | reads each completed run's log, and goes red on a broken or skipped core step |
 | [`paper-trading-report.yml`](.github/workflows/paper-trading-report.yml) | schedule `23 10 * * *`; manual | the paper-trading report, delivered to the operator channel (a GitHub annotation while it is unset) |
 | [`closing-lines.yml`](.github/workflows/closing-lines.yml) | schedule `47 10 * * *` and `17 11,13,15,17,19,21,23 * * *`; manual | retired capture: checks the key, prints the quota, spends nothing |

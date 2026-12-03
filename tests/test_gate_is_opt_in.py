@@ -260,7 +260,10 @@ from scripts.capture_critical import (
 #: 98 (test_harness_run_and_verify.py imports scripts.selection_harness,
 #: which imports nothing from src at load; test_live_credentials.py imports
 #: only tests.live_credentials, standard library and pytest).
-CENSUS = {"files": 161, "capture_critical": 63, "not_critical": 98}
+#: RE-MEASURED 2026-12-03, Stage 46: files 161 -> 162, not_critical 98 ->
+#: 99 (test_no_silent_skips.py imports scripts.no_silent_skips, standard
+#: library only).
+CENSUS = {"files": 162, "capture_critical": 63, "not_critical": 99}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -930,8 +933,13 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   output, failed replay over old output, Docker unavailable, a genuine
     #   match, exit codes) and 9 in test_live_credentials.py (CI fails, a
     #   developer machine skips). Gate unchanged at 1562.
-    assert len(nong) == 1481, (
-        f"the non-gating selection is {len(nong)}, recorded 1481")
+    #   2026-12-03, Stage 46: +14 by node id, 0 removed, all in
+    #   test_no_silent_skips.py (unlisted skip fails, listed skip passes,
+    #   zero tests and no file fail, allow-list entries need a decision,
+    #   both workflows wired, deselects pinned to LOCAL_ONLY). Gate
+    #   unchanged at 1562.
+    assert len(nong) == 1495, (
+        f"the non-gating selection is {len(nong)}, recorded 1495")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

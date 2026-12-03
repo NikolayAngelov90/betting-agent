@@ -356,18 +356,51 @@ def test_the_CRON_PARSE_is_anchored_so_a_COMMENTED_cron_cannot_match():
     assert found == ["0 11 * * *"], found
 
 
+#: How many recent completed daily-picks logs CI fetches when it has no
+#: cache. Each is one `gh run view --log`.
+CI_LOG_SAMPLE = 6
+
+
 @pytest.mark.live
 def test_LIVE_the_strip_still_removes_only_NOISE_on_the_real_cache():
-    """The end-to-end check re-run against whatever `ci_logs/` holds now.
+    """The end-to-end check re-run against REAL CI logs.
 
-    `live` because it reads a local cache that CI does not have; the committed
-    figures in `STRIP_EFFECT_MEASURED` are the record.
+    WHAT IT PROTECTS: `ci_audit.strip_non_output` removes the workflow's own
+    echoed commands and comments before `extract()` reads a log, so a
+    detector cannot match its own source (2026-11-06). This checks, on real
+    logs, that the strip changes only the facts recorded as noise in
+    `STRIP_EFFECT_MEASURED`, and never a real signal. That can drift whenever
+    a workflow's output changes, so it must run where the logs are.
+
+    IN CI IT FETCHES THEM. Stage 46 (2026-12-03): it used to read only a
+    local `ci_logs/` cache, which CI does not have, so it SKIPPED in every
+    Reminders run and was green without ever evaluating. Now, with an empty
+    cache in CI, it downloads the most recent completed daily-picks logs
+    read-only through `gh` (`ci_audit.fetch_log`), the way the other gh-based
+    reminders read run history. If they cannot be read, it FAILS
+    ("couldn't look"). Only on a developer machine with no cache is it
+    skipped.
     """
-    logs = sorted(pathlib.Path("ci_logs").glob("run_*/full.log"))
+    from tests.live_credentials import in_ci
+    logs = sorted(ci.LOGS.glob("run_*/full.log"))
+    if not logs and in_ci():
+        from tests.gh_support import gh_json_or_unevaluated
+        runs = gh_json_or_unevaluated(
+            ["run", "list", "--workflow", "daily-picks.yml", "--status",
+             "completed", "--limit", str(CI_LOG_SAMPLE), "--json",
+             "databaseId"], what="daily-picks' completed runs")
+        for r in runs:
+            ci.fetch_log(str(r["databaseId"]))
+        logs = sorted(ci.LOGS.glob("run_*/full.log"))
+        empty = [f.parent.name for f in logs if f.stat().st_size == 0]
+        assert logs and not empty, (
+            f"UNEVALUATED, not clear: {len(runs)} run(s) listed but their "
+            f"logs could not be read (empty: {empty}). 'Couldn't look' is "
+            f"not a pass. CLEARING ACTION: check GH_TOKEN on this job.")
     if not logs:
-        pytest.skip("UNEVALUATED: no cached logs here, so the end-to-end "
-                    "comparison cannot be made. The committed figures in "
-                    "STRIP_EFFECT_MEASURED are the record.")
+        pytest.skip("no ci_logs/ cache on this machine, so the end-to-end "
+                    "comparison is not made here. It runs in CI "
+                    "(reminders.yml), which fetches the logs itself.")
     real = ci.strip_non_output
     moved = {}
     for f in logs:
