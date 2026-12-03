@@ -252,7 +252,11 @@ from scripts.capture_critical import (
 #: (test_gate_membership_is_exercised.py). capture_critical is FILE-level and
 #: unchanged at 62: the 30 card-path nodes put back by the audit are gated
 #: BY NODE ID (capture_critical.GATE_BY_NODE), not by reclassifying files.
-CENSUS = {"files": 156, "capture_critical": 62, "not_critical": 94}
+#: RE-MEASURED 2026-12-03, Stage 44: files 156 -> 159. test_rls_step.py is
+#: capture-critical (it imports src.data.database, the card path) -> 63;
+#: test_rls_on_every_table.py (text only) and test_rls_check.py (imports
+#: scripts.rls_check, which imports nothing from src) -> not_critical 96.
+CENSUS = {"files": 159, "capture_critical": 63, "not_critical": 96}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -650,8 +654,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       test_dst_transition 12, test_calendar_separation 8,
     #       test_coverage_residual 5, test_model_integrity_observable 3,
     #       test_contamination_and_margin 1, test_duration_profile_and_reach 1.
-    assert len(gate) == 1552, (
-        f"the gating selection is {len(gate)}, recorded 1552 — say what moved")
+    #   2026-12-03, Stage 44: +10 by node id, 0 removed, all in
+    #       test_rls_step.py -- RLS on exactly the tables a create_all
+    #       call created, none on existing ones, names refused when not
+    #       plain identifiers, and create_tables routed through the step.
+    assert len(gate) == 1562, (
+        f"the gating selection is {len(gate)}, recorded 1562 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -907,8 +915,14 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   test_readme_matches_config.py -- every setup command names an
     #   installed package or a repo module, and its two known-wrong controls.
     #   Gate unchanged at 1552.
-    assert len(nong) == 1436, (
-        f"the non-gating selection is {len(nong)}, recorded 1436")
+    #   2026-12-03, Stage 44: +18 by node id, 0 removed -- 7 in
+    #   test_rls_on_every_table.py (migrations and runtime paths, with
+    #   controls), 8 in test_rls_check.py (the pure findings, UNEVALUATED
+    #   states), 3 in test_reminders_are_evaluated.py (the registry's
+    #   per-file case for three newly registered reminder files). Gate
+    #   +10, above.
+    assert len(nong) == 1454, (
+        f"the non-gating selection is {len(nong)}, recorded 1454")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

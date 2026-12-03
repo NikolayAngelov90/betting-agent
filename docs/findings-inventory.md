@@ -828,3 +828,75 @@ config or code before the decision):
 * **Withholding still applies.** These figures are computed from provider
   prices, so they go in the operator report only, never in the README,
   until the withheld-figures route in §5 is satisfied.
+
+## 10. Supabase RLS lock-down (Stage 44, 2026-12-03)
+
+**The finding.** Supabase's security advisor flagged `rls_disabled_in_public`
+(critical). On 2026-12-03 nine public tables had row level security disabled
+while `anon` and `authenticated` held full table privileges: `pick_runs`,
+`shadow_picks`, `pick_observations`, `odds_snapshots`, `oddspapi_probe`,
+`oddspapi_probe_runs`, `match_score_reports`, `team_former_names` and
+`injury_observations`. With the public anon key, the data API could read and
+write them. The seven older tables already had RLS on.
+
+**The cause: new tables were created without RLS.** There were two paths:
+* **migrations** 006 (`pick_observations`), 009 (`odds_snapshots`,
+  `injury_observations`) and 010 (`team_former_names`), each a
+  `CREATE TABLE` with no `ENABLE ROW LEVEL SECURITY`;
+* **`Base.metadata.create_all` at runtime**, from
+  `DatabaseManager.create_tables` and from the OddsPapi probe's own call.
+  That created `pick_runs`, `shadow_picks`, `match_score_reports`,
+  `oddspapi_probe` and `oddspapi_probe_runs`.
+
+Supabase grants `anon` and `authenticated` privileges on new tables in
+`public` by default, so each new table was exposed from the moment it was
+created.
+
+**What was applied, and when.** The operator applied it to production on
+2026-12-03, through the Supabase migration
+"lock_public_schema_rls_and_revoke_anon":
+* RLS enabled on the nine;
+* every table, sequence and function privilege revoked from `anon` and
+  `authenticated`;
+* the default privileges for role `postgres` revoked as well.
+
+Verified afterwards: RLS is on for all 16 public tables, the API roles hold
+no table privilege, and `postgres` keeps full access. The critical advisor
+finding is gone; the only note left is the intended INFO "RLS enabled, no
+policy". The pipeline connects as `postgres`, the table owner, and RLS is not
+forced, so it is unaffected. The repository records the SQL as
+`migrations/011_lock_public_schema_rls.sql`; it was not run from here.
+
+**Log check, and its limit.** The edge logs for the 24 hours before the
+lock-down showed no `/rest/v1` data access. Older logs are not retained on
+this plan, so access before that window can be neither shown nor excluded.
+
+**The guards (Stage 44):**
+* **Runtime.** `src/data/database.py::create_tables_with_rls` is now the
+  only path to `create_all` on a database that can be production. It enables
+  RLS on exactly the tables that call created, never touches data, and does
+  nothing on tables that already exist. `create_tables` and the OddsPapi
+  probe both go through it. The selection harness keeps its own SQLite-only
+  `create_all`, with its reason registered in the test.
+* **Migrations.** `migrations/012_rls_on_api_budget.sql` records RLS for
+  `api_budget`, the one earlier migration-created table no migration covered.
+  Production already had it on, so 012 was not run there.
+* **Repository tests:**
+  * `tests/test_rls_on_every_table.py`, non-gating: every `CREATE TABLE` in
+    `migrations/` is followed by `ENABLE ROW LEVEL SECURITY` (in the same
+    file, for every migration after 012), and every runtime table creation
+    goes through the step. Known-wrong controls included.
+  * `tests/test_rls_step.py`, gating, because it exercises the card path:
+    the step, including that existing tables get no DDL.
+* **Live check.** `tests/test_rls_check.py`, marked `live`, runs in
+  `reminders.yml` through `scripts/rls_check.py`. It reads the catalog
+  read-only and fails if any public table has RLS off or if an API role holds
+  any privilege on one. A failure reddens Reminders, so GitHub notifies. It
+  prints no connection detail.
+  * *First result, 2026-12-03:* PASS, 16 public tables.
+
+**The project ref is public, and that is not the exposure.** The Supabase
+project ref appears in 10 tracked files (`migrations/001` to `007` and three
+documents under `docs/`) and in the history of 8 commits. It is an
+identifier, not a secret. With RLS on and no privileges held by the API
+roles, knowing it grants nothing.

@@ -378,6 +378,10 @@ python -m scripts.selection_harness compare --day 2026-12-02
 
 Every configuration key, with its reason, is in [`config/config.example.yaml`](config/config.example.yaml).
 
+A new table must enable row level security in the same step: in its
+migration, or through `create_tables_with_rls` in
+[`src/data/database.py`](src/data/database.py).
+
 ## Data sources
 
 | provider | supplies | terms | checked |

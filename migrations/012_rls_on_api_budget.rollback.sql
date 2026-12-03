@@ -1,0 +1,3 @@
+-- Rollback for 012: DELIBERATELY EMPTY, for the reason given in
+-- 011_lock_public_schema_rls.rollback.sql. Disabling RLS on a public table
+-- re-opens it to any role that is granted access.

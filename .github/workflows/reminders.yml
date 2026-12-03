@@ -195,6 +195,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FOOTBALL_DATA_ORG_KEY: ${{ secrets.FOOTBALL_DATA_ORG_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Stage 44 (2026-12-03): the same secret under a second name, for
+          # the `live` RLS check (tests/test_rls_check.py). tests/conftest.py
+          # strips DATABASE_URL at import so no test can reach production by
+          # accident; this one reads the catalog READ-ONLY and prints no
+          # connection detail.
+          RLS_CHECK_DATABASE_URL: ${{ secrets.DATABASE_URL }}
           BETTING_AGENT_ALLOW_DEFAULT_HMAC: '1'
           TABLES_CREATED: '1'
           PYTHONIOENCODING: utf-8

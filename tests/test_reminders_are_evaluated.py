@@ -101,6 +101,19 @@ REMINDERS = {
     # here so the next `live` test added has to pass through it.
     "tests/test_source_echo_is_stripped.py": [
         "test_LIVE_the_strip_still_removes_only_NOISE_on_the_real_cache"],
+    # Stage 42 (2026-12-03): the README's as-of date is not in the future.
+    # `calendar`; it was added to the selection without this entry, and is
+    # registered here in Stage 44.
+    "tests/test_readme_matches_config.py": [
+        "test_the_README_AS_OF_date_is_not_in_the_FUTURE"],
+    # Found missing in Stage 44 (2026-12-03): in the `live` selection, but
+    # not in this registry, which claims to be the whole selection.
+    "tests/test_contamination_and_margin.py": [
+        "test_LIVE_the_PROJECTION_OUTCOME_still_holds_against_the_series"],
+    # Stage 44 (2026-12-03): every public table has RLS and no API role
+    # holds a privilege on one. `live`: it reads production's catalog.
+    "tests/test_rls_check.py": [
+        "test_LIVE_every_public_table_has_RLS_and_no_API_role_holds_a_privilege"],
 }
 
 #: The registry's own count. NOT a floor any more -- the workflow derives

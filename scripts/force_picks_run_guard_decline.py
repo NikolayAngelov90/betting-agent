@@ -19,7 +19,7 @@ NOW = datetime(2026, 9, 19, 10, 47)      # inside the exposure window after 03:0
 
 mgr = db_mod.DatabaseManager(
     config=type("C", (), {"database": {"sqlite_path": str(tmp / "t.db")}})())
-Base.metadata.create_all(mgr.engine)
+db_mod.create_tables_with_rls(mgr.engine)   # SQLite: no RLS step
 
 A, B = "england/premier-league", "spain/laliga"
 with mgr.get_session() as s:

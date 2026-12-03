@@ -277,8 +277,8 @@ def run_daily(db, client: Client, day: _dt.date, mapping: Dict[str, int],
     from sqlalchemy import text
 
     from src.data.models import Match, OddsPapiProbe, OddsPapiProbeRun
-    from src.data.models import Base
-    Base.metadata.create_all(db.engine, tables=[
+    from src.data.database import create_tables_with_rls
+    create_tables_with_rls(db.engine, tables=[
         OddsPapiProbe.__table__, OddsPapiProbeRun.__table__])
     with db.get_session() as s:
         ours = [{"id": r[0], "league": r[1], "match_date": r[2],

@@ -14,6 +14,56 @@ from src.utils.logger import get_logger
 logger = get_logger()
 
 
+# ── EVERY TABLE THE CODE CREATES GETS ROW LEVEL SECURITY. Stage 44, 2026-12-03.
+#
+# Supabase's advisor flagged `rls_disabled_in_public` (critical): nine tables
+# that `create_all` and three migrations had created in recent stages had RLS
+# off, while `anon`/`authenticated` held full privileges, so the data API
+# could read and write them with the public anon key. The operator locked the
+# schema down (migrations/011_lock_public_schema_rls.sql). This closes the
+# runtime path that created them: `create_all` only ever runs through
+# `create_tables_with_rls`, which enables RLS on exactly the tables THAT CALL
+# created, in the same step.
+#
+# It never touches data, and on a table that already existed it does nothing:
+# the set is the tables present after `create_all` minus those present before
+# it. PostgreSQL only; SQLite has no RLS. The pipeline connects as the table
+# owner and RLS is not forced, so the pipeline's own reads and writes are
+# unaffected.
+
+_SAFE_TABLE_NAME = r"[a-z_][a-z0-9_]*"
+
+
+def rls_statements(table_names) -> list:
+    """Pure. One `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` per name, in
+    sorted order. Refuses (ValueError) a name that is not a plain lower-case
+    identifier: it is interpolated into DDL."""
+    import re
+    out = []
+    for name in sorted(set(table_names)):
+        if not re.fullmatch(_SAFE_TABLE_NAME, name or ""):
+            raise ValueError(f"refusing to build DDL for table name {name!r}")
+        out.append(f'ALTER TABLE public."{name}" ENABLE ROW LEVEL SECURITY')
+    return out
+
+
+def create_tables_with_rls(engine, tables=None) -> list:
+    """`Base.metadata.create_all(engine, tables=tables)`, then RLS on every
+    table that call created (PostgreSQL only). Returns the created names,
+    sorted. The ONLY place `create_all` may run on a database that can be
+    production (tests/test_rls_on_every_table.py)."""
+    before = set(inspect(engine).get_table_names())
+    Base.metadata.create_all(engine, tables=tables)
+    created = sorted(set(inspect(engine).get_table_names()) - before)
+    if created and engine.dialect.name == "postgresql":
+        with engine.begin() as conn:
+            for stmt in rls_statements(created):
+                conn.execute(text(stmt))
+        logger.info(f"Row level security enabled on new table(s): "
+                    f"{', '.join(created)}")
+    return created
+
+
 def _register_numpy_psycopg2_adapters():
     """Teach psycopg2 how to serialize numpy scalar types.
 
@@ -162,7 +212,7 @@ class DatabaseManager:
 
     def create_tables(self):
         """Create all tables defined in models, and add any missing columns/indexes."""
-        Base.metadata.create_all(self.engine)
+        create_tables_with_rls(self.engine)
         self._migrate_missing_columns()
         self._migrate_missing_indexes()
         self._drop_removed_tables()

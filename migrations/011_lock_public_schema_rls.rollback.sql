@@ -1,0 +1,9 @@
+-- Rollback for 011: DELIBERATELY EMPTY.
+--
+-- Undoing 011 would re-open the exposure it closed: the public anon key could
+-- read and write nine tables through the data API. There is no safe inverse.
+-- If a table genuinely needs API access, add a narrow POLICY and a narrow GRANT
+-- in a new migration, never a blanket re-grant.
+--
+-- Nothing in the pipeline depends on 011 being absent. It connects as
+-- `postgres`, the table owner, and RLS is not forced.
