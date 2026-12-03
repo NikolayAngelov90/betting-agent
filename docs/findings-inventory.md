@@ -607,8 +607,14 @@ order a property of the code, not of the heap.
 
 **Decision recorded:** not merged. It ships WITH THE NEXT AUTHORISED COHORT
 BUMP (expected: the OddsPapi integration decision after the 12-09 report), so
-it does not cost a cohort of its own. The shadow rule's figures move, the
-live rule's do not, and the shadow population is a registered comparison. To
-apply it, add `Match.id` as the second key at every site above (direction
-chosen at the bump: ASCENDING preserves current behaviour), then re-run the
-selection harness and record the shadow deltas against this table.
+it does not cost a cohort of its own. To apply it, add `Match.id` ASCENDING
+as the second key at every site above, then re-run the selection harness and
+confirm all three days reproduce their recorded hashes.
+
+**Direction DECIDED 2026-12-03 (operator, Niki): kickoff, then match id
+ASCENDING.** It is production's observed order, so on the three frozen days
+it changes no live pick, no shadow pick, no shadow probability, no
+`pick_runs` row and no card line: the harness hashes must stay as recorded.
+The DESCENDING row of the table above is kept as the measurement of what the
+non-determinism COULD move, not as the expected effect of the fix. Still not
+merged: it ships only with the next authorised cohort change.
