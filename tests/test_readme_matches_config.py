@@ -231,3 +231,248 @@ def test_KNOWN_WRONG_a_CONFIG_change_not_carried_into_the_README_is_REPORTED():
     problems = mismatches(README.read_text(encoding="utf-8"), cfg)
     assert any(p.startswith("price floor") for p in problems), problems
     assert any(p.startswith("yaml confident_value") for p in problems)
+
+
+# ── STAGE 42 (2026-12-03): THE WORKFLOW TABLE, THE ENVIRONMENT TABLE, DATES. ──
+#
+# The README's pipeline and setup sections went stale the same way the rule
+# section once did: a workflow moved to a dispatch, a capture was retired, a
+# key was added, and the prose kept describing the old system. Each of the
+# three is now read from its source and compared. Still no network and no
+# database. The ONE clock read is in the `calendar`-marked test at the end,
+# which runs in reminders.yml and can never gate a card.
+
+import datetime as _dt
+
+WORKFLOWS_DIR = ROOT / ".github" / "workflows"
+WORKFLOWS_SECTION = "### Workflows"
+SETUP_SECTION = "## Setup"
+#: Workflow secrets that are GitHub's own, not this project's configuration.
+GITHUB_OWN_SECRETS = {"GITHUB_TOKEN"}
+
+
+def _subsection(text: str, heading: str) -> str:
+    start = text.index(heading)
+    level = heading.split(" ")[0]
+    nxt = re.search(rf"\n#{{1,{len(level)}}} ", text[start + len(heading):])
+    return text[start:] if nxt is None else \
+        text[start:start + len(heading) + nxt.start()]
+
+
+def _workflow_triggers() -> dict:
+    """file name -> {"cron": set, "dispatch": bool, "push": bool,
+    "after": set of upstream workflow names}, read from the YAML files."""
+    out = {}
+    for path in sorted(WORKFLOWS_DIR.glob("*.yml")):
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        on = doc.get(True, doc.get("on")) or {}   # YAML 1.1 reads `on` as True
+        out[path.name] = {
+            "cron": {c["cron"] for c in (on.get("schedule") or [])},
+            "dispatch": "workflow_dispatch" in on,
+            "push": "push" in on,
+            "after": set((on.get("workflow_run") or {}).get("workflows", [])),
+        }
+    return out
+
+
+def workflow_mismatches(readme_text: str, triggers: dict) -> list:
+    """Every disagreement between the README's workflow table and the
+    workflow files. A file with no row, or a row with no file, is one."""
+    out = []
+    sec = _subsection(readme_text, WORKFLOWS_SECTION)
+    rows = {}
+    for m in re.finditer(r"^\| \[`([\w.-]+\.yml)`\]\(\.github/workflows/"
+                         r"([\w.-]+\.yml)\) \| ([^|]*) \|", sec, flags=re.M):
+        if m.group(1) != m.group(2):
+            out.append(f"workflow row {m.group(1)!r} links {m.group(2)!r}")
+        if m.group(1) in rows:
+            out.append(f"workflow row {m.group(1)!r} appears twice")
+        rows[m.group(1)] = m.group(3)
+    for name in sorted(set(triggers) - set(rows)):
+        out.append(f"workflow {name!r} has no README row")
+    for name in sorted(set(rows) - set(triggers)):
+        out.append(f"workflow row {name!r} names a file that does not exist")
+    for name in sorted(set(rows) & set(triggers)):
+        cell, want = rows[name], triggers[name]
+        stated_cron = set(re.findall(r"`([^`]+)`", cell))
+        if stated_cron != want["cron"]:
+            out.append(f"workflow {name!r} cron: README {sorted(stated_cron)}"
+                       f" != file {sorted(want['cron'])}")
+        if ("manual" in cell) != want["dispatch"]:
+            out.append(f"workflow {name!r} manual trigger: README "
+                       f"{'manual' in cell} != file {want['dispatch']}")
+        if ("push" in cell) != want["push"]:
+            out.append(f"workflow {name!r} push trigger: README "
+                       f"{'push' in cell} != file {want['push']}")
+        if ("after " in cell) != bool(want["after"]):
+            out.append(f"workflow {name!r} workflow_run trigger: README "
+                       f"{'after ' in cell} != file {bool(want['after'])}")
+        for upstream in sorted(want["after"]):
+            if upstream not in cell:
+                out.append(f"workflow {name!r} runs after {upstream!r}, "
+                           f"which the README does not name")
+    return out
+
+
+#: How the code reads an environment variable by name.
+_ENV_READ = re.compile(r"""(?:environ\.get|getenv|environ\[)\(?\s*["']"""
+                       r"""([A-Z][A-Z0-9_]+)["']""")
+
+
+def env_names_read() -> set:
+    """Every environment variable name src/ and scripts/ read, including the
+    config overrides in src/utils/config.py. Read as TEXT, never imported:
+    importing `src` would put this file on the capture path's import graph."""
+    names = set()
+    for top in ("src", "scripts"):
+        for path in (ROOT / top).rglob("*.py"):
+            names |= set(_ENV_READ.findall(path.read_text(encoding="utf-8")))
+    cfg_src = (ROOT / "src" / "utils" / "config.py").read_text(encoding="utf-8")
+    block = cfg_src[cfg_src.index("_ENV_OVERRIDES"):]
+    block = block[:block.index("}")]
+    names |= set(re.findall(r""":\s*["']([A-Z][A-Z0-9_]+)["']""", block))
+    return names
+
+
+def workflow_secrets() -> set:
+    names = set()
+    for path in WORKFLOWS_DIR.glob("*.yml"):
+        names |= set(re.findall(r"secrets\.([A-Z][A-Z0-9_]+)",
+                                path.read_text(encoding="utf-8")))
+    return names - GITHUB_OWN_SECRETS
+
+
+def env_mismatches(readme_text: str, read: set, secrets: set) -> list:
+    sec = _subsection(readme_text, SETUP_SECTION)
+    stated = re.findall(r"^\| `([A-Z][A-Z0-9_]+)` \|", sec, flags=re.M)
+    out = []
+    if len(stated) != len(set(stated)):
+        out.append("environment table lists a name twice")
+    for name in sorted(set(stated) - read):
+        out.append(f"environment table names {name!r}, which no code reads")
+    for name in sorted(secrets - set(stated)):
+        out.append(f"workflow secret {name!r} is missing from the "
+                   f"environment table")
+    return out
+
+
+def test_the_README_WORKFLOW_TABLE_matches_the_workflow_files():
+    text = README.read_text(encoding="utf-8")
+    triggers = _workflow_triggers()
+    # the anchor: there ARE workflows, and the table names the main one
+    assert "daily-picks.yml" in triggers
+    assert "[`daily-picks.yml`](.github/workflows/daily-picks.yml)" in text
+    problems = workflow_mismatches(text, triggers)
+    assert problems == [], "\n".join(problems)
+
+
+def test_the_README_ENVIRONMENT_TABLE_matches_what_the_code_reads():
+    text = README.read_text(encoding="utf-8")
+    read, secrets = env_names_read(), workflow_secrets()
+    # the anchors: both haystacks are populated
+    assert "DATABASE_URL" in read and "TELEGRAM_CHAT_ID" in read
+    assert "ODDS_API_KEY" in secrets
+    problems = env_mismatches(text, read, secrets)
+    assert problems == [], "\n".join(problems)
+
+
+@pytest.mark.parametrize("old, new, expect", [
+    ("schedule `23 10 * * *`; manual", "schedule `23 11 * * *`; manual",
+     "workflow 'paper-trading-report.yml' cron"),
+    ("| manual | a read-only probe", "| on request | a read-only probe",
+     "workflow 'fixture-horizon-probe.yml' manual"),
+    ("push to main touching", "commit to main touching",
+     "workflow 'gate-clock-purity.yml' push"),
+    ("after Daily Betting Picks, Closing Line Capture, Paper Trading Report",
+     "after Daily Betting Picks, Paper Trading Report",
+     "workflow 'ci-audit.yml' runs after 'Closing Line Capture'"),
+    ("[`closing-lines.yml`](.github/workflows/closing-lines.yml)",
+     "[`closing-line.yml`](.github/workflows/closing-line.yml)",
+     "workflow 'closing-lines.yml' has no README row"),
+])
+def test_KNOWN_WRONG_a_changed_WORKFLOW_row_is_REPORTED(old, new, expect):
+    text = README.read_text(encoding="utf-8")
+    assert text.count(old) == 1, f"control is stale: {old!r} not found once"
+    problems = workflow_mismatches(text.replace(old, new), _workflow_triggers())
+    assert any(p.startswith(expect) for p in problems), problems
+
+
+@pytest.mark.parametrize("old, new, expect", [
+    ("| `ODDS_PAPI_KEY` |", "| `ODDS_PAPI_KEYS` |", "environment table names"),
+    ("| `ODDS_PAPI_KEY` | OddsPapi, the read-only measurement probe |\n", "",
+     "workflow secret 'ODDS_PAPI_KEY' is missing"),
+])
+def test_KNOWN_WRONG_a_changed_ENVIRONMENT_row_is_REPORTED(old, new, expect):
+    text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert text.count(old) == 1, f"control is stale: {old!r} not found once"
+    problems = env_mismatches(text.replace(old, new), env_names_read(),
+                              workflow_secrets())
+    assert any(p.startswith(expect) for p in problems), problems
+
+
+# ── DATES: ISO, and none later than the README's own as-of date. ──────────
+
+AS_OF = re.compile(r"as of: (\d{4}-\d{2}-\d{2})\.")
+ISO_DATE = re.compile(r"(?<![\d-])(\d{4})-(\d{2})-(\d{2})(?![\d-])")
+#: A date may lie ahead of the as-of date only where the README says it is
+#: DUE. Listed by hand so each one is a decision, not a pattern.
+DUE_DATES = {"2026-12-09"}
+_MONTHS = ("January|February|March|April|May|June|July|August|September|"
+           "October|November|December")
+NON_ISO = (
+    re.compile(rf"\b\d{{1,2}} (?:{_MONTHS}) \d{{4}}\b"),          # 3 March 2026
+    re.compile(rf"\b(?:{_MONTHS}) \d{{1,2}},? \d{{4}}\b"),        # March 3, 2026
+    re.compile(r"(?<![\d.:-])\d{2}-\d{2}(?![\d:-])"),            # a bare MM-DD
+    re.compile(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b"),                   # 03/12/2026
+)
+
+
+def date_problems(readme_text: str) -> list:
+    out = []
+    m = AS_OF.search(readme_text)
+    if not m:
+        return ["the README states no `as of: YYYY-MM-DD.` date"]
+    as_of = _dt.date.fromisoformat(m.group(1))
+    stripped = ISO_DATE.sub("", readme_text)
+    for pat in NON_ISO:
+        for hit in pat.findall(stripped):
+            out.append(f"non-ISO date {hit!r}")
+    for y, mo, d in ISO_DATE.findall(readme_text):
+        iso = f"{y}-{mo}-{d}"
+        try:
+            day = _dt.date.fromisoformat(iso)
+        except ValueError:
+            out.append(f"{iso!r} is not a real date")
+            continue
+        if day > as_of and not (iso in DUE_DATES and f"due {iso}"
+                                in readme_text):
+            out.append(f"{iso} is later than the as-of date {as_of}")
+    return out
+
+
+def test_every_README_date_is_ISO_and_not_after_its_AS_OF_date():
+    text = README.read_text(encoding="utf-8")
+    assert AS_OF.search(text), "the anchor: the as-of line is missing"
+    assert len(ISO_DATE.findall(text)) > 20, "the anchor: dates were found"
+    problems = date_problems(text)
+    assert problems == [], "\n".join(problems)
+
+
+@pytest.mark.parametrize("planted, expect", [
+    ("measured on 3 December 2026", "non-ISO date"),
+    ("from 2026-11-15 to 11-29", "non-ISO date"),
+    ("measured 2027-01-05", "2027-01-05 is later"),
+    ("measured 2026-02-30", "'2026-02-30' is not a real date"),
+])
+def test_KNOWN_WRONG_a_bad_README_date_is_REPORTED(planted, expect):
+    text = README.read_text(encoding="utf-8") + "\n" + planted + "\n"
+    assert any(p.startswith(expect) for p in date_problems(text)), planted
+
+
+@pytest.mark.calendar
+def test_the_README_AS_OF_date_is_not_in_the_FUTURE():
+    """The one clock read. `calendar`: it runs in reminders.yml, never in the
+    gate. Its verdict can only move from fail to pass as days go by."""
+    m = AS_OF.search(README.read_text(encoding="utf-8"))
+    assert m, "the anchor: the as-of line is missing"
+    assert _dt.date.fromisoformat(m.group(1)) <= _dt.date.today()

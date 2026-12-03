@@ -325,6 +325,66 @@ consent, and making database content available to the public. **Nothing
 derived from Flashscore may be published**, and our *scraping* of it for
 results is already outside these terms.
 
+### Re-checked 2026-12-03 (Stage 42)
+
+* **The Odds API**, same URL. The page now reads "Last updated: 31 August
+  2026". The clauses quoted above are all still present, word for word. Its
+  list of permitted uses also includes "Using our data to train statistical
+  and machine learning models" (whether that was there on 2026-11-11 was
+  not recorded).
+* **football-data.org**, same URL. Clauses 7.1, 9.1, 2.3 and 12.1 are
+  unchanged ("Last updated: June 1, 2018"). There is still no clause
+  restricting commercial use.
+* **Flashscore**, same URL. Clauses 2.2, 2.8, 2.9 and 2.10 are unchanged.
+  The document is dated "In Prague on 1. 4. 2023".
+* **API-Football** was not re-fetched: the account is suspended and nothing
+  of it is used.
+
+### football-data.co.uk — **CLOSED by its terms**
+
+*fetched 2026-12-02, <https://football-data.co.uk/data.php>*
+
+> "it's all FREE, however its use is intended for private individuals only,
+> NOT commerical or data training products using automated bots/scrapers/AI."
+
+**Reading:** this project's use is automated, so the source is closed.
+Permission will not be requested (§6). The daily run no longer downloads
+from it: `HistoricalDataLoader` stands down when the database holds more
+than 2,000 completed matches (43,786 on 2026-12-03). No price from it
+remains in `odds` (0 `MarketAvg`/`MarketMax` rows on 2026-12-03). Results
+loaded from it in earlier seasons may remain in `matches`, which records no
+source per result.
+
+### OddsPapi — **CONFIRMED IN WRITING, 2026-12-03**
+
+*Terms fetched 2026-12-02, <https://oddspapi.io/legal/terms>, §3: "You may
+not resell, repackage, or redistribute our data as a standalone product."*
+
+**The provider's written reply, 2026-12-03**, received by the operator and
+paraphrased here, with no address. It applies to the free and paid plans
+alike:
+
+1. **Current use is allowed.** That covers keeping OddsPapi prices in a
+   private database, comparing them with another source, and publishing
+   aggregate statistics.
+2. **Later use is allowed.** The Pinnacle price may be one input to our own
+   selections, and those selections may be shared in the private Telegram
+   chat, provided OddsPapi prices themselves are never shown or passed on.
+   Only reselling or redistributing the raw data is not allowed.
+3. **`/v4/historical-odds` calls on finished fixtures do not count against
+   the 250 monthly requests.** The provider's documentation adds four
+   limits:
+   * the calls are refused once the quota is exhausted;
+   * calls must be 5 s apart;
+   * history starts in January 2026;
+   * prices recorded more than about 75 days before kickoff are not
+     included.
+
+**Reading:** OddsPapi is the first source whose provider has confirmed that
+publishing aggregate statistics computed from its prices is permitted. That
+makes it the registered route for restoring the withheld README items (§5).
+Raw prices still never enter the repository or any client message.
+
 ### WHAT IS PUBLISHABLE UNDER THE STRICTEST READING
 
 | finding | verdict |
@@ -411,12 +471,16 @@ restoration condition**, below.
 **THE CONDITION FOR RESTORING ALL FOUR — registered here, NOT performed:**
 
 1. **The chosen source's terms re-checked and quoted with a fetch date,
-   first.** football-data.co.uk's terms have **never been checked**. The Odds
-   API's were fetched 2026-11-11 and must be re-fetched if they are more than
-   a few months old when the work starts.
-2. **One publishable price source for everything below**:
-   **football-data.co.uk** closing odds or **The Odds API** (its historical
-   endpoint is paid).
+   first.** *Updated 2026-12-03 (Stage 42).* football-data.co.uk is CLOSED by
+   its terms (§3, fetched 2026-12-02) and is no longer a route. OddsPapi's
+   provider confirmed in writing on 2026-12-03 that publishing aggregate
+   statistics is permitted (§3). The Odds API's terms were re-fetched
+   2026-12-03 and still permit derived values.
+2. **One publishable price source for everything below.** *Registered
+   2026-12-03:* **OddsPapi historical odds** (Pinnacle, settled fixtures,
+   `/v4/historical-odds`). The Odds API remains permitted by its terms, but
+   its historical endpoint is paid. **No re-run is in place**; §9 registers
+   it as a candidate that has not started.
 3. **Item 2:** the band test re-run under Shin AND power de-vigging, beside
    proportional-net-of-artefact. This is the re-run the 2026-11-12 correction
    already required before the band table counts as evidence of mispricing,
@@ -451,6 +515,8 @@ and 5. Nothing measured, nothing published.*
   private individuals only, NOT commerical or data training products using
   automated bots/scrapers/AI." Permission will NOT be requested. The README
   restoration condition (section 5) stays OPEN with no candidate source.
+  *Superseded 2026-12-03: §5 now names OddsPapi historical odds as the
+  registered route; nothing has been re-run.*
 * **ClubElo — CLOSED.** Its terms are unobtainable (no terms on any page;
   `api.clubelo.com` did not answer on 2026-12-02), and its expected added
   information is zero, as our own Elo's was in Stage 30.
@@ -459,7 +525,8 @@ and 5. Nothing measured, nothing published.*
   fetched 2026-12-02), §3: "You may not resell, repackage, or redistribute our
   data as a standalone product." Raw prices stay in the database, never in the
   repository; reports carry aggregates only. A confirmation of the use case is
-  drafted for the operator to send.
+  drafted for the operator to send. *CLOSED 2026-12-03: the provider
+  confirmed in writing, recorded in §3.*
 * **Later candidate, NOT now — registered.** On an empty day, ONE OddsPapi
   `/v4/fixtures` call (1 request) covers every league and could replace
   football-data.org's 9-of-30 reference for the `NO_FIXTURES` green rule.
@@ -618,3 +685,40 @@ it changes no live pick, no shadow pick, no shadow probability, no
 The DESCENDING row of the table above is kept as the measurement of what the
 non-determinism COULD move, not as the expected effect of the fix. Still not
 merged: it ships only with the next authorised cohort change.
+
+## 9. OddsPapi — constraints and later candidates (Stage 42, 2026-12-03)
+
+Registered after the provider's written confirmation (§3). Nothing here is
+built or run in Stage 42.
+
+### Constraints for the integration decision after the 2026-12-09 report
+
+1. **The card never displays an OddsPapi price.**
+   * For leagues The Odds API prices, the displayed price stays the
+     cross-book median of the The Odds API snapshot.
+   * For leagues only OddsPapi prices, the displayed value comes from
+     elsewhere or is our own derived number, for example the minimum price
+     at which the pick qualifies.
+   * OddsPapi's Pinnacle may be used internally, for the probability anchor
+     and the 1.70 floor check.
+2. **No client message and nothing committed contains an OddsPapi price.**
+   That covers settlement messages, reports in the client chat, and anything
+   committed to the public repository.
+3. **A gating-eligible pure test ships with the integration, not before.**
+   It fails if any client-facing text can contain a value sourced from
+   OddsPapi.
+
+### Later candidates — registered, NOT started
+
+* **Re-run README items 1, 2, 3 and 5 on OddsPapi historical odds**
+  (Pinnacle, settled fixtures). This is the restoration route of §5. The
+  figures stay withheld until the re-run is done and registered.
+* **Closing-line measurement for settled picks from `/v4/historical-odds`.**
+  It is measurement only. `odds_api.closing_line_capture` stays `false`
+  (retired), and nothing reaches the card.
+
+Both candidates must be budgeted around the provider's limits: calls 5 s
+apart, and refusal once the monthly quota is exhausted, even though
+historical calls on finished fixtures are not counted against the 250
+requests. History starts in January 2026, and prices recorded more than
+about 75 days before kickoff are not included.

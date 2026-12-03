@@ -12,6 +12,9 @@ measurable to the bookmakers' price, and no inefficiency found in the price
 is larger than what it costs to bet. The details, with their numbers, are in
 [What was measured](#what-was-measured).
 
+This README was checked against the code, the deployed configuration and the
+workflow files as of: 2026-12-03.
+
 ## How picks are made now
 
 Every value in this section is read from
@@ -50,7 +53,9 @@ betting:
    then tested, unchanged, on held-out fixtures from 2026-09-01 to
    2026-11-09. The machine-learning classifier is not part of the blend.
 2. **The taken price** is the median price across bookmakers inside one
-   snapshot of the odds feed.
+   snapshot of one odds feed. While the API-Football account is suspended,
+   that feed is The Odds API, so every price the rule takes is the
+   cross-book median of a The Odds API snapshot.
 3. **A leg qualifies** when its taken price is **at least 1.70** and its
    blended probability is **at least 0.54**.
 4. **One pick per match**: the qualifying leg with the highest blended
@@ -60,34 +65,150 @@ betting:
    instead of a card.
 
 The previous rule (`standard`) is still computed for every fixture and
-stored for comparison. Its picks are never sent. Changing any value above
-changes the model version stamped on every pick, so results from different
-settings are never mixed.
+stored as a shadow for comparison. Its picks are never sent.
+
+Every pick is stamped with a model version. It changes whenever any tracked
+setting changes (the values above among them) or the code revision label
+`CODE_REVISION` in [`src/models/model_version.py`](src/models/model_version.py)
+is moved. Each version is a cohort, and cohorts are never pooled.
 
 ## Pipeline
 
-All workflows run on `main`. Times are UTC. GitHub often starts scheduled
-runs late.
+### When the card is published
 
-| step | what it does | workflow, schedule |
+The daily card is published at **10:30 Europe/Sofia**. An external scheduler
+(cron-job.org) starts [`daily-picks.yml`](.github/workflows/daily-picks.yml)
+through `workflow_dispatch` at that time, every day. The workflow's own cron,
+`0 11 * * *` (UTC), is a late fallback for a missed dispatch only.
+
+* **One card a day.** Before anything else, the `once` job runs
+  `scripts/once_per_day.py`. It reads the `pick_runs` table for today's
+  date (UTC). If an earlier run already completed the day (`PICKS_MADE`,
+  `NONE_QUALIFIED` or `NO_FIXTURES`), it records `ALREADY_RAN_TODAY`, and the
+  run fetches, settles and sends nothing. A failed run leaves the day open,
+  so the next run still produces the card.
+* **A late fallback stands down.** A scheduled run that starts before
+  11:00 UTC is the previous day's fallback, landed after midnight. It
+  recognises itself and sends nothing, so it can never publish a day's card
+  ahead of that day's 10:30 dispatch.
+* **Runs never overlap.** The workflow's concurrency group queues a second
+  run behind the first and never cancels either.
+
+### Fixture deadlines
+
+The anchors are the earliest local kickoffs ever observed in the 30
+configured leagues (measured 2026-10-22): **12:30 Europe/Sofia on weekdays
+and 12:00 at weekends**. The registered minimum margin between picks being ready and the
+first kickoff is **60 minutes**. At a 10:30 dispatch the weekend margin is
+below 60 minutes, and that was accepted by decision. It is measured instead by
+its exposure: the number of days on which a kickoff would fall before picks
+are ready. Measured 2026-11-21 over 2024-01-01 to 2026-11-20, at the run
+duration the audit uses, it was zero. These values are constants in
+[`scripts/schedule_deadline.py`](scripts/schedule_deadline.py), not
+configuration keys.
+
+### What a run records, and when it is red
+
+Each picks run writes one outcome to `pick_runs`:
+
+| outcome | meaning | run colour |
 |---|---|---|
-| discovery | fetches fixtures from Flashscore, football-data.org and API-Football | [`daily-picks.yml`](.github/workflows/daily-picks.yml), Mon–Fri 01:00, Sat–Sun 00:30 |
-| odds capture | stores bookmaker prices from API-Football and The Odds API | same run |
-| settlement | grades earlier picks on the 90-minute score | same run, before and after picks |
-| picks | applies the rule above and sends the day's picks to Telegram | same run |
-| closing lines | refreshes prices near kickoff and records the closing price, within a monthly credit budget | [`closing-lines.yml`](.github/workflows/closing-lines.yml), 10:47, then 11:17 to 23:17 every two hours |
-| audit | reads each run's log and alerts the operator on a new or worsening problem | [`ci-audit.yml`](.github/workflows/ci-audit.yml), after each picks or closing-lines run, with a 12:00 backstop |
-| reminders | runs the date-bound and live checks | [`reminders.yml`](.github/workflows/reminders.yml), after each picks run, with a 13:00 backstop |
+| `PICKS_MADE` | at least one pick saved and sent | green |
+| `NONE_QUALIFIED` | the whole slate was evaluated and nothing met the rule; the client gets one plain line | green |
+| `ALREADY_RAN_TODAY` | an earlier run had completed the day; nothing was done | green |
+| `NO_FIXTURES` | no fixtures were found | red, unless the reference confirms an empty day |
+| `NO_PRICED_FIXTURES` | fixtures were found but none had a price | red |
+| `INCOMPLETE` | the evaluation did not finish | red |
 
-Two more workflows report but change nothing:
-[`paper-trading-report.yml`](.github/workflows/paper-trading-report.yml)
-(10:23) and [`non-gating-tests.yml`](.github/workflows/non-gating-tests.yml)
-(after each picks run).
+**A lost card turns the run red**, so GitHub notifies. `NO_FIXTURES` is
+green only when football-data.org confirms that nothing is scheduled that
+day (state `NO_SCHEDULED_FIXTURES`). That reference covers **9 of the 30
+configured leagues** (counted 2026-12-03), so its confirmation is a
+statement about those nine. The loss report classifies each day as one of
+three states: `PICKS MADE`, `NO FIXTURE QUALIFIED` (evaluated in full, and
+nothing met the rule or there was nothing to evaluate) or `PIPELINE FAILED`
+(anything else, including a day with no priced fixture).
 
-The picks run starts by running the test suite. If it fails, nothing after
-it runs. `config/config.yaml` is gitignored: **CI copies
-`config/config.example.yaml` over it** before anything reads the
-configuration, so the example file is what runs in production.
+### Where the data comes from now
+
+* **Discovery** (fixtures and results): Flashscore (scraped),
+  football-data.org, and API-Football.
+* **API-Football is suspended** (since 2026-11-29). The run treats it as
+  unavailable after its first unavailable response and makes no further
+  calls to it for the rest of the run.
+* **The Odds API is the only live price source.** It is spent within a
+  monthly credit budget (`odds_api.monthly_credit_budget`, less
+  `odds_api.safety_margin_credits`). The leagues in
+  `odds_api.excluded_leagues` are not priced: England League Two, Norway
+  Eliteserien, Poland Ekstraklasa, Austria Bundesliga, Denmark Superliga
+  and Sweden Allsvenskan. Picks come only from priced fixtures, so some
+  days have fewer picks or none.
+* **Closing-line capture is retired** (`odds_api.closing_line_capture:
+  false`, the operator's decision of 2026-11-29). Its workflow still runs on
+  schedule, but it only checks that the key is live and prints the quota.
+  It refreshes nothing and spends no credit. Setting the flag back to
+  `true` restores it unchanged.
+* **OddsPapi** is a read-only measurement probe. It runs after the card is
+  sent, never feeds a pick, and makes at most six billable requests a day.
+  Its prices are stored only in the private database. Its first report
+  (day 7) is due 2026-12-09.
+* **Alerts.** There is no operator Telegram chat, by the owner's decision
+  (`TELEGRAM_OPERATOR_CHAT_ID` is intentionally unset). Failures surface as
+  red runs, GitHub notifications and annotations. The client chat receives
+  only the daily card and the next day's settlement.
+
+### Workflows
+
+All workflows run on `main`. Cron times are UTC, and GitHub often starts
+scheduled runs late.
+
+| workflow | trigger | what it does |
+|---|---|---|
+| [`daily-picks.yml`](.github/workflows/daily-picks.yml) | manual (the 10:30 Europe/Sofia external dispatch); schedule `0 11 * * *` (late fallback) | discovery, odds, settlement, picks and the card; then the OddsPapi probe, results and a second settlement |
+| [`non-gating-tests.yml`](.github/workflows/non-gating-tests.yml) | after Daily Betting Picks; manual | the tests outside the gate; a failure reddens this workflow, never the card |
+| [`reminders.yml`](.github/workflows/reminders.yml) | after Daily Betting Picks; schedule `0 13 * * *`; manual | the tests marked `calendar` (date-bound decisions) and `live` (live external state) |
+| [`ci-audit.yml`](.github/workflows/ci-audit.yml) | after Daily Betting Picks, Closing Line Capture, Paper Trading Report; schedule `0 12 * * *`; manual | reads each completed run's log, and goes red on a broken or skipped core step |
+| [`paper-trading-report.yml`](.github/workflows/paper-trading-report.yml) | schedule `23 10 * * *`; manual | the paper-trading report, delivered to the operator channel (a GitHub annotation while it is unset) |
+| [`closing-lines.yml`](.github/workflows/closing-lines.yml) | schedule `47 10 * * *` and `17 11,13,15,17,19,21,23 * * *`; manual | retired capture: checks the key, prints the quota, spends nothing |
+| [`gate-clock-purity.yml`](.github/workflows/gate-clock-purity.yml) | push to main touching src, scripts, tests or config; schedule `17 3 * * 1`; manual | runs the gate at six clock settings and fails if any outcome moves |
+| [`fixture-horizon-probe.yml`](.github/workflows/fixture-horizon-probe.yml) | manual | a read-only probe of tomorrow's fixtures for the schedule margin; persists nothing |
+
+`config/config.yaml` is gitignored. **CI copies `config/config.example.yaml`
+over it** before anything reads the configuration, so the example file is
+what runs in production.
+
+## How the run protects the card
+
+* **Of the tests, only the gate can stop the card.** Before `--update`,
+  the picks run executes only the capture-critical tests:
+  `-m "capture_critical and not calendar and not live"`. On 2026-12-03 that
+  was 1,552 tests.
+* **Membership depends on what a test exercises.** A test is
+  capture-critical if it imports a module on the path that writes a captured
+  row (one hop through test helpers; `conftest.py` is never a hop), or if it
+  is named in the `GATE_BY_NODE` list in
+  [`scripts/capture_critical.py`](scripts/capture_critical.py).
+* **The other tests run in `non-gating-tests.yml`** (1,419 on 2026-12-03)
+  and in `reminders.yml`. They can redden their own workflow, never the card.
+* **The standing rule: a gating test is a pure function of the
+  repository**, with no network, clock or working-tree dependence. Two parts
+  of it are enforced:
+  * tests that read live external state are marked `live` and are outside
+    the gate;
+  * clock dependence is checked by
+    [`gate-clock-purity.yml`](.github/workflows/gate-clock-purity.yml), which
+    runs the gate on the real clock and at five fixed instants (a month end,
+    a year end, a leap day and both Europe/Sofia daylight-saving changes) and
+    requires identical outcomes.
+* **The selection harness**
+  ([`scripts/selection_harness.py`](scripts/selection_harness.py)) replays
+  a past day offline through the real `--picks` entry point, inside a
+  container built with CI's package pins and with the network blocked. It
+  hash-checks the picks, the shadow picks, the `pick_runs` row and the card
+  text against [`docs/selection-harness/manifest.json`](docs/selection-harness/manifest.json).
+  Its frozen inputs are never committed, because they contain third-party
+  odds. The repository holds only the harness, the input digests and the
+  output hashes.
 
 ## What was measured
 
@@ -138,22 +259,46 @@ project has found. **The figures are withheld** for the same reason as
 item 2: they are measured on prices supplied by providers whose terms do not
 permit their publication.
 
-**4. The settled paper record, by selection rule.** *Measured 2026-11-15.*
-One pick is one observation. Voids are excluded, as are picks marked as
-never issued or as built on corrupted data. Intervals are 95%, bootstrapped
-by fixture (4,000 draws). The rules are never pooled.
+**4. The settled paper record, by selection rule.** One pick is one
+observation. Voids are excluded, as are picks marked as never issued or as
+built on corrupted data. Intervals are 95%, bootstrapped by fixture (4,000
+draws). The rules and the cohorts are never pooled. The first three rows
+were measured 2026-11-15; the `confident_value` rows were measured
+2026-12-03 with `python -m scripts.confident_backtest --prospective`.
 
 | rule | period | n | hit rate | predicted | avg odds | return per 1-unit pick |
 |---|---|---|---|---|---|---|
-| standard + Claude review, before the paper flag | 2026-02-28 to 08-10 | 1,067 | 51.5% (48.5–54.7) | 59.9% | 1.94 | −4.1% (−10.1 to +2.2) |
-| standard + Claude review, paper | 2026-08-11 to 11-09 | 1,816 | 58.6% (56.3–60.8) | 61.1% | 1.62 | −6.0% (−9.6 to −2.3) |
-| standard, review removed, paper | 2026-11-13 to 11-14 | 20 | 55.0% | 61.2% | 1.58 | −13.8% — two days, no conclusion |
-| `confident_value` (current), paper | from 2026-11-15 | 0 settled | — | — | — | — |
+| standard + Claude review, before the paper flag | 2026-02-28 to 2026-08-10 | 1,067 | 51.5% (48.5–54.7) | 59.9% | 1.94 | −4.1% (−10.1 to +2.2) |
+| standard + Claude review, paper | 2026-08-11 to 2026-11-09 | 1,816 | 58.6% (56.3–60.8) | 61.1% | 1.62 | −6.0% (−9.6 to −2.3) |
+| standard, review removed, paper | 2026-11-13 to 2026-11-14 | 20 | 55.0% | 61.2% | 1.58 | −13.8% — two days, no conclusion |
+| `confident_value`, cohort s5.23, paper | 2026-11-15 to 2026-11-29 | 105 | 55.2% (45.7–64.8) | 55.6% | 1.73 | −4.2% (−20.7 to +12.3) |
+| `confident_value`, cohort s5.24 (current), paper | from 2026-11-30 | 0 settled | — | — | — | — |
 
 "Predicted" is the mean probability the system gave its own picks. The
 review (removed 2026-11-12) could replace a pick; it reviewed 232 of the
 first group's picks and 1,372 of the second's. No stake was placed on any
 of them.
+
+*Comparison, measured 2026-12-03.* These are the s5.23 fixtures on which
+both the sent `confident_value` pick and the stored `standard` shadow pick
+settled, paired by fixture as in the running-totals report:
+
+| on the same 100 s5.23 fixtures | n | hit rate | predicted | avg odds | return per 1-unit pick |
+|---|---|---|---|---|---|
+| `confident_value` (sent) | 100 | 55.0% (45.0–64.0) | 55.5% | 1.73 | −4.6% (−21.8 to +11.2) |
+| `standard` (shadow, never sent) | 100 | 57.0% (47.0–67.0) | 64.4% | 1.66 | −6.7% (−22.8 to +9.1) |
+
+The paired difference (sent minus shadow) is −2.0 points in hit rate
+(−14.0 to +10.0) and +2.1 points in return (−19.5 to +23.4). Both
+intervals include zero.
+
+**What these numbers do not show.** s5.23 is not a test of the rule's
+claim. It is 105 picks over 15 days, its intervals are about twenty points
+wide, and it is far short of the sample size registered for that test in
+[the current rule's registration](docs/confident-value-prospective-registration.md).
+s5.24 had 0 settled picks on 2026-12-03. It changed which fixtures can be
+priced, not the rule, so its record starts from zero and is not added to
+s5.23's.
 
 **5. What the current rule is expected to do.** *Simulated: a backtest on the
 held-out fixtures, kickoffs 2026-09-01 to 2026-11-09, registered 2026-11-13.*
@@ -181,15 +326,14 @@ Detail: [the decision paper](docs/decision-2026-11-01.md) ·
 
 ## Setup
 
-CI uses **Python 3.11** on Ubuntu, with Chrome and Xvfb for the Flashscore
-scraper.
+CI uses **Python 3.11** on Ubuntu, with Chrome, Xvfb and camoufox for the
+Flashscore scraper.
 
 ```bash
 python -m venv venv
 source venv/bin/activate              # Windows: venv\Scripts\activate
 pip install -r requirements.txt -c constraints.txt
 python -m camoufox fetch
-python -c "import nltk; nltk.download('vader_lexicon')"
 cp config/config.example.yaml config/config.yaml
 ```
 
@@ -199,47 +343,82 @@ repository secrets, never in a file in this repository:
 | variable | used for |
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection |
-| `API_FOOTBALL_KEY` | API-Football |
-| `FOOTBALL_DATA_ORG_KEY` | football-data.org |
-| `ODDS_API_KEY` | The Odds API |
+| `BETTING_AGENT_ALLOW_SQLITE` | opt-in to a local SQLite file when `DATABASE_URL` is absent |
+| `API_FOOTBALL_KEY` | API-Football; currently unused, because the account is suspended |
+| `FOOTBALL_DATA_ORG_KEY` | football-data.org: discovery, results and the empty-day reference |
+| `ODDS_API_KEY` | The Odds API, the live price source |
+| `ODDS_PAPI_KEY` | OddsPapi, the read-only measurement probe |
 | `TELEGRAM_BOT_TOKEN` | the Telegram bot |
-| `TELEGRAM_CHAT_ID` | the chat that receives picks |
-| `TELEGRAM_OPERATOR_CHAT_ID` | the chat that receives operational alerts |
+| `TELEGRAM_CHAT_ID` | the client chat, which receives the card and the settlement |
+| `TELEGRAM_OPERATOR_CHAT_ID` | read by the alert path; intentionally unset, so alerts become GitHub annotations |
 | `MODEL_HMAC_KEY` | integrity check on saved ML model files |
 
-Without `DATABASE_URL` the program refuses to start; `BETTING_AGENT_ALLOW_SQLITE=1`
-opts in to a local SQLite file. The test suite sets it and removes
-`DATABASE_URL`, so tests never reach production.
+Without `DATABASE_URL` the program refuses to start, unless
+`BETTING_AGENT_ALLOW_SQLITE=1` opts in to SQLite. The test suite sets that
+and removes `DATABASE_URL`, so tests never reach production.
 
 ```bash
 python -m src.agent.betting_agent --update     # fixtures and odds
 python -m src.agent.betting_agent --picks      # select and send
 python -m src.agent.betting_agent --settle     # grade
 python -m pytest tests/
+python -m scripts.confident_backtest --prospective            # running totals, per cohort
+python -m scripts.oddspapi_probe --report --since 2026-12-03  # OddsPapi probe aggregates
+python -m scripts.gate_clock_purity                           # the gate at six clock settings
+```
+
+The selection harness needs frozen inputs on the local machine and Docker:
+
+```bash
+docker build -t s40-harness:ci-replica scripts/harness
+python -m scripts.selection_harness freeze  --day 2026-12-02 --models DIR
+docker run ... python -m scripts.selection_harness run --day 2026-12-02
+python -m scripts.selection_harness compare --day 2026-12-02
 ```
 
 Every configuration key, with its reason, is in [`config/config.example.yaml`](config/config.example.yaml).
 
 ## Data sources
 
-| provider | supplies | terms, as checked 2026-11-11 |
-|---|---|---|
-| [football-data.org](https://www.football-data.org/) | fixtures and results for top leagues, and the kickoff schedule used to time the daily run | attribution required (below) |
-| [API-Football](https://www.api-football.com/) | fixtures, odds, expected goals, injuries | does not license publication of its data; the terms page refused a direct fetch, so it was read via search |
-| [Flashscore](https://www.flashscore.com/) | fixtures, results, match statistics (scraped) | forbids commercial use, automated access and making its content public |
-| [The Odds API](https://the-odds-api.com/) | prices near kickoff, for closing lines | values derived from its data may be displayed; reselling the raw data is not allowed |
-| [football-data.co.uk](https://www.football-data.co.uk/) | historical results and odds (CSV) | not yet checked |
+| provider | supplies | terms | checked |
+|---|---|---|---|
+| [football-data.org](https://www.football-data.org/) | fixtures and results for 9 of the 30 configured leagues, and the reference that confirms an empty day | attribution required (below); no clause restricts commercial use | 2026-12-03 |
+| [The Odds API](https://the-odds-api.com/) | the prices the picks are taken at | values derived from its data may be calculated and displayed; reselling or redistributing the data as a standalone product is not allowed; attribution not required | 2026-12-03 |
+| [Flashscore](https://www.flashscore.com/) | fixtures, results, match statistics (scraped) | forbids commercial use, automated access and making its content public | 2026-12-03 |
+| [API-Football](https://www.api-football.com/) | fixtures, odds and expected goals until its account was suspended on 2026-11-29; nothing since | does not license publication of its data; the terms page refused a direct fetch, so it was read via search | 2026-11-11 |
+| [OddsPapi](https://oddspapi.io/) | Pinnacle prices, for measurement only; it feeds no pick | its terms forbid reselling or redistributing its data as a standalone product. The provider confirmed in writing (2026-12-03) that private storage, comparison, publication of aggregate statistics, and use as an input to our selections are permitted, provided its prices are never shown or passed on. Nothing from it is published | 2026-12-03 |
+| [football-data.co.uk](https://www.football-data.co.uk/) | not used | "private individuals only, NOT commercial or data training products using automated bots/scrapers/AI" | 2026-12-02 |
+| [ClubElo](http://clubelo.com/) | not used | terms not obtainable | 2026-12-02 |
 
-**This README publishes no data from Flashscore or API-Football**: no odds,
-results, rows or tables. Figures computed from prices that include their
-data are withheld: the log-loss comparisons (item 1), the de-vigging band
-test (item 2), the cost of betting (item 3), and the measured margin with
-the no-edge level that follows from it (item 5). They return only after a
-re-run on football-data.co.uk closing odds or The Odds API, with that
-source's terms checked first. The terms check, with clauses quoted and fetch
-dates, and the registered re-run for items 2 and 3 are in
-[`docs/findings-inventory.md`](docs/findings-inventory.md). Items 1 and 5
-wait on the same re-run.
+**football-data.co.uk in detail.** The daily run no longer downloads from
+it. Its loader stands down once the database holds more than 2,000
+completed matches, and on 2026-12-03 it held 43,786. No price from it
+remains in the database (none on 2026-12-03). Results it loaded in earlier
+seasons may remain in the match history, because the database does not
+record which source wrote a result. Nothing derived from it is published.
+
+**This README publishes no data from Flashscore, API-Football, The Odds API
+or OddsPapi**: no odds, results, rows or tables. Apart from arithmetic and
+synthetic data, the only figures here that rest on their prices describe
+our own picks: hit rate, predicted probability, average taken odds and
+return.
+
+**Withheld figures.** Figures computed from prices that include API-Football
+or Flashscore data are withheld:
+* the log-loss comparisons (item 1);
+* the de-vigging band test (item 2);
+* the cost of betting (item 3);
+* the measured margin, with the no-edge level that follows from it (item 5).
+
+football-data.co.uk is no longer a route to restoring them: its terms
+exclude this use. **The registered route is OddsPapi historical odds**:
+Pinnacle prices for settled fixtures, whose provider permits publishing
+aggregate statistics. Items 1, 2, 3 and 5 would all be re-run on it. The
+Odds API's terms also permit derived figures. **No re-run is in place yet**,
+and the figures stay withheld until one is done and registered.
+[`docs/findings-inventory.md`](docs/findings-inventory.md) is the single
+place for the quoted terms, with fetch dates, and for the restoration
+condition.
 
 Football data provided by the Football-Data.org API.
 

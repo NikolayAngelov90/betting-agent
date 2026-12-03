@@ -898,8 +898,13 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   test_reminders_are_evaluated (the H1 reminders' registry case).
     #   2026-12-02, Stage 41: -30 to the gate by node id, +6 in
     #   test_gate_membership_is_exercised.py.
-    assert len(nong) == 1419, (
-        f"the non-gating selection is {len(nong)}, recorded 1419")
+    #   2026-12-03, Stage 42: +14 by node id, 0 removed, all in
+    #   test_readme_matches_config.py -- the workflow table, the environment
+    #   table, ISO dates and their known-wrong controls. A 15th, the as-of
+    #   date not in the future, is `calendar` and runs in reminders.yml.
+    #   Gate unchanged at 1552.
+    assert len(nong) == 1433, (
+        f"the non-gating selection is {len(nong)}, recorded 1433")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 
