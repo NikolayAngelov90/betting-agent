@@ -265,7 +265,10 @@ from scripts.capture_critical import (
 #: library only).
 #: and 162 -> 163, not_critical 99 -> 100 (test_models_cache_version.py,
 #: workflow YAML only).
-CENSUS = {"files": 163, "capture_critical": 63, "not_critical": 100}
+#: RE-MEASURED 2026-12-04, Stage 47: files 163 -> 165, not_critical 100 ->
+#: 102 (test_models_cache_miss.py is gated BY NODE, not by file;
+#: test_workflow_environment_pins.py reads workflow YAML only).
+CENSUS = {"files": 165, "capture_critical": 63, "not_critical": 102}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -667,8 +670,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       test_rls_step.py -- RLS on exactly the tables a create_all
     #       call created, none on existing ones, names refused when not
     #       plain identifiers, and create_tables routed through the step.
-    assert len(gate) == 1562, (
-        f"the gating selection is {len(gate)}, recorded 1562 — say what moved")
+    #   2026-12-04, Stage 47: +4 by node id, 0 removed, all in
+    #       test_models_cache_miss.py, gated BY NAME (GATE_BY_NODE): the live
+    #       picks identical with and without ML, its control, the degraded
+    #       notice, and the notice preceding the evaluation.
+    assert len(gate) == 1566, (
+        f"the gating selection is {len(gate)}, recorded 1566 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -944,8 +951,11 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   module skipped at collection, found on Reminders run 47178263772)
     #   and +3 in test_models_cache_version.py (every betting-models cache
     #   step pinned to the saved caches' version). Gate unchanged at 1562.
-    assert len(nong) == 1508, (
-        f"the non-gating selection is {len(nong)}, recorded 1508")
+    #   2026-12-04, Stage 47: +4 by node id, 0 removed, all in
+    #   test_workflow_environment_pins.py (every cache step's version and
+    #   every step's secrets pinned, with two known-wrong controls).
+    assert len(nong) == 1512, (
+        f"the non-gating selection is {len(nong)}, recorded 1512")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

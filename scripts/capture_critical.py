@@ -152,6 +152,16 @@ GATE_BY_NODE: Dict[str, str] = {
         "pick_runs/picks: the fingerprint stamped as model_version on both",
     "test_duration_profile_and_reach.py::test_the_INJURY_PRODUCER_and_the_CARD_LINE_are_DELETED":
         "the card formatter: no line may report injury data nothing produces",
+    # Stage 47 (2026-12-03): a models-cache miss cannot change the live card.
+    # The file reaches the card path through betting_agent, which the import
+    # graph does not follow, so it is gated here by name.
+    **{f"test_models_cache_miss.py::{t}": "live confident_value selection "
+       "and the picks run's degraded-ML notice under a models-cache miss"
+       for t in (
+           "test_the_LIVE_picks_are_IDENTICAL_with_and_without_the_ML_models",
+           "test_CONTROL_the_ML_vote_DOES_reach_the_descriptive_agreement_field",
+           "test_the_DEGRADED_notice_names_each_absent_model",
+           "test_the_PICKS_run_states_the_notice_before_it_evaluates")},
 }
 
 

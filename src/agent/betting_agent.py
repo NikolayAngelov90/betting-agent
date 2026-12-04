@@ -235,6 +235,38 @@ def standard_rank_key(r):
     return (-score, r.match_id, r.selection)
 
 
+# ── A MODELS-CACHE MISS DEGRADES THE SHADOW, NEVER THE CARD. Stage 47. ──
+#
+# The ML models live in the `betting-models` cache. When it misses, the
+# `--train` step retrains them (4.0-6.5 min in CI, n=4 since 2026-11-21);
+# only if that retrain also fails are they absent when the picks run starts.
+# The live `confident_value` rule reads market, Elo and Poisson only
+# (`_recommendations_for_fixture`), and Elo and Poisson are computed whether
+# or not ML is fitted (`EnsemblePredictor.predict_match`), so the live picks
+# and `pick_runs` cannot change. What does change is DESCRIPTIVE: the shadow
+# standard rule and the card's "Models: ... agree" line run without an ML
+# vote. Measured by the selection harness with an empty data/models/ on
+# all three frozen days: live selections and pick_runs identical; the card
+# differs only in that line. So the run says so, instead of degrading
+# silently.
+def ml_absence_notice(predictor) -> Optional[str]:
+    """Pure. The degraded-run notice when an ML model is not fitted, else
+    None. `predictor` may be None (then nothing is said)."""
+    if predictor is None:
+        return None
+    missing = [label for label, attr in (("1X2 ML", "ml_models"),
+                                         ("goals ML", "goals_model"))
+               if not getattr(getattr(predictor, attr, None), "is_fitted",
+                              False)]
+    if not missing:
+        return None
+    return (f"{' and '.join(missing)} model(s) absent at picks time (a "
+            f"models-cache miss whose retrain did not complete). The live "
+            f"confident_value rule reads market, Elo and Poisson only, so "
+            f"its picks are unaffected. DEGRADED: the shadow standard rule "
+            f"and the card's 'Models: ... agree' line run without ML.")
+
+
 class FootballBettingAgent:
     """Main agent that orchestrates all components for betting predictions.
 
@@ -4996,6 +5028,21 @@ async def main():
                           f"nothing and sends nothing.")
                     _pr_once.write_step_outcome(_pr_once.ALREADY_RAN_TODAY)
                     return
+
+            # Stage 47: a models-cache miss whose retrain failed is SAID, in
+            # the log and the run summary. The card goes out regardless.
+            _ml_note = ml_absence_notice(getattr(agent, "predictor", None))
+            if _ml_note:
+                print(f"::warning title=ML models absent::{_ml_note}")
+                import os as _os_ml
+                _summary = _os_ml.environ.get("GITHUB_STEP_SUMMARY")
+                if _summary:
+                    try:
+                        with open(_summary, "a", encoding="utf-8") as _fh:
+                            _fh.write("**ML models absent.** " + _ml_note
+                                      + "\n")
+                    except OSError:
+                        pass
 
             if _collect_dir:
                 from src.betting import candidate_io

@@ -516,7 +516,13 @@ def run(day: str, frozen: pathlib.Path, work: pathlib.Path) -> dict:
     (work / "data").mkdir(parents=True)
     (work / "config").mkdir()
     (work / "logs").mkdir()
-    shutil.copytree(src / "models", work / "data" / "models")
+    # Diagnostic (Stage 47): HARNESS_NO_MODELS=1 replays the day as if the
+    # betting-models cache had MISSED and the retrain had failed -- an empty
+    # data/models/, so no ML pickles, calibration, weights or history mirror.
+    if os.environ.get("HARNESS_NO_MODELS") == "1":
+        (work / "data" / "models").mkdir()
+    else:
+        shutil.copytree(src / "models", work / "data" / "models")
     db = work / "data" / "football_betting.db"
     shutil.copy2(src / "db.sqlite", db)
     cfg = yaml.safe_load((src / "config.example.yaml").read_text(

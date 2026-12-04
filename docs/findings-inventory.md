@@ -1085,3 +1085,71 @@ they found:**
     `tests/test_models_cache_version.py` pins every betting-models cache step
     to the recorded version, and keeps the Stage 43 one-path list as its
     known-wrong control.
+
+## 12. A models-cache miss cannot lose the card (Stage 47, 2026-12-04)
+
+**Decision recorded (2026-12-04, the operator's):** there will be no
+hash-of-chat-id secret. The two chat-id checks stay local-only, as
+registered in `scripts/no_silent_skips.LOCAL_ONLY` (§11).
+
+**What a models-cache miss does today, with the code.**
+1. **It retrains.** The ML models have no `trained_at`, so `_ml_models_stale`
+   returns True (`src/agent/betting_agent.py`, `_ml_models_stale`), and the
+   `--train` step retrains them in its own 50-minute budget. That step is
+   `continue-on-error`.
+   * *Measured:* 4.0, 4.4, 5.1 and 6.5 minutes on the four card runs since
+     2026-11-21 that retrained. When the models are fresh, the step takes
+     about 0 to 0.1 minutes.
+2. **If the retrain also fails,** the picks run starts with the ML models
+   unfitted. Elo and Poisson are computed regardless
+   (`EnsemblePredictor.predict_match`; ML is added only `if ...
+   self.ml_models.is_fitted`). The live `confident_value` rule reads market,
+   Elo and Poisson only (`_recommendations_for_fixture` passes `elo` and
+   `poisson` to `legs_for_fixture`). So the live picks cannot change, and the
+   card still goes out.
+3. **What does change is descriptive.** The agreement check counts an ML vote
+   when one exists (`value_calculator._check_model_agreement`). That vote
+   feeds the pick's `model_agreement` field and the card's
+   "Models: ... agree" line.
+
+**The proof** (selection harness, `HARNESS_NO_MODELS=1`, an empty
+`data/models/` on all three frozen days, 2026-12-04):
+
+| day | live selections (match, market, selection, odds) | `pick_runs` | shadow picks | card text |
+|---|---|---|---|---|
+| 2026-11-28 | identical | identical | differ (no ML) | differs: the "Models: ... agree" lines only; the two-part split point moved with their length |
+| 2026-11-29 | identical | identical | differ | differs: the "Models: ... agree" lines only |
+| 2026-12-02 | identical (0 picks) | identical (NONE_QUALIFIED) | differ | identical |
+
+Of the stored pick fields, only `model_agreement` differs. The card text
+cannot be identical when ML is absent without either hiding the ML vote on
+every normal card, which would change today's card text, or printing an ML
+vote that does not exist. So the run now SAYS when it is degraded:
+`ml_absence_notice` prints `::warning title=ML models absent::` and writes
+the run summary before the picks are evaluated. The replay with no models
+shows it.
+
+The normal path is unchanged: `run-and-verify` run
+`20261204T081028Z-93293736a8675034` matched all three days. The gating test
+`tests/test_models_cache_miss.py`, gated by name in `GATE_BY_NODE`, drives
+the live selection with and without the ML outputs and requires the same
+picks. Its control proves that the ML vote does reach the agreement check.
+
+**The lesson of Stage 43, as a standing rule.** The harness proves the
+selection logic, not the CI environment: caches, secrets, workflow steps.
+Any change to a workflow file must be followed, before the next card, by:
+* a check of the restored caches' keys and versions, via the cache API's
+  `.version`;
+* a check of the secrets each step receives.
+
+Two parts are now enforced by a pure test,
+`tests/test_workflow_environment_pins.py`:
+* every `actions/cache` step's version must equal the version GitHub recorded
+  for that key family (betting-models, barren-leagues, camoufox);
+* each job's and step's env-name<-secret pairs must equal a recorded map.
+
+A change to either fails until it is re-recorded, which is the moment to do
+the live check. A pure test cannot see whether a cache still exists (GitHub
+evicts after 7 days unaccessed), or whether a secret's value is set and
+current. Those stay live checks: the cache API, and the first run after the
+change.
