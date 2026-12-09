@@ -3801,7 +3801,7 @@ class FootballBettingAgent:
                 Match.home_goals.isnot(None),
                 Match.training_exclusion_reason.is_(None),  # s5.3 — learns/measures
                 Match.away_goals.isnot(None),
-            ).order_by(Match.match_date.desc()).limit(max_samples).all()
+            ).order_by(Match.match_date.desc(), Match.id.asc()).limit(max_samples).all()
 
             # Reverse to chronological order (oldest first) for time-series CV
             match_data = [

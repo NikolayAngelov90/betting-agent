@@ -208,7 +208,7 @@ class FeatureEngineer:
                         Match.home_free_kicks, Match.away_free_kicks,
                     ).filter(
                         *_hist_filter
-                    ).order_by(Match.match_date.desc()).all()
+                    ).order_by(Match.match_date.desc(), Match.id.asc()).all()
 
                     team_history: dict = defaultdict(list)
                     team_counts: dict = defaultdict(int)
@@ -804,7 +804,7 @@ class FeatureEngineer:
                     or_(Match.home_team_id == team_id, Match.away_team_id == team_id)
                 )
 
-            matches = query.order_by(Match.match_date.desc()).limit(num_matches).all()
+            matches = query.order_by(Match.match_date.desc(), Match.id.asc()).limit(num_matches).all()
 
             if not matches:
                 return empty
@@ -919,7 +919,7 @@ class FeatureEngineer:
             )
             if as_of_date is not None:
                 query = query.filter(Match.match_date < as_of_date)
-            matches = query.order_by(Match.match_date.desc()).limit(30).all()
+            matches = query.order_by(Match.match_date.desc(), Match.id.asc()).limit(30).all()
 
             if not matches:
                 return empty
@@ -1286,7 +1286,7 @@ class FeatureEngineer:
                 )
                 if as_of_date is not None:
                     query = query.filter(Match.match_date < as_of_date)
-                matches = query.order_by(Match.match_date.desc()).limit(200).all()
+                matches = query.order_by(Match.match_date.desc(), Match.id.asc()).limit(200).all()
 
                 if len(matches) < 10:
                     self._league_features_cache[cache_key] = defaults
@@ -1418,7 +1418,7 @@ class FeatureEngineer:
                     Match.training_exclusion_reason.is_(None),  # s5.3 — learns/measures
                     Match.match_date < match_date,
                     or_(Match.home_team_id == team_id, Match.away_team_id == team_id),
-                ).order_by(Match.match_date.desc()).limit(10).all()
+                ).order_by(Match.match_date.desc(), Match.id.asc()).limit(10).all()
                 rows = [
                     {
                         "match_date": m.match_date,

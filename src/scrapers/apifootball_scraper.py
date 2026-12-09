@@ -1217,7 +1217,7 @@ class APIFootballScraper(BaseScraper):
             matches = session.query(Match).filter(
                 *base_filters,
                 or_(Match.home_xg.is_(None), Match.home_shots.is_(None)),
-            ).order_by(Match.match_date.desc()).limit(xg_budget).all()
+            ).order_by(Match.match_date.desc(), Match.id.asc()).limit(xg_budget).all()
 
             if not matches:
                 logger.info(
@@ -1498,7 +1498,7 @@ class APIFootballScraper(BaseScraper):
                 Match.is_fixture == False,
                 Match.home_goals.isnot(None),  # training-exclusion: NOT GATED (populates) - a complete row keeps repair possible later
                 or_(Match.home_xg.is_(None), Match.home_shots.is_(None)),
-            ).order_by(Match.match_date.desc()).limit(stats_budget).all()
+            ).order_by(Match.match_date.desc(), Match.id.asc()).limit(stats_budget).all()
             stats_queue = [(m.id, m.apifootball_id) for m in stats_needed]
 
         logger.info(
@@ -1528,7 +1528,7 @@ class APIFootballScraper(BaseScraper):
                 Match.apifootball_id.isnot(None),
                 Match.is_fixture == False,
                 or_(Match.venue.is_(None), Match.ht_home_goals.is_(None)),
-            ).order_by(Match.match_date.desc()).limit(detail_budget).all()
+            ).order_by(Match.match_date.desc(), Match.id.asc()).limit(detail_budget).all()
             detail_queue = [(m.id, m.apifootball_id) for m in detail_needed]
 
         logger.info(

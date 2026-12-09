@@ -98,7 +98,7 @@ class TeamFeatures:
                     or_(Match.home_team_id == team_id, Match.away_team_id == team_id)
                 )
 
-            matches = query.order_by(Match.match_date.desc()).limit(num_matches).all()
+            matches = query.order_by(Match.match_date.desc(), Match.id.asc()).limit(num_matches).all()
 
             if not matches:
                 return self._empty_form_features()
@@ -526,7 +526,7 @@ class TeamFeatures:
             )
             if as_of_date is not None:
                 query = query.filter(Match.match_date < as_of_date)
-            query = query.order_by(Match.match_date.desc()).limit(num_matches)
+            query = query.order_by(Match.match_date.desc(), Match.id.asc()).limit(num_matches)
 
             matches = query.all()
 
@@ -593,7 +593,7 @@ class TeamFeatures:
                 )
                 if as_of_date is not None:
                     query = query.filter(Match.match_date < as_of_date)
-                matches = query.order_by(Match.match_date.desc()).limit(num_matches).all()
+                matches = query.order_by(Match.match_date.desc(), Match.id.asc()).limit(num_matches).all()
 
                 if len(matches) < 5:
                     return empty
