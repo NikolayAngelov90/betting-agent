@@ -164,6 +164,26 @@ GATE_BY_NODE: Dict[str, str] = {
            "test_the_PICKS_run_states_the_notice_before_it_evaluates",
            # Stage 48 (2026-12-04): the card formatter never shows the ML vote.
            "test_the_ML_vote_reaches_NO_client_facing_text")},
+    # Stage 51 step 3 (2026-12-09): THE SECTION 9 GUARD. No client text, and
+    # no line of the public picks log, may carry an OddsPapi-sourced value.
+    # It ships with the integration and it gates; the reporting layer is
+    # outside the import-graph path, so it is gated here by name.
+    **{f"test_oddspapi_client_text_guard.py::{t}": "section 9: the card, the "
+       "settlement, the no-picks line and the public log carry no "
+       "OddsPapi-sourced value"
+       for t in (
+           "test_the_CARD_shows_the_FLOOR_and_no_OddsPapi_value",
+           "test_CONTROL_the_same_pick_from_The_Odds_API_DOES_show_the_plant",
+           "test_the_PICKS_STEP_S_CONSOLE_shows_no_OddsPapi_value",
+           "test_the_picks_step_prints_no_price_OUTSIDE_the_masked_lines",
+           "test_a_RESENT_card_keeps_the_pick_s_source",
+           "test_the_SETTLEMENT_shows_no_OddsPapi_value_anywhere",
+           "test_CONTROL_the_SETTLEMENT_shows_the_plant_for_a_The_Odds_API_pick",
+           "test_the_OVERALL_RECORD_counts_internal_picks_apart_with_no_price",
+           "test_the_OVERALL_RECORD_query_EXCLUDES_internal_picks_from_its_prices",
+           "test_the_NO_PICKS_line_carries_no_price",
+           "test_every_client_PRICE_rendering_is_behind_the_internal_check",
+           "test_the_PUBLIC_paper_report_leaves_internal_picks_OUT")},
 }
 
 

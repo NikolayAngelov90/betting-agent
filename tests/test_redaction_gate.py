@@ -113,4 +113,4 @@ def test_the_CI_ANNOTATION_is_masked(monkeypatch, capsys):
     monkeypatch.setattr(op, "Client", _Fails)
     assert op.main(["--daily"]) == 0, "a probe failure must not fail the run"
     out = capsys.readouterr().out
-    assert "::warning title=OddsPapi probe::" in out and _clean(out)
+    assert "::warning title=OddsPapi pull::" in out and _clean(out)

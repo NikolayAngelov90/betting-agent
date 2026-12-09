@@ -379,6 +379,24 @@ betting:
       over_under: {market: 1.00, poisson: 0.00}
       btts: {market: 1.00, poisson: 0.00}
       team_goals: {market: 0.97, poisson: 0.03}
+    # s5.25 (Stage 51 step 3), the operator's decision (findings 14, 16):
+    # OddsPapi's Pinnacle anchors 1X2 in the leagues The Odds API does not
+    # price -- the six in odds_api.excluded_leagues and the three it does not
+    # cover. 1X2 ONLY: the O/U 2.5 re-validation (3060829) did not pass. A
+    # slot The Odds API anchors is never re-anchored. The card shows these
+    # picks' price FLOOR ("min 1.70"), never the OddsPapi price, which is
+    # recorded internally as the measurement price. Tracked by the
+    # fingerprint: the list changes which picks exist.
+    oddspapi_anchor_leagues:
+      - austria/bundesliga
+      - sweden/allsvenskan
+      - norway/eliteserien
+      - denmark/superliga
+      - finland/veikkausliiga
+      - poland/ekstraklasa
+      - romania/liga-1
+      - bulgaria/efbet-league
+      - england/league-two
   # WC mode: save a tracked pick for EVERY World Cup match even when no value
   # edge exists (highest-EV selection, staked at the Kelly minimum). National-team
   # competitions only — club leagues keep value-only discipline. Set false to

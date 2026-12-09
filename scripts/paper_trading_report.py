@@ -202,7 +202,7 @@ def load_picks(days: int, include_live: bool, model_version: Optional[str]):
             SavedPick.model_version, SavedPick.review_action,
             SavedPick.model_market, SavedPick.model_selection,
             SavedPick.model_result, SavedPick.disposition,
-            SavedPick.evidence_status,
+            SavedPick.evidence_status, SavedPick.anchor_source,
             Match.training_exclusion_reason,
             Match.match_date,
         ).join(Match, Match.id == SavedPick.match_id).filter(
@@ -210,6 +210,17 @@ def load_picks(days: int, include_live: bool, model_version: Optional[str]):
         if model_version:
             q = q.filter(SavedPick.model_version == model_version)
         rows = q.all()
+
+    # s5.25: THIS REPORT IS PRINTED TO A PUBLIC ACTIONS LOG. A pick priced by
+    # OddsPapi carries its price internally, and a small group (a cohort's
+    # first picks) would print it back as an average or a return. Such picks
+    # are left out, and counted.
+    internal = [r for r in rows if r.anchor_source == "oddspapi"]
+    if internal:
+        print(f"NOTE: {len(internal)} pick(s) priced internally (OddsPapi "
+              f"anchor) are not in this report; see the weekly composition "
+              f"split (scripts.confident_backtest --prospective).")
+        rows = [r for r in rows if r.anchor_source != "oddspapi"]
 
     picks = [_Pick(r) for r in rows]
     if not include_live:

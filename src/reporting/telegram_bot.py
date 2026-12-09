@@ -46,6 +46,39 @@ NL = chr(10)
 _PICKS_SENT_STATE = Path("data/models/picks_sent_date.txt")
 
 
+# ── s5.25 (Stage 51 step 3): THE INTERNAL PRICE IS NEVER SHOWN. ────────────
+# A pick anchored by OddsPapi's Pinnacle carries that price internally as its
+# measurement price (`odds`). OddsPapi's terms forbid passing their prices
+# on, so no client text shows it, nor anything that gives it back exactly:
+# the EV beside the confidence, the Kelly stake, or an average odds / return
+# over a set that contains such a pick. These picks show the price FLOOR the
+# rule applied instead ("min 1.70"), are counted in hit rates only, and are
+# left out of every price-derived figure. tests/test_oddspapi_client_text_
+# guard.py drives every client formatter with a planted price.
+INTERNAL_ANCHORS = frozenset({"oddspapi"})
+
+
+def is_internally_priced(pick) -> bool:
+    """Pure. True when the pick's `odds` is the internal measurement price."""
+    src = (pick.get("anchor_source") if isinstance(pick, dict)
+           else getattr(pick, "anchor_source", None))
+    return src in INTERNAL_ANCHORS
+
+
+def price_floor() -> float:
+    """The rule's price floor, `betting.confident_value.min_price`."""
+    try:
+        return float(get_config().get("betting.confident_value.min_price",
+                                      1.70) or 1.70)
+    except Exception:                                 # noqa: BLE001
+        return 1.70
+
+
+def price_floor_text() -> str:
+    """The text such a pick shows where a price would be: the rule's floor."""
+    return f"min {price_floor():.2f}"
+
+
 def settlement_summary_line(picks) -> str:
     """`Hit rate W/N (x%) · average odds o · return r per 1-unit pick`.
 
@@ -53,17 +86,32 @@ def settlement_summary_line(picks) -> str:
     returns its stake. Returns a plain statement, not an empty string, when
     nothing was settled -- an empty line would read as a missing figure.
     """
+    internal = [p for p in picks if p.get("result") in ("win", "loss")
+                and is_internally_priced(p)]
     settled = [p for p in picks if p.get("result") in ("win", "loss")
-               and p.get("odds")]
+               and p.get("odds") and not is_internally_priced(p)]
     n = len(settled)
+    tail = ""
+    if internal:
+        iw = sum(1 for p in internal if p["result"] == "win")
+        tail = (f"{NL}Priced internally ({price_floor_text()}): hit rate "
+                f"{iw}/{len(internal)}, not in the odds or return figures")
     if n == 0:
-        return "Hit rate, average odds and return: nothing settled."
+        return "Hit rate, average odds and return: nothing settled." + tail
     wins = sum(1 for p in settled if p["result"] == "win")
     avg_odds = sum(float(p["odds"]) for p in settled) / n
     ret = sum((float(p["odds"]) - 1.0) if p["result"] == "win" else -1.0
               for p in settled) / n
     return (f"Hit rate {wins}/{n} ({wins / n:.0%}) · average odds "
-            f"{avg_odds:.2f} · return {ret:+.1%} per 1-unit pick")
+            f"{avg_odds:.2f} · return {ret:+.1%} per 1-unit pick" + tail)
+
+
+def _price_part(pick: dict, safe_sel: str) -> str:
+    """`Sel @ 1.85 | Stake: 2.0%`, or `Sel — min 1.70` for a pick whose
+    price is internal (its Kelly stake is a function of that price)."""
+    if is_internally_priced(pick):
+        return f"{safe_sel} — {price_floor_text()}"
+    return f"{safe_sel} @ {pick['odds']:.2f} | Stake: {pick['stake']:.1f}%"
 
 
 def _picks_sent_today() -> bool:
@@ -477,20 +525,30 @@ class TelegramNotifier:
 
                     # Bet + optional line movement
                     safe_sel = html_escape(pick.selection)
-                    line += f"\n      Bet: <b>{safe_sel}</b> @ {pick.odds:.2f}"
-                    op = getattr(pick, "opening_odds", 0) or 0
-                    if op > 1.0 and abs(pick.odds - op) / op >= 0.03:
-                        direction = "↑" if pick.odds > op else "↓"
-                        pct = (pick.odds - op) / op * 100
-                        line += f" <i>(opened {op:.2f} {direction}{abs(pct):.1f}%)</i>"
+                    if is_internally_priced(pick):
+                        # s5.25: the floor, never the internal price; no EV
+                        # or stake, which would give the price back.
+                        line += (f"\n      Bet: <b>{safe_sel}</b> — "
+                                 f"{price_floor_text()}")
+                        line += (
+                            f"\n      Conf: {pick.confidence:.0%} | "
+                            f"Risk: {pick.risk_level}"
+                            f"\n      Take it only at {price_floor():.2f} or better")
+                    else:
+                        line += f"\n      Bet: <b>{safe_sel}</b> @ {pick.odds:.2f}"
+                        op = getattr(pick, "opening_odds", 0) or 0
+                        if op > 1.0 and abs(pick.odds - op) / op >= 0.03:
+                            direction = "↑" if pick.odds > op else "↓"
+                            pct = (pick.odds - op) / op * 100
+                            line += f" <i>(opened {op:.2f} {direction}{abs(pct):.1f}%)</i>"
 
-                    # EV / Conf / Risk / Stake
-                    line += (
-                        f"\n      EV: {pick.expected_value:.1%} | "
-                        f"Conf: {pick.confidence:.0%} | "
-                        f"Risk: {pick.risk_level}"
-                        f"\n      Stake: {pick.kelly_stake_percentage:.1f}% of bankroll"
-                    )
+                        # EV / Conf / Risk / Stake
+                        line += (
+                            f"\n      EV: {pick.expected_value:.1%} | "
+                            f"Conf: {pick.confidence:.0%} | "
+                            f"Risk: {pick.risk_level}"
+                            f"\n      Stake: {pick.kelly_stake_percentage:.1f}% of bankroll"
+                        )
 
                     # Model agreement
                     if _card_agr:
@@ -499,9 +557,10 @@ class TelegramNotifier:
                         if _card_for:
                             line += f" - {_card_for} agree"
 
-                    # Contrarian signal
+                    # Contrarian signal (probability x price: never shown
+                    # for an internally priced pick)
                     cv = getattr(pick, "contrarian_value", 0) or 0
-                    if cv >= 1.3:
+                    if cv >= 1.3 and not is_internally_priced(pick):
                         line += f"\n      🎯 Contrarian ({cv:.1f}x vs market)"
 
                     # xG edge
@@ -627,7 +686,7 @@ class TelegramNotifier:
                 safe_sel = html_escape(pick['selection'])
                 lines.append(
                     f"  {result_emoji} <b>{safe_match}</b> ({score}){xg_str}\n"
-                    f"      {safe_sel} @ {pick['odds']:.2f} | Stake: {pick['stake']:.1f}%"
+                    f"      {_price_part(pick, safe_sel)}"
                 )
 
         # Period breakdown — the CLOSED live series, labelled as such.
@@ -684,7 +743,7 @@ class TelegramNotifier:
                     safe_sel = html_escape(pick["selection"])
                     lines.append(
                         f"    ⏳ <b>{safe_match}</b>\n"
-                        f"        {safe_sel} @ {pick['odds']:.2f} | Stake: {pick['stake']:.1f}%"
+                        f"        {_price_part(pick, safe_sel)}"
                     )
         elif stats:
             # No named pending — just show aggregate count if > 0

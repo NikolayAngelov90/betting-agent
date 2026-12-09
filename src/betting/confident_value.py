@@ -45,7 +45,15 @@ SNAPSHOT_TOLERANCE_S = 120.0
 #: The sharp anchor is the Pinnacle of the SAME feed. Across feeds the median
 #: gap is 255 s and the 90th percentile 8.1 hours, so a cross-feed pair is
 #: not a snapshot.
-ANCHORS = {"apifootball": "Pinnacle", "theodds": "TheOddsAPI-pinnacle"}
+ANCHORS = {"apifootball": "Pinnacle", "theodds": "TheOddsAPI-pinnacle",
+           "oddspapi": "OddsPapi-pinnacle"}
+#: s5.25 (Stage 51 step 3): OddsPapi's Pinnacle anchors a slot ONLY when no
+#: other feed does -- a slot The Odds API (or API-Football) anchors is never
+#: re-anchored. Its rows reach the rule only for the leagues in
+#: `betting.confident_value.oddspapi_anchor_leagues`, and only for 1X2 (the
+#: O/U 2.5 re-validation, 3060829, did not pass). The card never shows its
+#: price (docs/findings-inventory.md section 9).
+FALLBACK_FEEDS = ("oddspapi",)
 
 #: Which sources have an opinion on which family. Elo rates a result, not a
 #: goal count, so it has none on the binary families.
@@ -97,7 +105,11 @@ def pipeline_selection(market: str, key: str) -> Optional[str]:
 
 
 def feed_of(bookmaker: str) -> str:
-    return "theodds" if bookmaker.startswith("TheOddsAPI-") else "apifootball"
+    if bookmaker.startswith("TheOddsAPI-"):
+        return "theodds"
+    if bookmaker.startswith("OddsPapi-"):
+        return "oddspapi"
+    return "apifootball"
 
 
 def band_of(price: float) -> Optional[Tuple[float, float]]:
@@ -218,7 +230,9 @@ def slots(sets: dict, require_snapshot: bool = True,
     that feed's books whose complete set shares the anchor's keys and, when
     timestamps exist, its snapshot. The anchor itself is one of the books.
     When both feeds qualify the one with more books is used; a tie goes to
-    The Odds API.
+    The Odds API. OddsPapi (s5.25) is a FALLBACK feed: it is considered only
+    when neither of the other two anchored the slot, so its single book never
+    out-votes or re-anchors them.
 
     Returns `{(market, line, side): {"keys", "fair", "taken", "books",
     "feed", "ts", "prices_by_book"}}`. A slot whose anchor set Shin refuses
@@ -241,7 +255,9 @@ def slots(sets: dict, require_snapshot: bool = True,
     out: Dict[Tuple, dict] = {}
     for slot, books in by_slot.items():
         best = None
-        for feed in ("theodds", "apifootball"):
+        for feed in ("theodds", "apifootball", "oddspapi"):
+            if feed in FALLBACK_FEEDS and best is not None:
+                continue                 # never re-anchor an anchored slot
             a = books.get(ANCHORS[feed])
             if a is None:
                 continue
@@ -379,6 +395,9 @@ class Leg:
     books: int = 0
     feed: str = ""
     selection: str = ""   # the pipeline's canonical name, a key of PICKABLE
+    #: The providers of the books the taken median came from (Stage 51 step 4,
+    #: the composition record).
+    providers: Tuple[str, ...] = ()
 
 
 def legs_from_sources(fixture: int, market: str, line: Optional[str],
@@ -386,7 +405,8 @@ def legs_from_sources(fixture: int, market: str, line: Optional[str],
                       sources: Dict[str, Optional[Sequence[float]]],
                       taken: Sequence[float], fair: Sequence[float],
                       books: int, feed: str,
-                      weights: Dict[str, Dict[str, float]]) -> List[Leg]:
+                      weights: Dict[str, Dict[str, float]],
+                      providers: Tuple[str, ...] = ()) -> List[Leg]:
     """The PICKABLE legs of one priced set, blended. The one place a `Leg`
     is made: the backtest and the flag both come through here."""
     fam = family_of(market, line)
@@ -403,7 +423,8 @@ def legs_from_sources(fixture: int, market: str, line: Optional[str],
         out.append(Leg(
             fixture=fixture, family=fam, key=(market, line, side, key),
             taken=taken[i], p=blended[i], agree=agrees(sources, i),
-            fair=fair[i], books=books, feed=feed, selection=sel))
+            fair=fair[i], books=books, feed=feed, selection=sel,
+            providers=tuple(providers)))
     return out
 
 
@@ -438,7 +459,9 @@ def legs_for_fixture(fixture: int, priced: Dict[Tuple, dict],
                               model_preds)
         out.extend(legs_from_sources(
             fixture, market, line, side, sl["keys"], sources, sl["taken"],
-            sl["fair"], sl["books"], sl["feed"], weights))
+            sl["fair"], sl["books"], sl["feed"], weights,
+            providers=tuple(sorted({feed_of(b) for b in
+                                    sl.get("prices_by_book") or {}}))))
     return out
 
 

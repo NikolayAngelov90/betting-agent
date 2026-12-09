@@ -114,6 +114,21 @@ DAYS: Dict[str, dict] = {
         # settled 0 picks, retrained before the pick
         "overlay": TRAIN_FILES,
     },
+    "2026-12-06": {
+        "shape": "s5.24, 22 fixtures in leagues The Odds API does not price "
+                 "with an OddsPapi 1X2 pull (Stage 51 step 3: the s5.25 "
+                 "anchor's differential day)",
+        "run_id": 47628250706, "sha": "8894892f8d2b35420dd94d7a101352060f41da7a",
+        "picks_start": "2026-12-06T08:51:38",
+        "restored": "betting-models-402", "saved": "betting-models-404",
+        # settled 3 picks (calibration refit) and retrained the stale ML
+        # models before the pick
+        "overlay": TRAIN_FILES + SETTLE_FILES,
+        # In production the day's OddsPapi pull ran AFTER the card (08:57 vs
+        # picks 08:51). s5.25 runs it BEFORE, so this day's frozen inputs
+        # take the day's own pull as if it had (see `freeze`).
+        "oddspapi_pull_first": True,
+    },
 }
 
 #: Match columns that describe a RESULT. A row changed after the pick step
@@ -427,12 +442,32 @@ def freeze(day: str, caches: pathlib.Path, frozen: pathlib.Path) -> dict:
         "players": lambda r: r,
         "api_budget": lambda r: r if written_by(r, "updated_at", at)
         else None,
+        # Stage 51: the OddsPapi pull. Rows written before the pick step,
+        # plus -- only on a day marked `oddspapi_pull_first` -- the day's own
+        # pull, which production fetched minutes AFTER the pick step and
+        # s5.25 fetches before it.
+        "oddspapi_probe": lambda r: r if (
+            written_by(r, "fetched_at", at)
+            or (spec.get("oddspapi_pull_first")
+                and str(r.get("probe_day")) == day)) else None,
+        "oddspapi_probe_runs": lambda r: r if (
+            written_by(r, "recorded_at", at)
+            or (spec.get("oddspapi_pull_first")
+                and str(r.get("probe_day")) == day)) else None,
     }
     counts, digests, notes = {}, {}, {}
+    from sqlalchemy import inspect as _inspect
+    _prod_cols = {t: {c["name"] for c in _inspect(prod).get_columns(t)}
+                  for t in rules}
     for name, rule in rules.items():
         table = Base.metadata.tables[name]
+        # Only the columns production HAS: a column a branch adds (Stage 51's
+        # composition record) does not exist there until its first run
+        # migrates it, and the frozen copy leaves it NULL, as production's
+        # rows would be.
+        cols = [c for c in table.columns if c.name in _prod_cols[name]]
         with prod.connect() as c:
-            rows = [dict(r._mapping) for r in c.execute(select(table))]
+            rows = [dict(r._mapping) for r in c.execute(select(*cols))]
         kept = [x for x in (rule(r) for r in rows) if x is not None]
         if name == "injuries":
             notes["injuries_updated_after"] = sum(
@@ -477,12 +512,18 @@ def stored_outputs(engine, day: str, at: _dt.datetime) -> dict:
     d = _dt.date.fromisoformat(day)
     until = at + _dt.timedelta(hours=1)
 
+    from sqlalchemy import inspect as _inspect
+
     def rows(model, col):
         t = model.__table__
+        # only the columns production HAS (see `freeze`)
+        have = {c["name"] for c in _inspect(engine).get_columns(t.name)}
+        cols = [c for c in t.columns if c.name in have]
         with engine.connect() as c:
             return [dict(r._mapping) for r in c.execute(
-                select(t).where(t.c.pick_date == d, getattr(t.c, col) > at,
-                                getattr(t.c, col) <= until))]
+                select(*cols).where(t.c.pick_date == d,
+                                    getattr(t.c, col) > at,
+                                    getattr(t.c, col) <= until))]
     return {
         "picks": canonical(rows(SavedPick, "created_at"), PICK_FIELDS,
                            ("match_id", "market", "selection")),
@@ -785,6 +826,16 @@ def record(days: List[str], frozen: pathlib.Path) -> dict:
         d = _day_dir(frozen, day)
         inputs = json.loads((d / "inputs.json").read_text(encoding="utf-8"))
         got = json.loads((d / "got.json").read_text(encoding="utf-8"))
+        # FAITHFULNESS IS ABOUT THE HARNESS, NOT THE CHANGE: how closely a
+        # replay of the code PRODUCTION RAN reproduces what production
+        # stored. Once a cohort change is on the branch (Stage 51) the
+        # replayed code is no longer that code, so the measurement is read
+        # from `got_production_code.json` -- the same day replayed on the
+        # unchanged code -- and the change's own distance from production is
+        # kept beside it, under its own name.
+        base = d / "got_production_code.json"
+        faithful = json.loads(base.read_text(encoding="utf-8")) \
+            if base.exists() else got
         man["days"][day] = {
             "shape": DAYS[day]["shape"], "run_id": DAYS[day]["run_id"],
             "sha": DAYS[day]["sha"], "picks_start": DAYS[day]["picks_start"],
@@ -798,7 +849,9 @@ def record(days: List[str], frozen: pathlib.Path) -> dict:
             "discovery_order_digest": inputs["discovery_order_digest"],
             "expected_hash": inputs["expected_hash"],
             "output_hash": output_hash(got),
-            "faithfulness": faithfulness(compare(day, frozen, got)),
+            "faithfulness": faithfulness(compare(day, frozen, faithful)),
+            "production_code_hash": output_hash(faithful),
+            "change_vs_production": faithfulness(compare(day, frozen, got)),
         }
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text(json.dumps(man, indent=1, sort_keys=True,

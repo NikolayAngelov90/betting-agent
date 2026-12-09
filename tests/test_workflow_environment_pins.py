@@ -64,7 +64,7 @@ SECRETS_BY_STEP = {
     "daily-picks.yml::daily-picks::Check the MODEL, not the retrain step":
         ["TELEGRAM_BOT_TOKEN<-TELEGRAM_BOT_TOKEN",
          "TELEGRAM_OPERATOR_CHAT_ID<-TELEGRAM_OPERATOR_CHAT_ID"],
-    "daily-picks.yml::daily-picks::OddsPapi measurement probe (read-only; never feeds the card)":
+    "daily-picks.yml::daily-picks::OddsPapi pull (anchor + measurement; a failure never loses the card)":
         ["ODDS_PAPI_KEY<-ODDS_PAPI_KEY"],
     "daily-picks.yml::daily-picks::Report the LOSS when no picks were produced":
         ["DATABASE_URL<-DATABASE_URL", "TELEGRAM_BOT_TOKEN<-TELEGRAM_BOT_TOKEN",

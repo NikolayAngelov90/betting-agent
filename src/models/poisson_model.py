@@ -427,10 +427,10 @@ class PoissonModel:
         # offsets' difference scales the expected goals. `strength_delta` is
         # 0.0 for every other match and whenever `models.league_strength` is
         # "none", so the deployed path is unchanged there.
-        if strength_delta:
+        if strength_delta != 0.0:
             beta = float(get_config().get(
                 "models.poisson_league_offset_beta", 0.0) or 0.0)
-            if beta:
+            if beta != 0.0:
                 home_xg *= math.exp(beta * strength_delta)
                 away_xg *= math.exp(-beta * strength_delta)
 

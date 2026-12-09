@@ -1,9 +1,14 @@
-"""OddsPapi measurement probe. Stage 39 C, 2026-12-02. READ-ONLY.
+"""The OddsPapi pull. Stage 39 C (2026-12-02) as a probe; s5.25 (Stage 51
+step 3, 2026-12-09) as the anchor's source.
 
-It never feeds the card. It runs after the card has been delivered, writes
-Pinnacle prices to `oddspapi_probe` (database only -- OddsPapi's terms forbid
-redistributing their data; reports carry aggregates), and measures whether
-OddsPapi's Pinnacle could anchor the leagues The Odds API no longer prices.
+It runs BEFORE the picks step and writes Pinnacle prices to `oddspapi_probe`
+(database only -- OddsPapi's terms forbid redistributing their data; reports
+carry aggregates). Two readers use the same rows, so nothing is fetched
+twice: the live `confident_value` rule, which takes the 1X2 rows as the
+anchor for `betting.confident_value.oddspapi_anchor_leagues` (the card never
+shows the price), and the agreement report below. A failed or refused pull
+is recorded in `oddspapi_probe_runs` and leaves those leagues unpriced for
+the day; it never fails the run.
 
     python -m scripts.oddspapi_probe --map      # ONE call: tournament ids
     python -m scripts.oddspapi_probe --daily    # the day's probe
@@ -423,12 +428,29 @@ def main(argv=None) -> int:
             return 0
         ap.error("choose --daily, --map or --report")
     except ProbeError as e:
-        print(f"::warning title=OddsPapi probe::{redact(e)} -- measurement "
-              f"only; the card is unaffected")
+        _record_failure(a, f"{redact(e)}")
+        print(f"::warning title=OddsPapi pull::{redact(e)} -- the anchor "
+              f"leagues are unpriced today; the card is otherwise unaffected")
     except Exception as e:                              # noqa: BLE001
-        print(f"::warning title=OddsPapi probe::{type(e).__name__}: "
-              f"{redact(e)} -- measurement only; the card is unaffected")
+        _record_failure(a, f"{type(e).__name__}: {redact(e)}")
+        print(f"::warning title=OddsPapi pull::{type(e).__name__}: "
+              f"{redact(e)} -- the anchor leagues are unpriced today; the "
+              f"card is otherwise unaffected")
     return 0
+
+
+def _record_failure(a, note: str) -> None:
+    """A failed DAILY pull leaves a FAILED run row, so the picks step can
+    name the degraded state rather than infer it from an absence. Never
+    raises: a failure to record a failure must not become a second one."""
+    if not getattr(a, "daily", False):
+        return
+    try:
+        from src.data.database import get_db
+        _record(get_db(), _dt.datetime.now(_dt.timezone.utc).date(),
+                "FAILED", None, note=note)
+    except Exception:                                   # noqa: BLE001
+        pass
 
 
 # ── THE REPORT: aggregates only, read from the database ─────────────────────

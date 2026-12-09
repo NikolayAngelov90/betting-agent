@@ -247,7 +247,8 @@ def classify(stage: Optional[dict], picks: int) -> Optional[str]:
 def record(db, *, pick_date, selection_mode: str, outcome: str,
            fixtures_on_slate: Optional[int], fixtures_evaluated: Optional[int],
            analysis_errors: int, picks_saved: int,
-           model_version: str = "") -> bool:
+           model_version: str = "",
+           price_sources: Optional[str] = None) -> bool:
     """Append one row. Returns whether it was written. NEVER raises."""
     if outcome not in OUTCOMES:
         return False
@@ -263,7 +264,9 @@ def record(db, *, pick_date, selection_mode: str, outcome: str,
                                     else int(fixtures_evaluated)),
                 analysis_errors=int(analysis_errors),
                 picks_saved=int(picks_saved),
-                model_version=str(model_version or "")))
+                model_version=str(model_version or ""),
+                price_sources=(str(price_sources)[:200]
+                               if price_sources else None)))
             s.commit()
         return True
     except Exception as exc:                          # noqa: BLE001
