@@ -781,3 +781,31 @@ class OddsPapiProbeRun(Base):
     fixtures_matched = Column(Integer)
     rows_written = Column(Integer)
     note = Column(Text)                  # redacted, never a URL
+
+
+class OddsPapiClosing(Base):
+    """The last pre-kickoff Pinnacle price for a settled pick or shadow pick,
+    from OddsPapi `/v4/historical-odds`. Stage 50 A2. MEASUREMENT ONLY: it
+    never feeds the card, and `closing_line_capture` stays retired. Private
+    (RLS on, created through `create_tables_with_rls`); the prices never
+    leave the database except as aggregates."""
+
+    __tablename__ = 'oddspapi_closing'
+    __table_args__ = (
+        UniqueConstraint('pick_kind', 'pick_id',
+                         name='uq_oddspapi_closing_pick'),
+    )
+
+    id = Column(Integer, primary_key=True)
+    pick_kind = Column(String(8), nullable=False)       # 'pick' | 'shadow'
+    pick_id = Column(Integer, nullable=False)
+    match_id = Column(Integer, ForeignKey('matches.id'), index=True)
+    model_version = Column(String(80))
+    op_fixture_id = Column(String(40), nullable=False)
+    op_market_id = Column(String(12), nullable=False)
+    op_outcome_id = Column(String(12), nullable=False)
+    taken_odds = Column(Float)
+    closing_price = Column(Float, nullable=False)
+    closing_at = Column(DateTime, nullable=False)       # createdAt of that entry
+    kickoff = Column(DateTime, nullable=False)
+    fetched_at = Column(DateTime, nullable=False, default=utcnow)
