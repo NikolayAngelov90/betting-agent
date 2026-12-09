@@ -81,6 +81,9 @@ def test_a_SHADOW_pick_is_STORED_with_its_sources(mgr):
 def test_an_UNANCHORED_or_UNREADABLE_fixture_records_NOTHING_and_never_raises():
     a = _agent(_cfg(), _book("Bet365"))     # no Pinnacle in the feed
     assert a._composition_for(7, "Home Win") == (None, "apifootball")
+    dc = _agent(_cfg(), [("Bet365", "double_chance", "Double Chance 1X",
+                          1.4, T)])         # not a live-rule market
+    assert dc._composition_for(7, "Double Chance 1X") == (None, "apifootball")
 
     def _down(*_a, **_k):
         raise RuntimeError("down")

@@ -2259,10 +2259,14 @@ class FootballBettingAgent:
         anchor, taken = None, None
         try:
             from src.betting import confident_value as _cv
+            from src.data.market_vocabulary import canonical
             rows = self._odds_rows_with_time(match_id)
+            # `canonical`, not `pipeline_selection`: the standard rule also
+            # picks Double Chance and Draw No Bet, which the live rule's
+            # PICKABLE list does not hold.
             provs = {_cv.feed_of(bm) for bm, market, sel, _v, _t in rows
                      if bm and bm != "Flashscore"
-                     and _cv.pipeline_selection(market, sel) == selection}
+                     and (canonical(market, sel) or ("", ""))[1] == selection}
             taken = "+".join(sorted(provs)) or None
             sets, _r = _cv.build_sets(rows)
             for (market, _line, _side), sl in _cv.slots(sets).items():
