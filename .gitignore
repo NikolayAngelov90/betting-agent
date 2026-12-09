@@ -95,8 +95,7 @@ data/models/retrain_provenance.json
 data/briefings_sent.json
 
 # Stage 49: Footiqo exports are downloaded by hand and live OUTSIDE the repo
-# (C:\Users
-ikitetting-agent-privateootiqo\). Their licence forbids
+# (C:/Users/nikit/betting-agent-private/footiqo/). Their licence forbids
 # uploading to public repositories; this refuses them if one is ever copied in.
 footiqo/
 *footiqo*
