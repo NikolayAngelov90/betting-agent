@@ -275,9 +275,13 @@ def test_continue_on_error_is_still_set_on_every_core_step():
     # measurement probe runs AFTER the card is delivered and never feeds it;
     # the operator's ruling is that its failure is a warning annotation only
     # and never reddens or halts the run.
-    assert any("OddsPapi measurement probe" in n for n in guarded), (
-        "the OddsPapi probe lost continue-on-error: a measurement failure "
-        "would now halt the job after the card")
+    # RENAMED AND MOVED on 2026-12-09 (s5.25, Stage 51 step 3): the probe
+    # became the OddsPapi PULL, BEFORE the picks step, because its rows now
+    # anchor the leagues The Odds API does not price. Still 11: its flag is
+    # now what keeps an OddsPapi failure from halting the job BEFORE the card.
+    assert any(n.startswith("OddsPapi pull") for n in guarded), (
+        "the OddsPapi pull lost continue-on-error: an OddsPapi failure would "
+        "now halt the job BEFORE the card")
     assert len(guarded) == 11, (
         f"{len(guarded)} steps carry continue-on-error, expected 11 — if a step "
         "lost it, the job now HALTS there instead of merely reporting red; if "
@@ -384,6 +388,23 @@ def test_NO_FIXTURES_is_green_ONLY_with_the_reference_s_confirmation(
         outcome, reference, red):
     code, out = _run({"PICK_OUTCOME": outcome, "PICK_REFERENCE": reference})
     assert (code != 0) is red, (outcome, reference, code, out)
+
+
+@pytest.mark.parametrize("outcome, degraded, red", [
+    ("NO_PRICED_FIXTURES", "ODDSPAPI_DEGRADED", False),  # OddsPapi's failure
+    ("NO_PRICED_FIXTURES", "", True),           # The Odds API priced nothing
+    ("INCOMPLETE", "ODDSPAPI_DEGRADED", True),  # any other loss stays red
+    ("", "ODDSPAPI_DEGRADED", True),
+])
+def test_an_ODDSPAPI_failure_alone_never_reddens(outcome, degraded, red):
+    """s5.25, the operator's decision. The agent sets the marker only when
+    EVERY unpriced fixture is in a league only OddsPapi prices."""
+    code, out = _run({"PICK_OUTCOME": outcome, "PICK_DEGRADED": degraded})
+    assert (code != 0) is red, (outcome, degraded, code, out)
+    if not red:
+        assert "::warning title=OddsPapi degraded::" in out
+    assert (_check_step().get("env") or {}).get("PICK_DEGRADED") == \
+        "${{ steps.picks.outputs.pick_degraded }}"
 
 
 def test_the_colour_step_s_CONFIRMATION_literal_IS_the_reference_state():

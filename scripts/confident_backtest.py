@@ -1352,10 +1352,13 @@ COHORTS_REPORTED = (
     # (label, model_version, the first day the cohort picks)
     ("s5.23", "stage5_baseline_20260807.5bca73", _dt.date(2026, 11, 15)),
     ("s5.24", "stage5_baseline_20260807.7a2a20", _dt.date(2026, 11, 30)),
+    # closed 2026-12-09; s5.25's first card is the 2026-12-10 dispatch
+    ("s5.25", "stage5_baseline_20260807.c2768a", _dt.date(2026, 12, 10)),
 )
-#: The weekly comparison starts with the first full December week; before it
-#: closes, nothing is concluded.
-FIRST_FULL_WEEK_ENDS = _dt.date(2026, 12, 7)
+#: The weekly comparison is the CURRENT cohort against the one before it. It
+#: starts with the current cohort's first full week (Monday 12-14 to Sunday
+#: 12-20); before that closes, nothing is concluded.
+FIRST_FULL_WEEK_ENDS = _dt.date(2026, 12, 21)
 
 
 def _score_disagreements(since: _dt.date) -> dict:
@@ -1366,10 +1369,22 @@ def _score_disagreements(since: _dt.date) -> dict:
     return score_reports.disagreements(get_db(), since)
 
 
+def _composition(version: str) -> dict:
+    """Stage 51 step 4: one cohort's figures split by price-source
+    composition, its provider events and its degraded days."""
+    _load_env()
+    from scripts.source_composition import cohort_report
+    from src.data.database import get_db
+    return cohort_report(get_db(), version)
+
+
 def prospective_by_cohort(today: Optional[_dt.date] = None,
-                          measure=None, disagreements=None) -> dict:
+                          measure=None, disagreements=None,
+                          composition=None) -> dict:
     """Each cohort measured on its own, side by side, and the weekly
-    comparison of s5.24's yield against s5.23's. `measure` is the seam."""
+    comparison of the current cohort's yield against the one before it.
+    `measure` is the seam. The weekly block splits the CURRENT cohort by
+    price-source composition, so two compositions are never read as one."""
     measure = measure or prospective
     today = today or _dt.date.today()
     out = {"today": str(today), "pooled": False, "cohorts": {}}
@@ -1377,7 +1392,8 @@ def prospective_by_cohort(today: Optional[_dt.date] = None,
         out["cohorts"][label] = dict(measure(cohort=version, today=today,
                                              start=start),
                                      label=label)
-    old, new = (out["cohorts"][lbl] for lbl, _v, _s in COHORTS_REPORTED)
+    lo, ln = (lbl for lbl, _v, _s in COHORTS_REPORTED[-2:])
+    old, new = out["cohorts"][lo], out["cohorts"][ln]
 
     def _ppd(c):
         sep = c.get("separation") or {}
@@ -1389,10 +1405,10 @@ def prospective_by_cohort(today: Optional[_dt.date] = None,
 
     sep_new = (new.get("separation") or {}).get("targets") or {}
     out["weekly"] = {
-        "s5.24_picks_per_day": _ppd(new), "s5.23_picks_per_day": _ppd(old),
-        "s5.24_picks_per_priced_fixture": _ppf(new),
-        "s5.23_picks_per_priced_fixture": _ppf(old),
-        "s5.24_reaches_registered_sample": {
+        f"{ln}_picks_per_day": _ppd(new), f"{lo}_picks_per_day": _ppd(old),
+        f"{ln}_picks_per_priced_fixture": _ppf(new),
+        f"{lo}_picks_per_priced_fixture": _ppf(old),
+        f"{ln}_reaches_registered_sample": {
             k: v.get("reached_on") for k, v in sep_new.items()},
         "conclusion": (None if today <= FIRST_FULL_WEEK_ENDS else
                        "UNREGISTERED -- the comparison reports; it decides "
@@ -1401,6 +1417,14 @@ def prospective_by_cohort(today: Optional[_dt.date] = None,
                               f"{FIRST_FULL_WEEK_ENDS}"
                               if today <= FIRST_FULL_WEEK_ENDS else None),
     }
+    # Stage 51 step 4: the current cohort, split by which providers anchored
+    # and priced each pick. Never fails the report.
+    try:
+        out["weekly"]["composition"] = (composition or _composition)(
+            COHORTS_REPORTED[-1][1])
+    except Exception as e:                              # noqa: BLE001
+        out["weekly"]["composition"] = {
+            "state": "UNEVALUATED", "why": type(e).__name__}
     # Stage 39 D: the week's score disagreements between sources -- count,
     # fixtures, and which source's score graded each. Never fails the report.
     try:

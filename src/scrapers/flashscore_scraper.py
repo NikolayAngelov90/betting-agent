@@ -660,7 +660,7 @@ class FlashscoreScraper(BaseScraper):
                 Match.home_shots.is_(None),
                 Match.flashscore_id.isnot(None),
                 Match.match_date >= cutoff,
-            ).order_by(Match.match_date.desc()).limit(max_matches).all()
+            ).order_by(Match.match_date.desc(), Match.id.asc()).limit(max_matches).all()
             pending = [(m.id, m.flashscore_id) for m in matches_needing_stats]
 
         if not pending:
@@ -1983,7 +1983,7 @@ class FlashscoreScraper(BaseScraper):
                 Match.away_goals == match_data["away_goals"],
                 Match.match_date >= match_date - wide,
                 Match.match_date <= match_date + wide,
-            ).order_by(Match.match_date.asc()).first()
+            ).order_by(Match.match_date.asc(), Match.id.asc()).first()
             if existing:
                 return _apply_update(existing)
 
@@ -2017,6 +2017,6 @@ class FlashscoreScraper(BaseScraper):
                     ((Match.home_team_id == team1.id) & (Match.away_team_id == team2.id)) |
                     ((Match.home_team_id == team2.id) & (Match.away_team_id == team1.id))
                 )
-            ).order_by(Match.match_date.desc()).limit(limit).all()
+            ).order_by(Match.match_date.desc(), Match.id.asc()).limit(limit).all()
 
             return matches

@@ -21,6 +21,11 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 
 REGISTRATION_COMMIT = "b336ad4"
+#: Stage 51 0a: the combination E-a + E-b + P-b (E-ab, P-ab), registered in
+#: docs/league-strength-combination-registration.md before any result.
+COMBINATION_REGISTRATION = "a01f0f9"
+#: The Stage 50 cut, kept so the populations are identical.
+STREAM_UNTIL = _dt.date(2026, 12, 8)
 #: The held-out backtest window for the live-effect step (registration §5).
 BACKTEST_FROM, BACKTEST_UNTIL = _dt.date(2026, 9, 1), _dt.date(2026, 11, 30)
 K, HA, BASE, REG = 32.0, 65.0, 1500.0, 0.33
@@ -107,8 +112,9 @@ def is_domestic_league(lg: str) -> bool:
 def elo_pass(matches, configured: set, m0a: Dict[int, List[float]]):
     """E0, E-a, E-b and E-c together, over the whole stream, pre-match
     predictions recorded for the evaluated populations."""
-    r0, ra, rb = {}, {}, {}
+    r0, ra, rb, rab = {}, {}, {}, {}
     off_b, n_b = defaultdict(float), defaultdict(int)
+    off_ab, n_ab = defaultdict(float), defaultdict(int)
     dom_counts: Dict[int, Counter] = defaultdict(Counter)
     priced_rows: List[Tuple[str, str, float]] = []
     out = []
@@ -123,24 +129,11 @@ def elo_pass(matches, configured: set, m0a: Dict[int, List[float]]):
             for t in list(rb):
                 rb[t] = rb[t] * (1 - REG) + BASE * REG
         prev_year = d.year
-        # E-a: per-league season boundaries, toward the league mean
+        # E-a (and E-ab): per-league season boundaries, toward the league mean
         if last_date is not None:
             for bd in _boundaries(last_date, d):
-                cal = bd.month == 1
-                by_lg = defaultdict(list)
-                for t, r in ra.items():
-                    lg = domestic(dom_counts[t])
-                    if lg is None:
-                        if not cal:
-                            by_lg[None].append(t)
-                        continue
-                    if (lg in CAL_LEAGUES) == cal:
-                        by_lg[lg].append(t)
-                for lg, teams in by_lg.items():
-                    mean = (BASE if lg is None
-                            else sum(ra[t] for t in teams) / len(teams))
-                    for t in teams:
-                        ra[t] = ra[t] * (1 - REG) + mean * REG
+                season_regress(ra, bd, dom_counts)
+                season_regress(rab, bd, dom_counts)
         last_date = d
         h, a, lg = m["home"], m["away"], m["league"]
         dh, da = domestic(dom_counts[h]), domestic(dom_counts[a])
@@ -150,7 +143,9 @@ def elo_pass(matches, configured: set, m0a: Dict[int, List[float]]):
         g0h, g0a = r0.get(h, BASE), r0.get(a, BASE)
         gah, gaa = ra.get(h, BASE), ra.get(a, BASE)
         gbh, gba = rb.get(h, BASE), rb.get(a, BASE)
+        gch, gca = rab.get(h, BASE), rab.get(a, BASE)
         ob = (off_b[dh] - off_b[da]) if cross else 0.0
+        oab = (off_ab[dh] - off_ab[da]) if cross else 0.0
         rec = None
         held = d >= BACKTEST_FROM
         if (cross or within or held) and m["hg"] is not None:
@@ -161,7 +156,8 @@ def elo_pass(matches, configured: set, m0a: Dict[int, List[float]]):
                            else "other"), "winner": winner,
                    "league": lg, "dom": (dh, da),
                    "E0": elo_probs(g0h, g0a), "E-a": elo_probs(gah, gaa),
-                   "E-b": elo_probs(gbh + ob, gba), "delta_b": ob}
+                   "E-b": elo_probs(gbh + ob, gba), "delta_b": ob,
+                   "E-ab": elo_probs(gch + oab, gca), "delta_ab": oab}
             if cross:
                 prior = [x for x in priced_rows]
                 if len(prior) >= EC_MIN:
@@ -173,7 +169,7 @@ def elo_pass(matches, configured: set, m0a: Dict[int, List[float]]):
         # updates (post-match)
         act, mult = actual_and_mult(m["hg"], m["ag"])
         for R, gh, ga, o in ((r0, g0h, g0a, 0.0), (ra, gah, gaa, 0.0),
-                             (rb, gbh, gba, ob)):
+                             (rb, gbh, gba, ob), (rab, gch, gca, oab)):
             e = expected(gh + HA + o, ga)
             R[h] = gh + K * mult * (act - e)
             R[a] = ga + K * mult * ((1 - act) - (1 - e))
@@ -183,6 +179,11 @@ def elo_pass(matches, configured: set, m0a: Dict[int, List[float]]):
             off_b[da] -= 400.0 / (ETA_N0 + n_b[da]) * (act - e)
             n_b[dh] += 1
             n_b[da] += 1
+            e = expected(gch + HA + oab, gca)
+            off_ab[dh] += 400.0 / (ETA_N0 + n_ab[dh]) * (act - e)
+            off_ab[da] -= 400.0 / (ETA_N0 + n_ab[da]) * (act - e)
+            n_ab[dh] += 1
+            n_ab[da] += 1
             p = m0a.get(m["id"])
             if p:
                 d_mkt = 400.0 * math.log10(max(p[0], CLIP) / max(p[2], CLIP)) - HA
@@ -191,6 +192,28 @@ def elo_pass(matches, configured: set, m0a: Dict[int, List[float]]):
             dom_counts[h][lg] += 1
             dom_counts[a][lg] += 1
     return out
+
+
+def season_regress(ratings: Dict[int, float], bd: _dt.date,
+                   dom_counts) -> None:
+    """E-a's regression at one season boundary `bd`, in place: each team of a
+    league whose season turns at `bd` moves toward its league's mean by REG;
+    teams with no known domestic league move toward BASE at 1 July."""
+    cal = bd.month == 1
+    by_lg = defaultdict(list)
+    for t in ratings:
+        lg = domestic(dom_counts[t])
+        if lg is None:
+            if not cal:
+                by_lg[None].append(t)
+            continue
+        if (lg in CAL_LEAGUES) == cal:
+            by_lg[lg].append(t)
+    for lg, teams in by_lg.items():
+        mean = (BASE if lg is None
+                else sum(ratings[t] for t in teams) / len(teams))
+        for t in teams:
+            ratings[t] = ratings[t] * (1 - REG) + mean * REG
 
 
 def _boundaries(a: _dt.date, b: _dt.date) -> List[_dt.date]:
@@ -293,15 +316,18 @@ def summarise(recs, poi, betas) -> dict:
                 continue
             block = {"n": len(sel)}
             pairs = [("E-a", "E0"), ("E-b", "E0"), ("E-c", "E0"),
-                     ("P-b", "P0"), ("P-c", "P0")]
+                     ("P-b", "P0"), ("P-c", "P0"),
+                     ("E-ab", "E0"), ("P-ab", "P0"),
+                     ("E-ab", "E-b"), ("P-ab", "P-b")]
             preds = {}
             for r in sel:
-                pr = {k: r.get(k) for k in ("E0", "E-a", "E-b", "E-c")}
+                pr = {k: r.get(k) for k in ("E0", "E-a", "E-b", "E-c", "E-ab")}
                 q = poi.get(r["mid"])
                 if q:
                     pr["P0"] = q["p"]
                     b = betas.get(r["season"], {})
-                    for name, dkey in (("P-b", "delta_b"), ("P-c", "delta_c")):
+                    for name, dkey in (("P-b", "delta_b"), ("P-c", "delta_c"),
+                                       ("P-ab", "delta_ab")):
                         D = r.get(dkey)
                         bb = b.get(name, 0.0)
                         if D is None:
@@ -312,7 +338,8 @@ def summarise(recs, poi, betas) -> dict:
                             pr[name] = q.setdefault("scaled", {}).get(
                                 (name, round(D, 6), bb)) or _scaled(q, D, bb)
                 preds[r["mid"]] = (pr, r["winner"])
-            for name in ("E0", "E-a", "E-b", "E-c", "P0", "P-b", "P-c"):
+            for name in ("E0", "E-a", "E-b", "E-c", "E-ab", "P0", "P-b",
+                         "P-c", "P-ab"):
                 lls = [ll_rps(p[name], w) for p, w in preds.values()
                        if p.get(name)]
                 if lls:
@@ -382,6 +409,7 @@ def backtest(recs, betas) -> dict:
         by_week[k - _dt.timedelta(days=k.weekday())].append(mid)
     pois = {}
     bb, bc = betas[2026]["P-b"], betas[2026]["P-c"]
+    bab = betas[2026].get("P-ab", 0.0)
     for mon in sorted(by_week):
         model.fit(as_of_date=_dt.datetime.combine(mon, _dt.time.min))
         known = set(model._team_strengths)
@@ -393,15 +421,20 @@ def backtest(recs, betas) -> dict:
                                            league=m["league"])
             r = by_mid.get(mid, {})
             Db, Dc = r.get("delta_b", 0.0) or 0.0, r.get("delta_c")
+            Dab = r.get("delta_ab", 0.0) or 0.0
             pois[mid] = {
                 "P0": pred_from_lambdas(model, lh, la, m["league"]),
                 "P-b": pred_from_lambdas(model, lh * math.exp(bb * Db),
                                          la * math.exp(-bb * Db), m["league"]),
+                "P-ab": pred_from_lambdas(model, lh * math.exp(bab * Dab),
+                                          la * math.exp(-bab * Dab),
+                                          m["league"]),
                 "P-c": (pred_from_lambdas(model, lh * math.exp(bc * Dc),
                                           la * math.exp(-bc * Dc), m["league"])
                         if Dc is not None else None)}
     arms = {"current (E0+P0)": ("E0", "P0"), "E-a + P0": ("E-a", "P0"),
-            "E-b + P-b": ("E-b", "P-b"), "E-c + P-c": ("E-c", "P-c")}
+            "E-b + P-b": ("E-b", "P-b"), "E-c + P-c": ("E-c", "P-c"),
+            "E-ab + P-ab": ("E-ab", "P-ab")}
     picks = {k: {} for k in arms}
     for mid, sets in d["sets"].items():
         m, r, q = d["matches"][mid], by_mid.get(mid), pois.get(mid)
@@ -453,7 +486,8 @@ def main(argv=None) -> int:
     stream = [{"id": m.id, "date": m.match_date.date(), "league": m.league,
                "home": m.home_team_id, "away": m.away_team_id,
                "hg": m.home_goals, "ag": m.away_goals}
-              for m in get_completed_matches(get_db())]
+              for m in get_completed_matches(get_db())
+              if m.match_date.date() <= STREAM_UNTIL]
     m0a = m0a_for_uefa()
     recs = elo_pass(stream, configured, m0a)
     teams = {m["id"]: (m["home"], m["away"]) for m in stream}
@@ -467,7 +501,8 @@ def main(argv=None) -> int:
         train = [r for r in recs if r["pop"] == "cross" and r["season"] < s
                  and r["mid"] in poi]
         betas[s] = {}
-        for name, dkey in (("P-b", "delta_b"), ("P-c", "delta_c")):
+        for name, dkey in (("P-b", "delta_b"), ("P-c", "delta_c"),
+                           ("P-ab", "delta_ab")):
             rows = [(poi[r["mid"]]["lh"], poi[r["mid"]]["la"], r[dkey],
                      r["league"], r["winner"]) for r in train
                     if r.get(dkey) is not None]
@@ -480,7 +515,9 @@ def main(argv=None) -> int:
         "uefa_priced_m0a": len(m0a),
         "poisson_rated": len(poi),
     }
-    out = {"registration": REGISTRATION_COMMIT, "counts": counts,
+    out = {"registration": REGISTRATION_COMMIT,
+           "combination_registration": COMBINATION_REGISTRATION,
+           "counts": counts,
            "betas": betas, "results": summarise(recs, poi, betas),
            "backtest_live_effect": backtest(recs, betas)}
     with open(a.out, "w", encoding="utf-8") as fh:

@@ -215,6 +215,40 @@ def test_the_gate_FAILS_OPEN_on_an_unreadable_database(tmp_path, capsys):
     assert rc == 0 and "FAILING OPEN" in capsys.readouterr().out
 
 
+def test_a_column_PRODUCTION_DOES_NOT_HAVE_YET_cannot_reopen_the_day(
+        db, tmp_path, monkeypatch):
+    """Stage 51. Between a merge that adds a `pick_runs` column and the run
+    that migrates it, the gate read the whole MODEL row, errored, and failed
+    open: a second full run on a finished day. DRIVEN with the newest column
+    physically absent: the day stays closed and the no-op is recorded."""
+    from sqlalchemy import inspect, text
+
+    from scripts import once_per_day as opd
+    from src.data.models import PickRun
+    day = dt.date(2026, 12, 9)
+    with db.engine.begin() as c:
+        c.execute(text("ALTER TABLE pick_runs DROP COLUMN price_sources"))
+    cols = [c["name"] for c in inspect(db.engine).get_columns("pick_runs")]
+    # exact: the model's own columns, less the one just dropped
+    assert sorted(cols + ["price_sources"]) == sorted(
+        c.name for c in PickRun.__table__.columns)
+    assert pr.record(db, pick_date=day, selection_mode="confident_value",
+                     outcome=pr.NONE_QUALIFIED, fixtures_on_slate=21,
+                     fixtures_evaluated=20, analysis_errors=0, picks_saved=0)
+    out = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    assert opd.main(db=db, today=day, event="schedule",
+                    now=dt.datetime(2026, 12, 9, 19, 0,
+                                    tzinfo=dt.timezone.utc)) == 0
+    said = out.read_text(encoding="utf-8")
+    assert "already_ran=" in said, "anchor: the gate wrote its decision"
+    assert said.strip() == "already_ran=true"
+    with db.engine.connect() as c:
+        got = [r[0] for r in c.execute(text(
+            "SELECT outcome FROM pick_runs ORDER BY id"))]
+    assert got == [pr.NONE_QUALIFIED, pr.ALREADY_RAN_TODAY]
+
+
 def test_ALREADY_RAN_never_COMPLETES_a_day():
     assert pr.ALREADY_RAN_TODAY not in pr.COMPLETED
     assert pr.ALREADY_RAN_TODAY in pr.NOT_A_DAY_OUTCOME

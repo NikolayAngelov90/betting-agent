@@ -127,15 +127,19 @@ os.environ.pop("DATABASE_URL", None)
 @pytest.fixture(autouse=True)
 def _no_database_url_leak():
     yield
-    leaked = os.environ.pop("DATABASE_URL", None)
-    assert leaked is None, (
-        "this test put DATABASE_URL back into the environment, so every "
-        "DB-backed test after it would have reached PRODUCTION. Something it "
-        "called loaded `.env` -- almost certainly a script's `main()` or a "
-        "`_load_env()` helper. Stub that loader "
-        "(`monkeypatch.setattr(mod, '_load_env', lambda: None)`) rather than "
-        "letting the strip be undone. It has been re-stripped for the "
-        "remaining tests.")
+    # THE VALUE IS NEVER HELD. 2026-12-09: this was `leaked = pop(...)` and
+    # `assert leaked is None`, so pytest's assertion rewriting printed the
+    # whole production URL, password included, the one time it fired.
+    was_set = os.environ.pop("DATABASE_URL", None) is not None
+    if was_set:
+        pytest.fail(
+            "this test put DATABASE_URL back into the environment, so every "
+            "DB-backed test after it would have reached PRODUCTION. Something "
+            "it called loaded `.env` -- almost certainly a script's `main()` "
+            "or a `_load_env()` helper. Stub that loader "
+            "(`monkeypatch.setattr(mod, '_load_env', lambda: None)`) rather "
+            "than letting the strip be undone. It has been re-stripped for "
+            "the remaining tests.", pytrace=False)
 
 
 # SAFETY, the filesystem twin of the DATABASE_URL strip above — and it covers

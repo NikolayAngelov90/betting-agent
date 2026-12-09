@@ -632,26 +632,31 @@ jobs:
       # matrix of size 1 needs no collect job. Left single-process here
       # deliberately: at current volume a matrix costs more in runner setup than
       # it saves. See docs/production-review-100x.md (S1-1).
+      # ── THE OddsPapi PULL. s5.25 (Stage 51 step 3), 2026-12-09. ──────────
+      # It runs BEFORE the picks step now: its Pinnacle 1X2 rows anchor the
+      # leagues The Odds API does not price
+      # (`betting.confident_value.oddspapi_anchor_leagues`), and the same rows
+      # carry on the Stage 39 agreement measurement, so nothing is fetched
+      # twice (the post-card probe step is folded into this one). The probe's
+      # budget rules are unchanged: the free /v4/account read first, at most 6
+      # billable requests a day, the monthly margin. A FAILURE NEVER LOSES THE
+      # CARD AND NEVER REDDENS THE RUN: continue-on-error, not read by the
+      # colour step, and the script exits 0 with a warning annotation. Those
+      # leagues are then unpriced for the day, recorded as DEGRADED in the run
+      # summary and in pick_runs.price_sources by the picks step.
+      - name: OddsPapi pull (anchor + measurement; a failure never loses the card)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          ODDS_PAPI_KEY: ${{ secrets.ODDS_PAPI_KEY }}
+        run: python -m scripts.oddspapi_probe --daily
       - name: Generate, review, and send picks
         id: picks
         run: python -m src.agent.betting_agent --picks --force
         timeout-minutes: 150
         continue-on-error: true
 
-      # ── OddsPapi MEASUREMENT PROBE. Stage 39 C, 2026-12-02. ──────────────
-      # READ-ONLY: it never feeds the card, never touches pick_runs, never
-      # sends to Telegram and can never redden the run (continue-on-error,
-      # not read by the colour step; the script itself exits 0 and reports a
-      # failure as a warning annotation). It runs right after the card so its
-      # Pinnacle prices sit close to the 10:30 Odds API prices. At most 6
-      # billable requests a day, guarded by the free /v4/account read.
-      - name: OddsPapi measurement probe (read-only; never feeds the card)
-        if: always() && steps.picks.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 5
-        env:
-          ODDS_PAPI_KEY: ${{ secrets.ODDS_PAPI_KEY }}
-        run: python -m scripts.oddspapi_probe --daily
       - name: Scrape Flashscore results for all leagues (post-picks)
         id: results
         if: always()
@@ -736,6 +741,9 @@ jobs:
           PICK_OUTCOME: ${{ steps.picks.outputs.pick_outcome }}
           # 2026-12-02: the reference's answer on a NO_FIXTURES day.
           PICK_REFERENCE: ${{ steps.picks.outputs.pick_reference }}
+          # s5.25: set only when every unpriced fixture is in a league ONLY
+          # OddsPapi prices and the day's OddsPapi pull is degraded.
+          PICK_DEGRADED: ${{ steps.picks.outputs.pick_degraded }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python - <<'EOF'
@@ -786,9 +794,19 @@ jobs:
               outcome == "NO_FIXTURES"
               and os.environ.get("PICK_REFERENCE", "")
               == REFERENCE_CONFIRMS_EMPTY)
+          # s5.25, the operator's decision: an OddsPapi failure never turns
+          # the run red. When every unpriced fixture is in a league ONLY
+          # OddsPapi prices and its pull is degraded, the day is a warning.
+          oddspapi_only = (
+              outcome == "NO_PRICED_FIXTURES"
+              and os.environ.get("PICK_DEGRADED", "") == "ODDSPAPI_DEGRADED")
+          if oddspapi_only:
+              print("::warning title=OddsPapi degraded::No card today: every "
+                    "fixture is in a league only OddsPapi prices, and its "
+                    "pull is degraded. Not a failed run.")
           lost_card = (steps["picks (incl. review)"] == "success"
                        and outcome not in RUN_GREEN_OUTCOMES
-                       and not confirmed_empty)
+                       and not confirmed_empty and not oddspapi_only)
 
           def _lost_card_exit():
               print(f"::error::No card for today: the picks step recorded "

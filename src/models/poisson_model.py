@@ -1,5 +1,6 @@
 """Poisson distribution model for goal prediction."""
 
+import math
 import numpy as np
 from datetime import date
 from scipy.stats import poisson
@@ -406,7 +407,7 @@ class PoissonModel:
             logger.debug(f"Per-league DC rhos: {self._league_rhos}")
 
     def predict(self, home_team_id: int, away_team_id: int,
-                league: str = None) -> Dict:
+                league: str = None, strength_delta: float = 0.0) -> Dict:
         """Predict match outcomes using Poisson model.
 
         Args:
@@ -422,6 +423,16 @@ class PoissonModel:
                 home_team_id, self._team_league.get(away_team_id))
 
         home_xg, away_xg = self._expected_goals(home_team_id, away_team_id, league=league)
+        # P-ab (Stage 51 step 2): on a CROSS-LEAGUE match the Elo league
+        # offsets' difference scales the expected goals. `strength_delta` is
+        # 0.0 for every other match and whenever `models.league_strength` is
+        # "none", so the deployed path is unchanged there.
+        if strength_delta != 0.0:
+            beta = float(get_config().get(
+                "models.poisson_league_offset_beta", 0.0) or 0.0)
+            if beta != 0.0:
+                home_xg *= math.exp(beta * strength_delta)
+                away_xg *= math.exp(-beta * strength_delta)
 
         # Score probability matrix (with Dixon-Coles correction applied)
         score_matrix = self._score_matrix(home_xg, away_xg, league=league)

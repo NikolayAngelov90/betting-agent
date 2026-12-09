@@ -162,11 +162,15 @@ class EnsemblePredictor:
         results["coverage"] = coverage
 
         # Poisson predictions
-        poisson_pred = self.poisson.predict(home_team_id, away_team_id, league=league)
+        # The Elo league offsets' difference for a cross-league match (0.0
+        # otherwise, and always 0.0 under models.league_strength "none").
+        delta = self.elo.league_delta(home_team_id, away_team_id, league)
+        poisson_pred = self.poisson.predict(home_team_id, away_team_id,
+                                            league=league, strength_delta=delta)
         results["poisson"] = poisson_pred
 
         # Elo predictions
-        elo_pred = self.elo.predict(home_team_id, away_team_id)
+        elo_pred = self.elo.predict(home_team_id, away_team_id, league=league)
         results["elo"] = elo_pred
 
         # ML predictions (if features provided and models fitted)

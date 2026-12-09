@@ -124,23 +124,31 @@ def test_MATCHING_by_flashscore_id_then_by_names_and_kickoff():
                             ours) == (None, "unmatched")
 
 
-def test_the_WORKFLOW_runs_it_AFTER_the_card_and_it_can_never_redden():
+def test_the_WORKFLOW_runs_the_PULL_BEFORE_the_card_and_it_can_never_redden():
+    """s5.25 (Stage 51 step 3): the pull moved BEFORE the picks step, because
+    its rows anchor the leagues The Odds API does not price. Exactly ONE
+    OddsPapi step (the post-card probe folded into it), so nothing is
+    fetched twice; and a failure still never reddens or halts the run."""
     wf = yaml.safe_load(open(".github/workflows/daily-picks.yml",
                              encoding="utf-8"))
     steps = wf["jobs"]["daily-picks"]["steps"]
     names = [s.get("name", "") for s in steps]
     i_picks = next(i for i, s in enumerate(steps) if s.get("id") == "picks")
-    i_probe = next(i for i, n in enumerate(names) if "OddsPapi" in n)
-    assert i_probe > i_picks, "the probe runs before the card is delivered"
-    probe = steps[i_probe]
-    assert probe.get("continue-on-error") is True
-    assert 0 < int(probe.get("timeout-minutes", 0)) <= 10
-    assert "steps.picks.outcome == 'success'" in str(probe.get("if"))
-    assert probe["env"]["ODDS_PAPI_KEY"] == "${{ secrets.ODDS_PAPI_KEY }}"
-    assert "TELEGRAM" not in str(probe), "the probe can reach Telegram"
+    op_steps = [i for i, n in enumerate(names) if "OddsPapi" in n]
+    assert len(op_steps) == 1, f"OddsPapi is pulled {len(op_steps)} times"
+    i_pull = op_steps[0]
+    assert i_pull < i_picks, "the pull runs after the card it must anchor"
+    pull = steps[i_pull]
+    assert pull.get("continue-on-error") is True
+    assert 0 < int(pull.get("timeout-minutes", 0)) <= 10
+    assert str(pull.get("if")) == "always()", (
+        "the pull must run whatever the update did, or the anchor leagues "
+        "lose their price on any update hiccup")
+    assert pull["env"]["ODDS_PAPI_KEY"] == "${{ secrets.ODDS_PAPI_KEY }}"
+    assert "TELEGRAM" not in str(pull), "the pull can reach Telegram"
     colour = next(s for s in steps if "picks (incl. review)" in
                   str(s.get("run", "")))
-    assert "probe" not in str(colour.get("env", {})).lower()
+    assert "oddspapi" not in str(colour.get("env", {})).lower()
 
 
 # ── the report: aggregates only ──────────────────────────────────────────────

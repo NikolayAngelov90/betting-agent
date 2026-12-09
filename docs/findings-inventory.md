@@ -640,7 +640,12 @@ DORMANCY = {'decided': '2026-11-11',
                'grain=LEG, n=52,737'}
 ```
 
-## 8. REGISTERED FIX, NOT SHIPPED — the `match_date` tie-break (Stage 41, 2026-12-02)
+## 8. REGISTERED FIX, SHIPPED IN s5.25 — the `match_date` tie-break (Stage 41, 2026-12-02)
+
+**SHIPPED 2026-12-09 in s5.25 (61a72bd, §16)**, at the 15 sites below and a
+16th of the same kind (`flashscore_scraper.py`, an earliest-match `.first()`).
+The frozen days reproduced their recorded hashes, as predicted. The text
+below is the record as registered.
 
 **The defect.** Queries that take "the last N matches" order by kickoff
 alone. When the N-th row sits in a group of matches sharing one kickoff, the
@@ -1285,3 +1290,77 @@ this section holds decisions, methods and coverage.
     feature.
   * It records one gap found while writing it: `models.elo_season_regression`
     changes every Elo rating but is not in `TRACKED_KEYS`. The bundle adds it.
+
+## 16. Stage 51: the bundle, s5.24 -> s5.25 (authorised 2026-12-09, the owner's)
+
+**Authorisations, recorded 2026-12-09:**
+* **The bundle specification `docs/bundle-cohort-change.md` is APPROVED,**
+  with these amendments:
+  * league strength: E-b + P-b is primary, and E-c and P-c are rejected.
+    The combination E-a + E-b + P-b is registered and tested first
+    (`docs/league-strength-combination-registration.md`);
+  * OddsPapi O/U 2.5 is included only if it passes a re-validation
+    registered first (`docs/oddspapi-ou25-revalidation-registration.md`);
+  * the OddsPapi pull moves before selection, and the post-card probe folds
+    into it;
+  * composition is recorded live on every pick and shadow pick.
+* **The s5.24 -> s5.25 bump is AUTHORISED.**
+  * Invariant 6b and the four revision pins update in the same commit as the
+    bump.
+  * `models.elo_season_regression` joins `TRACKED_KEYS` in that commit.
+
+**How it ships:**
+* **On the branch `stage51-bundle`.** No live-path change reaches main
+  before the single merge that bumps the fingerprint.
+* **The merge window:** after that day's card is recorded and before the
+  next 10:30 dispatch, with the gate, clock purity and the harness green.
+  No manual dispatch.
+* **s5.24 closes with the last card it produced.**
+
+### What shipped (s5.25, fingerprint `c2768a`, 2026-12-09)
+
+* **0a, league strength: the combination is ADOPTED.** E-a + E-b + P-b passed
+  every part of its registered rule
+  (`docs/league-strength-combination-results.md`). On the frozen days it
+  moves the blended probability by at most 0.004 and swaps one pick, inside
+  one fixture.
+* **0b, OddsPapi O/U 2.5: NOT included, 1X2 only.** 32 comparable markets
+  against the registered minimum of 40
+  (`docs/oddspapi-ou25-revalidation-results.md`).
+* **The tie-break** (§8) at 16 sites. No frozen hash moved.
+* **The OddsPapi 1X2 anchor** for nine leagues: the six in
+  `odds_api.excluded_leagues`, and Romania, Bulgaria and Finland, which The
+  Odds API does not cover. A test derives the list, so it cannot drift.
+  * On the new frozen day 2026-12-06 the old code evaluates 47 fixtures and
+    makes 3 picks; the new code evaluates 69 and makes 4.
+  * **A defect caught before merge:** the slate filter drops a fixture with
+    no row in `odds` before the rule sees it, so the first version of this
+    step would have anchored nothing. The filter is now its own method, with
+    its own test.
+  * The standard-rule shadow keeps its population: it never sees a fixture
+    only OddsPapi prices.
+* **The §9 constraints, and what they reach.** No client text carries an
+  OddsPapi value, and nothing that gives the price back: expected value,
+  stake, the contrarian ratio, or an average over a set holding such a pick.
+  **The Actions logs of this public repository count as publication too:**
+  the picks step's console and the paper-trading report are covered by the
+  same gating guard.
+* **The composition record** on every pick and shadow pick, and each day's
+  price-source state in `pick_runs.price_sources`. A shadow pick with no
+  anchor is common and true: The Odds API's Pinnacle often quotes only its
+  main goal line. That is also why 0b's overlap was small.
+* **The once-per-day guard no longer reads columns it does not use.** It
+  queried the whole `pick_runs` model row and fails open on an error. This
+  release adds a column there, so a fallback run between the merge and the
+  first migrated run would have started a second full run on a finished day.
+* **Tracked keys added:** `models.elo_season_regression`,
+  `models.league_strength`, `models.poisson_league_offset_beta` and
+  `betting.confident_value.oddspapi_anchor_leagues`.
+* **s5.24 is closed.** Its last card is 2026-12-09's. Its row is in the
+  README; its closing summary is in the private reports folder.
+
+**Due later, from this change:**
+* `models.poisson_league_offset_beta` is refitted at the next season
+  boundary (2027-07-01), with a record and a bump.
+* The O/U 2.5 question can be registered again once 40 comparable markets
+  exist.

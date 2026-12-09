@@ -389,6 +389,13 @@ class SavedPick(Base):
     # odds rows that had since been overwritten.
     market_probability = Column(Float)      # de-vigged consensus for this selection
     market_books = Column(Integer)          # how many books backed that consensus
+    # Stage 51 step 4 (s5.25), THE COMPOSITION RECORD: the provider whose
+    # Pinnacle anchored the probability ('theodds' | 'apifootball' |
+    # 'oddspapi') and the providers of the books the taken price came from,
+    # '+'-joined. NULL before s5.25. An 'oddspapi' anchor marks `odds` as the
+    # INTERNAL measurement price, which no client text may show.
+    anchor_source = Column(String(40), nullable=True)
+    taken_source = Column(String(80), nullable=True)
 
     # Recorded for measurement only, not offered as a live recommendation.
     # Set when betting.paper_trading_mode is on. Paper picks are excluded from
@@ -660,6 +667,10 @@ class PickRun(Base):
     analysis_errors = Column(Integer, nullable=False, default=0)
     picks_saved = Column(Integer, nullable=False, default=0)
     model_version = Column(String(64))
+    # Stage 51 step 3: each price source's state for the day, e.g.
+    # "oddspapi=OK" or "oddspapi=DEGRADED:BUDGET_GUARD". A degraded OddsPapi
+    # pull leaves the anchor leagues unpriced; it never fails the run.
+    price_sources = Column(String(200), nullable=True)
 
     __table_args__ = (
         Index('ix_pick_runs_date', 'pick_date', 'recorded_at'),
@@ -699,6 +710,9 @@ class ShadowPick(Base):
     #: the LIVE cohort the shadow was computed beside
     live_model_version = Column(String(64))
     created_at = Column(DateTime, nullable=False, default=utcnow)
+    # Stage 51 step 4: the composition record, as on saved_picks.
+    anchor_source = Column(String(40), nullable=True)
+    taken_source = Column(String(80), nullable=True)
 
     __table_args__ = (
         UniqueConstraint('pick_date', 'match_id', 'rule',

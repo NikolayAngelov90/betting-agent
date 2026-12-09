@@ -13,7 +13,7 @@ is larger than what it costs to bet. The details, with their numbers, are in
 [What was measured](#what-was-measured).
 
 This README was checked against the code, the deployed configuration and the
-workflow files as of: 2026-12-03.
+workflow files as of: 2026-12-09.
 
 ## How picks are made now
 
@@ -34,6 +34,16 @@ betting:
       over_under: {market: 1.00, poisson: 0.00}
       btts: {market: 1.00, poisson: 0.00}
       team_goals: {market: 0.97, poisson: 0.03}
+    oddspapi_anchor_leagues:
+      - austria/bundesliga
+      - sweden/allsvenskan
+      - norway/eliteserien
+      - denmark/superliga
+      - finland/veikkausliiga
+      - poland/ekstraklasa
+      - romania/liga-1
+      - bulgaria/efbet-league
+      - england/league-two
 ```
 
 1. **A blended probability for every market leg** (home/draw/away, over/under
@@ -52,10 +62,30 @@ betting:
    The weights were fitted on fixtures from 2026-02-28 to 2026-08-31 and
    then tested, unchanged, on held-out fixtures from 2026-09-01 to
    2026-11-09. The machine-learning classifier is not part of the blend.
-2. **The taken price** is the median price across bookmakers inside one
-   snapshot of one odds feed. While the API-Football account is suspended,
-   that feed is The Odds API, so every price the rule takes is the
-   cross-book median of a The Odds API snapshot.
+
+   *League strength, since s5.25 (2026-12-09).* Between seasons the Elo
+   model pulls each team toward the average of its own league, at that
+   league's season boundary. Before, it pulled every team in every league
+   toward the same 1500 on 1 January. It also learns an offset per league
+   from European matches between clubs of different leagues, and both models
+   use those offsets on such matches only. The change was registered before
+   any result and adopted on its registered rule
+   ([decision](docs/league-strength-combination-results.md)). With model
+   weights this small it moves few picks.
+2. **The market's probability** comes from Pinnacle's price with the margin
+   removed. **The taken price** is the median price across bookmakers inside
+   one snapshot of the same odds feed. There are two feeds:
+   * **The Odds API**, for every league it prices. The price is the
+     cross-book median of one snapshot.
+   * **OddsPapi**, since s5.25 (2026-12-09), only for the nine leagues The
+     Odds API does not price (the list above), and only for home/draw/away.
+     Its one bookmaker is Pinnacle, so the taken price is Pinnacle's own.
+     That price is recorded privately for measurement and **never shown**:
+     the card and the settlement message show "min 1.70" for these picks,
+     without expected value or stake, and they are left out of every average
+     price and return the chat shows.
+
+   A league priced by neither feed that day produces no pick.
 3. **A leg qualifies** when its taken price is **at least 1.70** and its
    blended probability is **at least 0.54**.
 4. **One pick per match**: the qualifying leg with the highest blended
@@ -117,7 +147,7 @@ Each picks run writes one outcome to `pick_runs`:
 | `NONE_QUALIFIED` | the whole slate was evaluated and nothing met the rule; the client gets one plain line | green |
 | `ALREADY_RAN_TODAY` | an earlier run had completed the day; nothing was done | green |
 | `NO_FIXTURES` | no fixtures were found | red, unless the reference confirms an empty day |
-| `NO_PRICED_FIXTURES` | fixtures were found but none had a price | red |
+| `NO_PRICED_FIXTURES` | fixtures were found but none had a price | red, unless every one is in a league only OddsPapi prices and its pull failed |
 | `INCOMPLETE` | the evaluation did not finish | red |
 
 **A lost card turns the run red**, so GitHub notifies. `NO_FIXTURES` is
@@ -136,22 +166,28 @@ nothing met the rule or there was nothing to evaluate) or `PIPELINE FAILED`
 * **API-Football is suspended** (since 2026-11-29). The run treats it as
   unavailable after its first unavailable response and makes no further
   calls to it for the rest of the run.
-* **The Odds API is the only live price source.** It is spent within a
+* **The Odds API is the main live price source.** It is spent within a
   monthly credit budget (`odds_api.monthly_credit_budget`, less
   `odds_api.safety_margin_credits`). The leagues in
-  `odds_api.excluded_leagues` are not priced: England League Two, Norway
-  Eliteserien, Poland Ekstraklasa, Austria Bundesliga, Denmark Superliga
-  and Sweden Allsvenskan. Picks come only from priced fixtures, so some
-  days have fewer picks or none.
+  `odds_api.excluded_leagues` are not priced by it: England League Two,
+  Norway Eliteserien, Poland Ekstraklasa, Austria Bundesliga, Denmark
+  Superliga and Sweden Allsvenskan. It does not cover Romania, Bulgaria or
+  Finland. Picks come only from priced fixtures, so some days have fewer
+  picks or none.
 * **Closing-line capture is retired** (`odds_api.closing_line_capture:
   false`, the operator's decision of 2026-11-29). Its workflow still runs on
   schedule, but it only checks that the key is live and prints the quota.
   It refreshes nothing and spends no credit. Setting the flag back to
   `true` restores it unchanged.
-* **OddsPapi** is a read-only measurement probe. It runs after the card is
-  sent, never feeds a pick, and makes at most six billable requests a day.
-  Its prices are stored only in the private database. Its first report
-  (day 7) is due 2026-12-09.
+* **OddsPapi** prices home/draw/away in those nine leagues since s5.25. One
+  pull runs before the picks step, makes at most six billable requests a
+  day, and also carries on the comparison of its Pinnacle prices with The
+  Odds API's. If the pull fails, those leagues are unpriced that day: the
+  run records it as degraded and neither loses the card nor turns red. Its
+  prices are stored only in the private database.
+* **Every pick records its sources**: which feed supplied Pinnacle's price
+  and which feeds the taken price came from. Figures are split by them, so
+  a change of feed inside a cohort is visible.
 * **Alerts.** There is no operator Telegram chat, by the owner's decision
   (`TELEGRAM_OPERATOR_CHAT_ID` is intentionally unset). Failures surface as
   red runs, GitHub notifications and annotations. The client chat receives
@@ -164,7 +200,7 @@ scheduled runs late.
 
 | workflow | trigger | what it does |
 |---|---|---|
-| [`daily-picks.yml`](.github/workflows/daily-picks.yml) | manual (the 10:30 Europe/Sofia external dispatch); schedule `0 11 * * *` (late fallback) | discovery, odds, settlement, picks and the card; then the OddsPapi probe, results and a second settlement |
+| [`daily-picks.yml`](.github/workflows/daily-picks.yml) | manual (the 10:30 Europe/Sofia external dispatch); schedule `0 11 * * *` (late fallback) | discovery, odds, settlement, the OddsPapi pull, picks and the card; then results and a second settlement |
 | [`non-gating-tests.yml`](.github/workflows/non-gating-tests.yml) | after Daily Betting Picks; manual | the tests outside the gate; a failure, or any skip not on the allow-list, reddens this workflow, never the card |
 | [`reminders.yml`](.github/workflows/reminders.yml) | after Daily Betting Picks; schedule `0 13 * * *`; manual | the tests marked `calendar` (date-bound decisions) and `live` (live external state); any skip not on the allow-list reddens it |
 | [`ci-audit.yml`](.github/workflows/ci-audit.yml) | after Daily Betting Picks, Closing Line Capture, Paper Trading Report; schedule `0 12 * * *`; manual | reads each completed run's log, and goes red on a broken or skipped core step |
@@ -269,8 +305,9 @@ permit their publication.
 observation. Voids are excluded, as are picks marked as never issued or as
 built on corrupted data. Intervals are 95%, bootstrapped by fixture (4,000
 draws). The rules and the cohorts are never pooled. The first three rows
-were measured 2026-11-15; the `confident_value` rows were measured
-2026-12-03 with `python -m scripts.confident_backtest --prospective`.
+were measured 2026-11-15, the s5.23 row 2026-12-03 and the s5.24 row
+2026-12-09, the last two with
+`python -m scripts.confident_backtest --prospective`.
 
 | rule | period | n | hit rate | predicted | avg odds | return per 1-unit pick |
 |---|---|---|---|---|---|---|
@@ -278,7 +315,8 @@ were measured 2026-11-15; the `confident_value` rows were measured
 | standard + Claude review, paper | 2026-08-11 to 2026-11-09 | 1,816 | 58.6% (56.3–60.8) | 61.1% | 1.62 | −6.0% (−9.6 to −2.3) |
 | standard, review removed, paper | 2026-11-13 to 2026-11-14 | 20 | 55.0% | 61.2% | 1.58 | −13.8% — two days, no conclusion |
 | `confident_value`, cohort s5.23, paper | 2026-11-15 to 2026-11-29 | 105 | 55.2% (45.7–64.8) | 55.6% | 1.73 | −4.2% (−20.7 to +12.3) |
-| `confident_value`, cohort s5.24 (current), paper | from 2026-11-30 | 0 settled | — | — | — | — |
+| `confident_value`, cohort s5.24, paper | 2026-11-30 to 2026-12-09 | 11 (1 more pending) | 45.5% (18.2–72.7) | 54.6% | 1.74 | −22.3% (−69.0 to +24.5) |
+| `confident_value`, cohort s5.25 (current), paper | after 2026-12-09 | 0 settled | — | — | — | — |
 
 "Predicted" is the mean probability the system gave its own picks. The
 review (removed 2026-11-12) could replace a pick; it reviewed 232 of the
@@ -302,9 +340,10 @@ intervals include zero.
 claim. It is 105 picks over 15 days, its intervals are about twenty points
 wide, and it is far short of the sample size registered for that test in
 [the current rule's registration](docs/confident-value-prospective-registration.md).
-s5.24 had 0 settled picks on 2026-12-03. It changed which fixtures can be
-priced, not the rule, so its record starts from zero and is not added to
-s5.23's.
+s5.24 changed which fixtures can be priced, not the rule, and s5.25 changed
+the two models' league strength and added nine leagues, again not the rule.
+Each starts from zero and is never added to the one before it. s5.24 closed
+on 2026-12-09 with 11 settled picks, far too few for any conclusion.
 
 **5. What the current rule is expected to do.** *Simulated: a backtest on the
 held-out fixtures, kickoffs 2026-09-01 to 2026-11-09, registered 2026-11-13.*
@@ -353,7 +392,7 @@ repository secrets, never in a file in this repository:
 | `API_FOOTBALL_KEY` | API-Football; currently unused, because the account is suspended |
 | `FOOTBALL_DATA_ORG_KEY` | football-data.org: discovery, results and the empty-day reference |
 | `ODDS_API_KEY` | The Odds API, the live price source |
-| `ODDS_PAPI_KEY` | OddsPapi, the read-only measurement probe |
+| `ODDS_PAPI_KEY` | OddsPapi, the daily pull before the picks; without it nine leagues are unpriced |
 | `TELEGRAM_BOT_TOKEN` | the Telegram bot |
 | `TELEGRAM_CHAT_ID` | the client chat, which receives the card and the settlement |
 | `TELEGRAM_OPERATOR_CHAT_ID` | read by the alert path; intentionally unset, so alerts become GitHub annotations |
@@ -369,7 +408,7 @@ python -m src.agent.betting_agent --picks      # select and send
 python -m src.agent.betting_agent --settle     # grade
 python -m pytest tests/
 python -m scripts.confident_backtest --prospective            # running totals, per cohort
-python -m scripts.oddspapi_probe --report --since 2026-12-03  # OddsPapi probe aggregates
+python -m scripts.oddspapi_probe --report --since 2026-12-03  # OddsPapi agreement, aggregates
 python -m scripts.gate_clock_purity                           # the gate at six clock settings
 ```
 
@@ -394,7 +433,7 @@ migration, or through `create_tables_with_rls` in
 | [The Odds API](https://the-odds-api.com/) | the prices the picks are taken at | values derived from its data may be calculated and displayed; reselling or redistributing the data as a standalone product is not allowed; attribution not required | 2026-12-03 |
 | [Flashscore](https://www.flashscore.com/) | fixtures, results, match statistics (scraped) | forbids commercial use, automated access and making its content public | 2026-12-03 |
 | [API-Football](https://www.api-football.com/) | fixtures, odds and expected goals until its account was suspended on 2026-11-29; nothing since | does not license publication of its data; the terms page refused a direct fetch, so it was read via search | 2026-11-11 |
-| [OddsPapi](https://oddspapi.io/) | Pinnacle prices, for measurement only; it feeds no pick | its terms forbid reselling or redistributing its data as a standalone product. The provider confirmed in writing (2026-12-03) that private storage, comparison, publication of aggregate statistics, and use as an input to our selections are permitted, provided its prices are never shown or passed on. Nothing from it is published | 2026-12-03 |
+| [OddsPapi](https://oddspapi.io/) | Pinnacle's home/draw/away prices for the nine leagues The Odds API does not price; never shown | its terms forbid reselling or redistributing its data as a standalone product. The provider confirmed in writing (2026-12-03) that private storage, comparison, publication of aggregate statistics, and use as an input to our selections are permitted, provided its prices are never shown or passed on. Nothing from it is published | 2026-12-03 |
 | [football-data.co.uk](https://www.football-data.co.uk/) | not used | "private individuals only, NOT commercial or data training products using automated bots/scrapers/AI" | 2026-12-02 |
 | [ClubElo](http://clubelo.com/) | not used | terms not obtainable | 2026-12-02 |
 

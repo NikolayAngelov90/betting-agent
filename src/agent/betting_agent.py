@@ -59,6 +59,33 @@ def _insert_pick_if_absent(session, values: dict):
     return session.execute(stmt).scalar()
 
 
+def _public_ev(pick) -> str:
+    """A pick's EV for a log line, or `internal` when its price is."""
+    from src.reporting.telegram_bot import is_internally_priced
+    return ("internal" if is_internally_priced(pick)
+            else f"{pick.expected_value:.4f}")
+
+
+def console_price_lines(pick, op_str: str = "") -> List[str]:
+    """The price, EV and stake lines the picks step prints for one pick.
+
+    THIS REPOSITORY IS PUBLIC, SO ITS ACTIONS LOGS ARE. An OddsPapi-anchored
+    pick's price is internal (their terms forbid passing it on), so the
+    console shows its floor and its confidence, and neither the EV nor the
+    Kelly stake, each of which gives the price back.
+    tests/test_oddspapi_client_text_guard.py plants a price here too.
+    """
+    from src.reporting.telegram_bot import (is_internally_priced,
+                                            price_floor_text)
+    if is_internally_priced(pick):
+        return [f"    Bet: {pick.selection} - {price_floor_text()}",
+                f"    Conf: {pick.confidence:.1%} | Risk: {pick.risk_level}"]
+    return [f"    Bet: {pick.selection} @ {pick.odds:.2f}{op_str}",
+            f"    EV: {pick.expected_value:.1%} | Conf: "
+            f"{pick.confidence:.1%} | Risk: {pick.risk_level}",
+            f"    Stake: {pick.kelly_stake_percentage:.1f}% of bankroll"]
+
+
 class PickObservationsUnavailable(RuntimeError):
     """Migration 006 has not been applied, so attribution cannot be recorded."""
 
@@ -997,6 +1024,8 @@ class FootballBettingAgent:
             ), False
 
         rows = self._odds_rows_with_time(match_id, kickoff)
+        if self._anchor_league(league):
+            rows = list(rows) + self._oddspapi_anchor_rows(match_id, kickoff)
         sets, _refused = _cv.build_sets(rows)
         priced = _cv.slots(sets)
         # Poisson has an OPINION only on teams its fit has seen. The backtest
@@ -1037,6 +1066,15 @@ class FootballBettingAgent:
             # and the ensemble's own probability for the same selection.
             rec.market_probability = round(leg.fair, 4)
             rec.market_books = leg.books
+            # Stage 51 step 4, the COMPOSITION RECORD: which provider anchored
+            # the probability and which providers' books made the taken price.
+            # An `oddspapi` anchor also marks the taken price as the INTERNAL
+            # measurement price: the card and the settlement never show it.
+            rec.anchor_source = leg.feed or None
+            rec.taken_source = "+".join(leg.providers) or None
+            if leg.feed in _cv.FALLBACK_FEEDS:
+                # `probability * odds`: beside the confidence it IS the price
+                rec.contrarian_value = 0.0
             _ens = ensemble.get(market_key)
             rec.reasoning = (
                 f"[confident_value] blended p={leg.p:.3f} at taken "
@@ -1045,6 +1083,15 @@ class FootballBettingAgent:
                 f"{'yes' if leg.agree else 'no'}; ensemble p="
                 + (f"{_ens:.3f}" if isinstance(_ens, (int, float)) else "n/a")
                 + ". " + (rec.reasoning or ""))
+            if leg.feed in _cv.FALLBACK_FEEDS:
+                # The picks step PRINTS the reasoning and the log is public:
+                # an OddsPapi-anchored pick's names no price and no figure
+                # computed from one, so `_build_pick`'s own text goes too.
+                rec.reasoning = (
+                    f"[confident_value] blended p={leg.p:.3f}; anchored on "
+                    f"{leg.feed} (price internal, at or above the "
+                    f"{rule.lo:.2f} floor); agreement="
+                    f"{'yes' if leg.agree else 'no'}")
             recommendations.append(rec)
         logger.info(
             f"confident_value: {match_name} -> {len(legs)} pickable leg(s), "
@@ -1071,6 +1118,131 @@ class FootballBettingAgent:
                  r.timestamp) for r in rows
                 if r.timestamp is not None
                 and (kickoff is None or r.timestamp < kickoff)]
+
+    def _anchor_league(self, league) -> bool:
+        """The league is anchored on OddsPapi when no other feed prices it.
+        Only under the `confident_value` mode, the one rule that has an
+        anchor."""
+        if not league or self.config.get(
+                "betting.selection_mode", None) != "confident_value":
+            return False
+        return league in set(self.config.get(
+            "betting.confident_value.oddspapi_anchor_leagues", []) or [])
+
+    #: s5.25 (Stage 51 step 3). The OddsPapi pull runs BEFORE the picks step
+    #: and writes `oddspapi_probe`; its 1X2 Pinnacle rows reach the rule here,
+    #: under this bookmaker name, for the anchor leagues only.
+    ODDSPAPI_BOOKMAKER = "OddsPapi-pinnacle"
+    #: A named newline (heredoc-proof), as telegram_bot.NL.
+    NL_SUMMARY = chr(10)
+    _OP_SELECTION = {"home": "Home", "draw": "Draw", "away": "Away"}
+    #: A pull older than this before kickoff is not today's price.
+    OP_MAX_AGE = timedelta(hours=24)
+
+    def _split_priced(self, fixture_ids: List[int]):
+        """`(priced ids, how many only OddsPapi prices, the league of each
+        unpriced fixture)`, the order of `fixture_ids` kept. Priced means a
+        real bookmaker row in `odds` (Flashscore's display odds do not
+        count) or, in an OddsPapi-anchored league, the day's OddsPapi 1X2
+        set."""
+        priced, oddspapi_only, unpriced = [], 0, []
+        with self.db.get_session() as session:
+            for fid in fixture_ids:
+                if session.query(Odds).filter(
+                        Odds.match_id == fid,
+                        Odds.bookmaker != "Flashscore").count() > 0:
+                    priced.append(fid)
+                    continue
+                m = session.query(Match.league, Match.match_date).filter(
+                    Match.id == fid).first()
+                league, kickoff = (m[0], m[1]) if m else (None, None)
+                if self._anchor_league(league) and \
+                        self._oddspapi_anchor_rows(fid, kickoff):
+                    priced.append(fid)
+                    oddspapi_only += 1
+                else:
+                    unpriced.append(league)
+        return priced, oddspapi_only, unpriced
+
+    def price_source_states(self, day) -> Optional[str]:
+        """`"oddspapi=OK"` or `"oddspapi=DEGRADED:<why>"` for the day, or None
+        when no league is anchored on OddsPapi. A DEGRADED pull leaves those
+        leagues unpriced for the day; it is written to the run summary and to
+        `pick_runs.price_sources`, and it never fails the run. Never raises."""
+        leagues = self.config.get(
+            "betting.confident_value.oddspapi_anchor_leagues", []) or []
+        if not leagues:
+            return None
+        try:
+            from src.data.models import OddsPapiProbeRun
+            with self.db.get_session() as session:
+                row = session.query(OddsPapiProbeRun.state).filter(
+                    OddsPapiProbeRun.probe_day == day).order_by(
+                    OddsPapiProbeRun.recorded_at.desc(),
+                    OddsPapiProbeRun.id.desc()).first()
+            state = row[0] if row else "NO_PULL"
+        except Exception as exc:                      # noqa: BLE001
+            state = f"UNREADABLE_{type(exc).__name__}"
+        out = "oddspapi=OK" if state == "OK" else f"oddspapi=DEGRADED:{state}"
+        if state != "OK":
+            logger.warning(f"OddsPapi pull {state}: the {len(leagues)} anchor "
+                           f"league(s) are UNPRICED today; the card is "
+                           f"unaffected otherwise")
+            import os as _os
+            path = _os.environ.get("GITHUB_STEP_SUMMARY")
+            if path:
+                try:
+                    with open(path, "a", encoding="utf-8") as fh:
+                        fh.write(self.NL_SUMMARY + f"**OddsPapi DEGRADED ({state})** -- the "
+                                 f"{len(leagues)} OddsPapi-anchored league(s) "
+                                 f"are unpriced today. Not a failed run."
+                                 + self.NL_SUMMARY)
+                except OSError:
+                    pass
+        return out
+
+    def _oddspapi_anchor_rows(self, match_id: int, kickoff=None) -> list:
+        """OddsPapi's Pinnacle 1X2 set for a fixture, as odds-shaped rows.
+
+        From the LATEST pull before kickoff only, and within `OP_MAX_AGE` of
+        it: one OddsPapi fixture, one fetch, all three legs active. A leg the
+        latest pull shows suspended makes the fixture unpriced; an older
+        pull's price never stands in for it. Never raises: an unreadable
+        table means the league is unpriced today, which is the degraded
+        state, not a failed run."""
+        try:
+            from src.data.models import OddsPapiProbe
+            with self.db.get_session() as session:
+                q = session.query(
+                    OddsPapiProbe.outcome, OddsPapiProbe.price,
+                    OddsPapiProbe.fetched_at, OddsPapiProbe.op_fixture_id,
+                    OddsPapiProbe.bookmaker_active,
+                ).filter(OddsPapiProbe.match_id == match_id,
+                         OddsPapiProbe.market == "1x2")
+                if kickoff is not None:
+                    q = q.filter(OddsPapiProbe.fetched_at < kickoff,
+                                 OddsPapiProbe.fetched_at
+                                 >= kickoff - self.OP_MAX_AGE)
+                rows = q.order_by(OddsPapiProbe.fetched_at.asc(),
+                                  OddsPapiProbe.id.asc()).all()
+        except Exception as exc:                      # noqa: BLE001
+            logger.warning(f"OddsPapi anchor rows unreadable for match "
+                           f"{match_id}: {type(exc).__name__}")
+            return []
+        if not rows:
+            return []
+        last_at, op_fixture = rows[-1][2], rows[-1][3]
+        one_pull = timedelta(seconds=120)      # confident_value's snapshot
+        legs = {}
+        for outcome, price, at, fixture, active in rows:
+            sel = self._OP_SELECTION.get(outcome)
+            if (sel and fixture == op_fixture and last_at - at <= one_pull
+                    and active and price and price > 1.0):
+                legs[sel] = (float(price), at)
+        if len(legs) != 3:
+            return []
+        return [(self.ODDSPAPI_BOOKMAKER, "1X2", sel, pr, at)
+                for sel, (pr, at) in sorted(legs.items())]
 
     def _recommendations_for_fixture(self, predictions, odds_data, match_name,
                                      context, *, home_team_name,
@@ -1115,6 +1287,14 @@ class FootballBettingAgent:
             # sent: `recommendations` above is the only thing the caller
             # gets. Failure here must not cost the real pick, so it is caught.
             try:
+                # s5.25: a fixture ONLY OddsPapi prices has no bookmaker row,
+                # so the standard rule has nothing to price it with and would
+                # fall back to ESTIMATED odds. Until s5.25 the pre-filter kept
+                # such fixtures from it; it still never sees them.
+                if self._anchor_league(league) and not any(
+                        o.get("bookmaker") not in (None, "", "Flashscore")
+                        for o in (odds_data or [])):
+                    return recommendations, confident
                 shadow = self.value_calculator.find_value_bets(
                     predictions, odds_data, match_name, context,
                     home_team_name=home_team_name,
@@ -1903,25 +2083,22 @@ class FootballBettingAgent:
         # Feature engineering costs ~1s × 146 DB queries on Neon.  Fixtures with
         # zero odds can never produce an EV bet — skip them before analysis to avoid
         # wasting the full 45-minute CI budget on a large Sunday fixture slate.
+        #
+        # s5.25 (Stage 51 step 3): in an OddsPapi-anchored league a fixture
+        # with no row in `odds` is priced when the day's OddsPapi pull holds
+        # its 1X2 set. Without this the filter dropped every such fixture
+        # before the rule could see its anchor.
         _slate = len(fixture_ids)
-        with self.db.get_session() as session:
-            odds_fixture_ids = []
-            no_odds_count = 0
-            for fid in fixture_ids:
-                has_real_odds = session.query(Odds).filter(
-                    Odds.match_id == fid,
-                    Odds.bookmaker != "Flashscore",
-                ).count() > 0
-                if has_real_odds:
-                    odds_fixture_ids.append(fid)
-                else:
-                    no_odds_count += 1
-            if no_odds_count:
-                logger.info(
-                    f"Skipping {no_odds_count} fixtures with no real bookmaker odds "
-                    f"({len(odds_fixture_ids)} remaining for analysis)"
-                )
-            fixture_ids = odds_fixture_ids
+        fixture_ids, _oddspapi_only, _unpriced_leagues = \
+            self._split_priced(fixture_ids)
+        if _oddspapi_only:
+            logger.info(f"{_oddspapi_only} fixture(s) priced by the OddsPapi "
+                        f"anchor alone (1X2)")
+        if _unpriced_leagues:
+            logger.info(
+                f"Skipping {len(_unpriced_leagues)} fixtures with no real "
+                f"bookmaker odds ({len(fixture_ids)} remaining for analysis)"
+            )
 
         # Partition AFTER every filter, so each shard sees the same candidate
         # slate and takes a disjoint slice of it. Keyed on match_id so a match —
@@ -1940,7 +2117,12 @@ class FootballBettingAgent:
             self.last_pick_run = {
                 "stage": (_pr.STAGE_SHARD if shards and shards > 1
                           else _pr.STAGE_NO_PRICED_FIXTURES),
-                "slate": _slate, "fixtures": 0, "errors": 0}
+                "slate": _slate, "fixtures": 0, "errors": 0,
+                # every unpriced fixture is in a league ONLY OddsPapi prices:
+                # with a degraded pull this is an OddsPapi failure, which may
+                # not redden the run (see the colour step)
+                "oddspapi_only_slate": bool(_unpriced_leagues) and all(
+                    self._anchor_league(lg) for lg in _unpriced_leagues)}
             return [], [], []
 
         # Bulk-preload all DB data for the fixture loop in a single batch.
@@ -2043,6 +2225,8 @@ class FootballBettingAgent:
                     if mid in existing or not recs:
                         continue
                     for r in sorted(recs, key=standard_rank_key)[:max(cap, 1)]:
+                        _anchor, _taken = self._composition_for(
+                            int(mid), r.selection)
                         s.add(ShadowPick(
                             pick_date=target, match_id=int(mid),
                             rule="standard", market=r.market,
@@ -2053,7 +2237,8 @@ class FootballBettingAgent:
                             confidence=float(r.confidence),
                             model_agreement=r.model_agreement or "",
                             is_forced=bool(getattr(r, "is_forced", False)),
-                            live_model_version=version))
+                            live_model_version=version,
+                            anchor_source=_anchor, taken_source=_taken))
                         written += 1
                 s.commit()
             logger.info(f"standard-rule shadow: {written} pick(s) stored for "
@@ -2062,6 +2247,36 @@ class FootballBettingAgent:
         except Exception as exc:                      # noqa: BLE001
             logger.warning(f"standard-rule shadow not stored: {exc}")
             return 0
+
+    def _composition_for(self, match_id: int, selection: str):
+        """(anchor provider, taken-price providers) for a STANDARD-rule pick,
+        from the fixture's stored odds rows, at save time.
+
+        The anchor is the feed whose Pinnacle anchors the priced slot holding
+        `selection`, None when no anchored slot does. The standard rule's
+        taken price is the median over EVERY bookmaker row of its selection,
+        whatever the feed, so its sources are all of theirs. Never raises."""
+        anchor, taken = None, None
+        try:
+            from src.betting import confident_value as _cv
+            from src.data.market_vocabulary import canonical
+            rows = self._odds_rows_with_time(match_id)
+            # `canonical`, not `pipeline_selection`: the standard rule also
+            # picks Double Chance and Draw No Bet, which the live rule's
+            # PICKABLE list does not hold.
+            provs = {_cv.feed_of(bm) for bm, market, sel, _v, _t in rows
+                     if bm and bm != "Flashscore"
+                     and (canonical(market, sel) or ("", ""))[1] == selection}
+            taken = "+".join(sorted(provs)) or None
+            sets, _r = _cv.build_sets(rows)
+            for (market, _line, _side), sl in _cv.slots(sets).items():
+                if any(_cv.pipeline_selection(market, k) == selection
+                       for k in sl["keys"]):
+                    anchor = sl["feed"]
+                    break
+        except Exception as exc:                      # noqa: BLE001
+            logger.debug(f"composition for {match_id}: {exc}")
+        return anchor, taken
 
     def finalize_picks(self, all_recommendations, target,
                        max_picks_per_match: int = 1):
@@ -2088,7 +2303,9 @@ class FootballBettingAgent:
         # `standard_rank_key`, module level since Stage 32 so the stored
         # standard-rule shadow ranks by the SAME key and cannot drift from it.
 
-        # Log contrarian picks for visibility
+        # Log contrarian picks for visibility. This repository's Actions logs
+        # are PUBLIC: an OddsPapi-anchored pick has contrarian_value 0 (see
+        # `_select_recommendations`), so its price never reaches this line.
         for r in all_recommendations:
             cv = getattr(r, "contrarian_value", 0) or 0
             if cv >= 1.3:
@@ -2286,11 +2503,12 @@ class FootballBettingAgent:
             capped.append(rec)
         dropped = recommendations[len(capped):]
         for dp in dropped:
+            from src.reporting.telegram_bot import (is_internally_priced,
+                                                    price_floor_text)
+            _at = (price_floor_text() if is_internally_priced(dp) else
+                   f"@ {dp.odds:.2f} (Kelly {dp.kelly_stake_percentage:.2f}%)")
             logger.info(
-                f"Dropped by exposure cap: {dp.match} "
-                f"— {dp.market} @ {dp.odds:.2f} "
-                f"(Kelly {dp.kelly_stake_percentage:.2f}%)"
-            )
+                f"Dropped by exposure cap: {dp.match} — {dp.market} {_at}")
         return capped, dropped
 
     def _save_picks(self, picks: List[BetRecommendation], pick_date: date) -> List[BetRecommendation]:
@@ -2402,6 +2620,8 @@ class FootballBettingAgent:
                         if getattr(pick, "market_probability", None) else None
                     ),
                     market_books=getattr(pick, "market_books", None) or None,
+                    anchor_source=getattr(pick, "anchor_source", None),
+                    taken_source=getattr(pick, "taken_source", None),
                     is_paper=_paper_mode,
                     # Stage 5: stamp the exact configuration that produced this
                     # prediction, so cohorts from different model versions are
@@ -2953,6 +3173,8 @@ class FootballBettingAgent:
                     "stake": pick.kelly_stake_percentage,
                     "pick_date": pick.pick_date,
                     "league": pick.league,
+                    # s5.25: an 'oddspapi' anchor marks `odds` as internal.
+                    "anchor_source": getattr(pick, "anchor_source", None),
                     "home_xg": match.home_xg,
                     "away_xg": match.away_xg,
                 })
@@ -3479,8 +3701,10 @@ class FootballBettingAgent:
             if i % 50 == 0:
                 logger.info(f"  Tuning: {i}/{len(outcomes)} 1X2 picks processed")
 
-            poisson_pred = self.predictor.poisson.predict(home_id, away_id, league=league)
-            elo_pred = self.predictor.elo.predict(home_id, away_id)
+            _delta = self.predictor.elo.league_delta(home_id, away_id, league)
+            poisson_pred = self.predictor.poisson.predict(
+                home_id, away_id, league=league, strength_delta=_delta)
+            elo_pred = self.predictor.elo.predict(home_id, away_id, league=league)
 
             # --- Accuracy ---
             for model_name, pred in [("poisson", poisson_pred), ("elo", elo_pred)]:
@@ -3801,7 +4025,7 @@ class FootballBettingAgent:
                 Match.home_goals.isnot(None),
                 Match.training_exclusion_reason.is_(None),  # s5.3 — learns/measures
                 Match.away_goals.isnot(None),
-            ).order_by(Match.match_date.desc()).limit(max_samples).all()
+            ).order_by(Match.match_date.desc(), Match.id.asc()).limit(max_samples).all()
 
             # Reverse to chronological order (oldest first) for time-series CV
             match_data = [
@@ -4730,10 +4954,10 @@ class FootballBettingAgent:
                                 f"PICK_REJECTED reason=correlated_selection "
                                 f"match_id={loser.match_id} market={loser.market} "
                                 f"selection={loser.selection} "
-                                f"ev={loser.expected_value:.4f} "
+                                f"ev={_public_ev(loser)} "
                                 f"agreement={loser.model_agreement} "
                                 f"kept={winner.selection} "
-                                f"kept_ev={winner.expected_value:.4f} "
+                                f"kept_ev={_public_ev(winner)} "
                                 f"kept_agreement={winner.model_agreement} "
                                 f"match={loser.match}"
                             )
@@ -5132,6 +5356,7 @@ async def main():
                     _version = _mv(agent.config)
                 except Exception:                     # noqa: BLE001
                     _version = ""
+                _sources = agent.price_source_states(date.today())
                 _pick_runs.record(
                     agent.db, pick_date=date.today(),
                     selection_mode=str(_mode_raw or "standard"),
@@ -5140,7 +5365,16 @@ async def main():
                     fixtures_evaluated=(_stage or {}).get("fixtures"),
                     analysis_errors=int((_stage or {}).get("errors", 0) or 0),
                     picks_saved=len(picks or []),
-                    model_version=_version)
+                    model_version=_version,
+                    price_sources=_sources)
+                # An OddsPapi failure never reddens the run: when the ONLY
+                # unpriced leagues are OddsPapi's and its pull is degraded,
+                # the colour step reads this and warns instead.
+                if (_outcome == _pick_runs.NO_PRICED_FIXTURES
+                        and (_stage or {}).get("oddspapi_only_slate")
+                        and "DEGRADED" in str(_sources or "")):
+                    _pick_runs.write_step_outcome(
+                        "ODDSPAPI_DEGRADED", name="pick_degraded")
 
             if not picks:
                 # A PLAIN COMPARISON, NOT `mode_of()`. `mode_of` REFUSES an
@@ -5260,9 +5494,8 @@ async def main():
                         if op > 1.0 and abs(pick.odds - op) / op >= 0.03:
                             direction = "↑" if pick.odds > op else "↓"
                             op_str = f"  (opened {op:.2f} {direction}{abs((pick.odds-op)/op)*100:.1f}%)"
-                        print(f"    Bet: {pick.selection} @ {pick.odds:.2f}{op_str}")
-                        print(f"    EV: {pick.expected_value:.1%} | Conf: {pick.confidence:.1%} | Risk: {pick.risk_level}")
-                        print(f"    Stake: {pick.kelly_stake_percentage:.1f}% of bankroll")
+                        for _l in console_price_lines(pick, op_str):
+                            print(_l)
                         if pick.model_agreement:
                             agr = pick.model_agreement
                             if agr == "solo":
@@ -5314,6 +5547,8 @@ async def main():
                             "pick_date": p.pick_date,
                             "league": p.league,
                             "stake": p.kelly_stake_percentage or 0,
+                            "anchor_source": getattr(p, "anchor_source",
+                                                     None),
                         }
                         for p in _pending_rows
                     ]
@@ -5581,7 +5816,10 @@ async def main():
             print(f"\nValue Bets: {len(analysis.recommendations)}")
             for rec in analysis.recommendations:
                 agreement = f" [{rec.model_agreement}]" if rec.model_agreement else ""
-                print(f"  - {rec.selection} @ {rec.odds:.2f} (EV: {rec.expected_value:.1%}, Conf: {rec.confidence:.0%}){agreement}")
+                for _l in console_price_lines(rec):
+                    print(_l)
+                if agreement:
+                    print(f"   {agreement}")
                 if rec.xg_edge:
                     print(f"    xG: {rec.xg_edge}")
                 if rec.models_for:

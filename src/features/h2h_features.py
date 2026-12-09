@@ -65,7 +65,7 @@ class H2HFeatures:
             )
             if as_of_date is not None:
                 query = query.filter(Match.match_date < as_of_date)
-            matches = query.order_by(Match.match_date.desc()).limit(limit).all()
+            matches = query.order_by(Match.match_date.desc(), Match.id.asc()).limit(limit).all()
 
             if not matches:
                 return self._empty_h2h()

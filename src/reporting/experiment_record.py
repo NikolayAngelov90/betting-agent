@@ -87,6 +87,11 @@ class ExperimentRecord:
     current_pl_units: Optional[float] = None
     live_avg_odds: Optional[float] = None
     live_win_rate: Optional[float] = None
+    #: s5.25: settled picks whose price is INTERNAL (OddsPapi-anchored). They
+    #: are outside every figure above, which carry prices, and are shown to a
+    #: client as wins and losses only.
+    internal_wins: int = 0
+    internal_losses: int = 0
 
     @property
     def flat_roi(self) -> Optional[float]:
@@ -155,7 +160,19 @@ def build(db, current_model_version: str = "") -> Optional[ExperimentRecord]:
                                 WHEN result='loss' THEN -1 ELSE 0 END)
                 FROM saved_picks
                 WHERE is_paper IS TRUE AND disposition IS NULL
+                  AND COALESCE(anchor_source, '') <> 'oddspapi'
             """)).fetchone()
+            # s5.25: the internally priced picks, counted apart (see the
+            # dataclass).
+            ir = s.execute(text("""
+                SELECT count(*) FILTER (WHERE result = 'win'),
+                       count(*) FILTER (WHERE result = 'loss')
+                FROM saved_picks
+                WHERE is_paper IS TRUE AND disposition IS NULL
+                  AND anchor_source = 'oddspapi'
+            """)).fetchone()
+            if ir:
+                rec.internal_wins, rec.internal_losses = int(ir[0] or 0), int(ir[1] or 0)
             if not row or not row[0]:
                 return None
             (rec.settled, rec.wins, rec.losses, rec.cohorts,
@@ -190,6 +207,7 @@ def build(db, current_model_version: str = "") -> Optional[ExperimentRecord]:
                     FROM saved_picks
                     WHERE is_paper IS TRUE AND disposition IS NULL
                       AND model_version = :mv
+                      AND COALESCE(anchor_source, '') <> 'oddspapi'
                 """), {"mv": current_model_version}).fetchone()
                 if cur:
                     (rec.current_n, rec.current_wins, rec.current_losses,
@@ -331,6 +349,11 @@ def client_block(rec, html: bool = True):
         span = f", {a}"
     else:
         span = ""
+    if rec.internal_wins or rec.internal_losses:
+        out.append(
+            f"Plus {rec.internal_wins} wins – {rec.internal_losses} losses on "
+            f"picks priced internally (shown as a minimum price), not in the "
+            f"figures above")
     out.append(i(
         f"Simulated results{span} — no real money has been staked."))
 

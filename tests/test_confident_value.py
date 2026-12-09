@@ -368,21 +368,27 @@ SELECTION_KEYS = ("betting.selection_mode",
                   "betting.confident_value.min_price",
                   "betting.confident_value.p_min",
                   "betting.confident_value.require_agreement",
-                  "betting.confident_value.weights")
+                  "betting.confident_value.weights",
+                  "betting.confident_value.oddspapi_anchor_leagues",
+                  "models.elo_season_regression",
+                  "models.league_strength",
+                  "models.poisson_league_offset_beta")
 
 
 def test_SWITCHED_the_selection_keys_are_TRACKED_and_the_cohort_is_PINNED():
     """The switch was cohort s5.23 / 5bca73 (2026-11-13). s5.24 / 7a2a20
-    (2026-11-29) kept the rule and moved the priced population; the pin
-    follows the live cohort and the switch stays in the record."""
+    (2026-11-29) kept the rule and moved the priced population; s5.25
+    (2026-12-09) kept it again and moved the models' league strength and the
+    priced population. The pin follows the live cohort and the switch stays
+    in the record."""
     from src.models.model_version import (CODE_REVISION, TRACKED_KEYS,
                                           model_version)
     from src.utils.config import Config
     from tests.experiment_pins import (CODE_REVISION_PIN,
                                        FROZEN_MODEL_VERSION)
-    assert CODE_REVISION == CODE_REVISION_PIN == "s5.24"
+    assert CODE_REVISION == CODE_REVISION_PIN == "s5.25"
     assert model_version(Config(EXAMPLE)) == FROZEN_MODEL_VERSION
-    assert FROZEN_MODEL_VERSION.endswith("7a2a20")
+    assert FROZEN_MODEL_VERSION.endswith("c2768a")
     assert set(SELECTION_KEYS) <= set(TRACKED_KEYS)
 
 
@@ -392,6 +398,10 @@ def test_SWITCHED_the_selection_keys_are_TRACKED_and_the_cohort_is_PINNED():
     ("betting.confident_value.min_price", 1.80),
     ("betting.confident_value.require_agreement", True),
     ("betting.confident_value.weights", {"1X2": {"market": 1.0}}),
+    ("betting.confident_value.oddspapi_anchor_leagues", []),
+    ("models.elo_season_regression", 0.25),
+    ("models.league_strength", "none"),
+    ("models.poisson_league_offset_beta", 0.0),
 ])
 def test_DRIVEN_changing_ANY_selection_key_MOVES_THE_FINGERPRINT(key, value,
                                                                 tmp_path):

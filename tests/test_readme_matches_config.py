@@ -399,7 +399,7 @@ def test_KNOWN_WRONG_a_changed_WORKFLOW_row_is_REPORTED(old, new, expect):
 
 @pytest.mark.parametrize("old, new, expect", [
     ("| `ODDS_PAPI_KEY` |", "| `ODDS_PAPI_KEYS` |", "environment table names"),
-    ("| `ODDS_PAPI_KEY` | OddsPapi, the read-only measurement probe |\n", "",
+    ("| `ODDS_PAPI_KEY` | OddsPapi, the daily pull before the picks; without it nine leagues are unpriced |\n", "",
      "workflow secret 'ODDS_PAPI_KEY' is missing"),
 ])
 def test_KNOWN_WRONG_a_changed_ENVIRONMENT_row_is_REPORTED(old, new, expect):

@@ -157,13 +157,41 @@ def test_REORDER_applies_to_the_slate_and_leaves_every_other_query_alone():
 
 # ── the days and the manifest ───────────────────────────────────────────────
 
-def test_the_FROZEN_DAYS_have_the_three_registered_shapes():
-    assert set(sh.DAYS) == {"2026-11-28", "2026-11-29", "2026-12-02"}
+def test_the_FROZEN_DAYS_have_their_registered_shapes():
+    """Three days from Stage 40; 12-06 added by Stage 51 step 3, the one with
+    fixtures only OddsPapi prices. It is the ONLY day whose pull, made after
+    the card in production, is frozen as if it had run first."""
+    assert set(sh.DAYS) == {"2026-11-28", "2026-11-29", "2026-12-02",
+                            "2026-12-06"}
+    assert [d for d, s in sh.DAYS.items() if s.get("oddspapi_pull_first")] \
+        == ["2026-12-06"]
     assert sh.DAYS["2026-11-29"]["overlay"] == (), (
         "11-29 settled 0 and did not retrain: its restored cache IS its state")
     assert set(sh.SETTLE_FILES) <= set(sh.DAYS["2026-11-28"]["overlay"])
     assert set(sh.TRAIN_FILES) <= set(sh.DAYS["2026-12-02"]["overlay"])
     assert sh.ENGINE_TIES == "asc"
+
+
+def test_the_CONFIG_OVERLAY_sets_dotted_keys_on_a_COPY():
+    cfg = {"a": {"b": 1}, "c": 2}
+    out = sh.apply_overlay(cfg, {"a.b": 5, "a.d.e": [1]})
+    assert out == {"a": {"b": 5, "d": {"e": [1]}}, "c": 2}
+    assert cfg == {"a": {"b": 1}, "c": 2}
+
+
+def test_the_DECLARED_overlay_IS_the_deployed_config():
+    """The overlay carries the settings a cohort change adds, so a replay on
+    an older day runs THE DEPLOYED values, with its reason beside it."""
+    import yaml
+    man = json.loads(pathlib.Path(sh.MANIFEST).read_text(encoding="utf-8"))
+    ov = man["config_overlay"]
+    assert ov["reason"] and ov["settings"]
+    cfg = yaml.safe_load(open("config/config.example.yaml", encoding="utf-8"))
+    for key, want in ov["settings"].items():
+        node = cfg
+        for part in key.split("."):
+            node = node[part]
+        assert node == want, f"{key}: overlay {want!r}, deployed {node!r}"
 
 
 def test_the_MANIFEST_holds_hashes_and_counts_never_prices():
@@ -173,6 +201,7 @@ def test_the_MANIFEST_holds_hashes_and_counts_never_prices():
         assert len(v["output_hash"]) == 64 and len(v["expected_hash"]) == 64
         assert v["faithfulness"]["pick_runs"]["fields_off"] == {}, day
         assert v["faithfulness"]["picks"]["fields_off"] == {}, day
+        assert len(v["production_code_hash"]) == 64, day
     blob = json.dumps(man)
     # ANCHOR first: an absence over the wrong text passes silently
     assert "output_hash" in blob

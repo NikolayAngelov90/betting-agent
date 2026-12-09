@@ -375,6 +375,19 @@ History:
                     RULE 8 EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS
                     here because the operator orders the bump; the argument
                     is this entry.
+
+    s5.25 2026-12-09  THE BUNDLE, every change that needed a cohort in ONE
+                    bump: the match_date tie-break (kickoff, then id ASC, 16
+                    sites), the league-strength pair E-ab + P-ab, and the
+                    OddsPapi 1X2 anchor for the nine leagues The Odds API
+                    does not price. THE SELECTION RULE IS UNCHANGED. Four
+                    keys join TRACKED_KEYS, `models.elo_season_regression`
+                    among them: it changed every Elo rating and was tracked
+                    by nothing. `7a2a20 -> c2768a`. The owner authorised the
+                    bump on 2026-12-09 (findings inventory section 16). RULE 8
+                    EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS; the
+                    argument is this entry and the s5.25 entry in
+                    src/models/model_version.py.
 """
 
 #: Must equal src.models.model_version.CODE_REVISION.
@@ -386,7 +399,9 @@ History:
 #: to argue; the argument is the s5.23 entry above, and no test is relaxed.
 #: MOVED s5.23 -> s5.24 on 2026-11-29: the league drop under API-Football's
 #: suspension, on the operator's decision. The argument is the s5.24 entry.
-CODE_REVISION_PIN = "s5.24"
+#: MOVED s5.24 -> s5.25 on 2026-12-09: the bundle, authorised by the owner.
+#: The argument is the s5.25 entry.
+CODE_REVISION_PIN = "s5.25"
 
 #: Must equal model_version(config.example.yaml).
 #:
@@ -394,13 +409,15 @@ CODE_REVISION_PIN = "s5.24"
 #: config -- the selection keys are tracked now, so the switch is in the
 #: fingerprint, which the review's removal never was.
 #: MOVED on 2026-11-29: `5bca73 -> 7a2a20`, by the s5.24 bump alone.
-FROZEN_MODEL_VERSION = "stage5_baseline_20260807.7a2a20"
+#: MOVED on 2026-12-09: `7a2a20 -> c2768a`, by the s5.25 bump AND the four
+#: keys it adds to TRACKED_KEYS.
+FROZEN_MODEL_VERSION = "stage5_baseline_20260807.c2768a"
 
 #: The previous cohort, kept so a reader can see what moved and when.
 #: NOTE: ee60cd labels TWO configurations — 16 picks made by 098a368 on 09-16
 #: and 12 by 889f8ba on 09-17. That is the defect the always-bump rule closes.
-PREVIOUS_CODE_REVISION = "s5.23"
-PREVIOUS_MODEL_VERSION = "stage5_baseline_20260807.5bca73"
+PREVIOUS_CODE_REVISION = "s5.24"
+PREVIOUS_MODEL_VERSION = "stage5_baseline_20260807.7a2a20"
 
 
 #: How many completed-match queries are exempt from the training-exclusion

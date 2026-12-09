@@ -122,7 +122,8 @@ def load_card(db, day: dt.date) -> Tuple[List[object], Dict[str, object]]:
             "       sp.selection, sp.odds, sp.predicted_probability, "
             "       sp.expected_value, sp.confidence, sp.kelly_stake_percentage, "
             "       sp.risk_level, sp.model_agreement, sp.used_fallback_odds, "
-            "       sp.is_paper, sp.review_action, m.match_date "
+            "       sp.is_paper, sp.review_action, m.match_date, "
+            "       sp.anchor_source "
             "  FROM saved_picks sp LEFT JOIN matches m ON m.id = sp.match_id "
             # EQUALITY ON A `Date` COLUMN, NOT A `::date` CAST AND NOT A
             # DATETIME RANGE. `SavedPick.pick_date` is `Column(Date)`, so the
@@ -185,6 +186,9 @@ def load_card(db, day: dt.date) -> Tuple[List[object], Dict[str, object]]:
                 predicted_xg="",
                 xg_edge="",
             ))
+            # s5.25: without it a resent card would show the internal price
+            # of an OddsPapi-anchored pick.
+            picks[-1].anchor_source = r.anchor_source
     return picks, meta
 
 
