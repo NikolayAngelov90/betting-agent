@@ -1204,3 +1204,22 @@ is a warning when the day's card was delivered.**
 (2026-11-22 to 2026-12-08, recounted 2026-12-09) was never created by GitHub: 2026-12-02, a day the
 dispatched run (46841949073) delivered the card. The 2026-11-21 slot predates
 the cron: it landed at 11:14 UTC that day, after the 11:00 slot.
+
+## 14. Decisions after the model-weights study and the OddsPapi report (2026-12-09, the operator's)
+
+* **Model-weights study: the current weights stay,** per the registered rule
+  (`docs/model-weights-study-results.md`). **Market-only weights are REMOVED
+  from the bundle** (§9, candidate 3). The study did not show them better,
+  and the owner wants the models to stay in the blend.
+* **OddsPapi Pinnacle is ADOPTED as the 1X2 anchor** for leagues The Odds API
+  does not price, inside the single bundled cohort change. **1X2 only,** until
+  the probe's totals parser is fixed and re-validated
+  (`docs/oddspapi-day7-report.md`).
+* **What the bundle now holds:**
+  * the OddsPapi 1X2 anchor;
+  * the tie-break fix (kickoff, then match id ascending, §8);
+  * any league-strength candidate that passes its registered rule;
+  * any injury feature that passes its registered rule.
+
+  The specification is `docs/bundle-cohort-change.md`. It is to be written
+  and approved before any implementation.
