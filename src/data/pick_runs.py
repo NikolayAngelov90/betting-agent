@@ -174,7 +174,13 @@ def completed_today(db, pick_date, strict: bool = False) -> Optional[dict]:
     try:
         from src.data.models import PickRun
         with db.get_session() as s:
-            row = (s.query(PickRun)
+            # ONLY THE COLUMNS READ. Stage 51: a query for the whole row
+            # names every column of the MODEL, so in the hours between a
+            # merge that adds one and the run that migrates it, this check
+            # errored -- and it fails open, which starts a second full run
+            # on a finished day.
+            row = (s.query(PickRun.outcome, PickRun.recorded_at,
+                           PickRun.picks_saved, PickRun.model_version)
                    .filter(PickRun.pick_date == pick_date,
                            PickRun.outcome.in_(COMPLETED))
                    .order_by(PickRun.recorded_at)
@@ -255,7 +261,7 @@ def record(db, *, pick_date, selection_mode: str, outcome: str,
     try:
         from src.data.models import PickRun
         with db.get_session() as s:
-            s.add(PickRun(
+            values = dict(
                 pick_date=pick_date, selection_mode=str(selection_mode),
                 outcome=outcome,
                 fixtures_on_slate=(None if fixtures_on_slate is None
@@ -264,9 +270,13 @@ def record(db, *, pick_date, selection_mode: str, outcome: str,
                                     else int(fixtures_evaluated)),
                 analysis_errors=int(analysis_errors),
                 picks_saved=int(picks_saved),
-                model_version=str(model_version or ""),
-                price_sources=(str(price_sources)[:200]
-                               if price_sources else None)))
+                model_version=str(model_version or ""))
+            if price_sources:
+                values["price_sources"] = str(price_sources)[:200]
+            # A core insert names only the columns given (and the defaults):
+            # an ORM insert writes NULL into every other one, including one
+            # production does not have yet.
+            s.execute(PickRun.__table__.insert().values(**values))
             s.commit()
         return True
     except Exception as exc:                          # noqa: BLE001

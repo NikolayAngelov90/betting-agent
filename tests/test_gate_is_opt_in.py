@@ -692,14 +692,16 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2026-12-09, Stage 48: +1 by node id, 0 removed:
     #       test_models_cache_miss.py::test_the_ML_vote_reaches_NO_client_
     #       facing_text, gated BY NAME (the card formatter).
-    #   2026-12-09, Stage 51 (s5.25): +42 by node id, 0 removed: 18 in
+    #   2026-12-09, Stage 51 (s5.25): +43 by node id, 0 removed: 18 in
     #       test_oddspapi_anchor_live.py (the anchor, the slate filter, the
     #       degraded states), 12 in test_oddspapi_client_text_guard.py (the
     #       section 9 guard, gated BY NAME), 7 in test_composition_record.py,
     #       4 in test_tie_break_order.py, 1 in test_redaction_gate.py (the
-    #       DATABASE_URL guard never prints the value).
-    assert len(gate) == 1609, (
-        f"the gating selection is {len(gate)}, recorded 1609 — say what moved")
+    #       DATABASE_URL guard never prints the value), 1 in
+    #       test_once_per_day.py (a column production lacks cannot reopen a
+    #       finished day).
+    assert len(gate) == 1610, (
+        f"the gating selection is {len(gate)}, recorded 1610 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the

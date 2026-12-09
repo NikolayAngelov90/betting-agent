@@ -1349,6 +1349,10 @@ this section holds decisions, methods and coverage.
   price-source state in `pick_runs.price_sources`. A shadow pick with no
   anchor is common and true: The Odds API's Pinnacle often quotes only its
   main goal line. That is also why 0b's overlap was small.
+* **The once-per-day guard no longer reads columns it does not use.** It
+  queried the whole `pick_runs` model row and fails open on an error. This
+  release adds a column there, so a fallback run between the merge and the
+  first migrated run would have started a second full run on a finished day.
 * **Tracked keys added:** `models.elo_season_regression`,
   `models.league_strength`, `models.poisson_league_offset_beta` and
   `betting.confident_value.oddspapi_anchor_leagues`.
