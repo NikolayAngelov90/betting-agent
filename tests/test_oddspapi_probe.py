@@ -175,3 +175,78 @@ def test_POTENTIAL_needs_BOTH_the_probability_and_the_price():
     level = {"match_id": 3, "prices": [2.6, 3.2, 2.8]}        # p < .54
     got = op.potential([fav_short, fav_long, level])
     assert got == {"fixtures": 1, "outcomes": 1, "label": "anchor-only"}
+
+
+# ── STAGE 50 A1: TOTALS BY MARKET ID, NEVER BY PATH. The real shapes. ──────
+#
+# Recorded 2026-12-09 from one `/odds-by-tournaments` call (shapes only, no
+# prices kept): Pinnacle's goals totals and its BOOKINGS totals share the path
+# shape `line/<id>/<id>/<id>/<id>/<id>/0/totals` and the outcome labels
+# `2.5/over` / `2.5/under`; first-half totals end `.../1/totals`. Only
+# OddsPapi's marketId tells them apart (1010 goals 2.5, 10922 bookings 2.5,
+# 10926 bookings 3.5, 10258 first-half 1.5, 10170 goals 2.25 Asian).
+# Every PRICE below is synthetic: OddsPapi prices are never committed.
+
+REAL_PATH_FT = "line/29/1980/1626291706/56152425451/0/totals"
+REAL_PATH_H1 = "line/29/1980/1626291706/56152425451/1/totals"
+
+
+def _fx(markets):
+    return {"bookmakerOdds": {"pinnacle+30": {
+        "bookmakerIsActive": True, "markets": markets}}}
+
+
+def _o(price, label):
+    return {"players": {"0": {"price": price, "active": True,
+                              "bookmakerOutcomeId": label,
+                              "changedAt": "2026-12-09T08:00:00Z"}}}
+
+
+def _totals(fx):
+    return {(p["line"], p["outcome"], p["price"])
+            for p in op.parse_prices(fx) if p["market"] == "totals"}
+
+
+def test_KNOWN_WRONG_BOOKINGS_2_5_with_the_GOALS_path_shape_is_NOT_a_goals_total():
+    fx = _fx({"10922": {"bookmakerMarketId": REAL_PATH_FT,
+                        "outcomes": {"10922": _o(1.55, "2.5/over"),
+                                     "10923": _o(2.45, "2.5/under")}}})
+    assert _totals(fx) == set()
+
+
+def test_KNOWN_WRONG_BOOKINGS_3_5_FIRST_HALF_and_ASIAN_lines_are_refused():
+    fx = _fx({
+        "10926": {"bookmakerMarketId": REAL_PATH_FT,
+                  "outcomes": {"10926": _o(1.61, "3.5/over"),
+                               "10927": _o(2.31, "3.5/under")}},
+        "10258": {"bookmakerMarketId": REAL_PATH_H1,
+                  "outcomes": {"10258": _o(2.6, "1.5/over"),
+                               "10259": _o(1.5, "1.5/under")}},
+        "10170": {"bookmakerMarketId": REAL_PATH_FT,
+                  "outcomes": {"10170": _o(1.8, "2.25/over"),
+                               "10171": _o(2.0, "2.25/under")}}})
+    assert _totals(fx) == set()
+
+
+def test_GOALS_2_5_is_labelled_beside_a_BOOKINGS_2_5_in_the_same_fixture():
+    fx = _fx({
+        "10922": {"bookmakerMarketId": REAL_PATH_FT,
+                  "outcomes": {"10922": _o(1.55, "2.5/over"),
+                               "10923": _o(2.45, "2.5/under")}},
+        "1010": {"bookmakerMarketId": REAL_PATH_FT,
+                 "outcomes": {"1010": _o(1.97, "2.5/over"),
+                              "1011": _o(1.93, "2.5/under")}}})
+    assert _totals(fx) == {("2.5", "over", 1.97), ("2.5", "under", 1.93)}
+
+
+def test_a_LABEL_whose_line_DISAGREES_with_the_market_id_is_refused():
+    fx = _fx({"1010": {"bookmakerMarketId": REAL_PATH_FT,
+                       "outcomes": {"1010": _o(1.97, "3.5/over"),
+                                    "1011": _o(1.93, "3.5/under")}}})
+    assert _totals(fx) == set()
+
+
+def test_the_FOUR_goal_lines_map_to_their_registered_ids():
+    assert {k: v[0] for k, v in op.GOAL_TOTALS.items()} == {
+        "108": "1.5", "1010": "2.5", "1012": "3.5", "1014": "4.5"}
+    assert set(v[0] for v in op.GOAL_TOTALS.values()) == set(op.TOTAL_LINES)

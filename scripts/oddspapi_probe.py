@@ -49,6 +49,18 @@ MIN_GAP_S = 1.0
 MAPPING_FILE = pathlib.Path("config/oddspapi_tournaments.yaml")
 #: The lines a model probability exists for (confident_value.LINES).
 TOTAL_LINES = ("1.5", "2.5", "3.5", "4.5")
+#: FULL-TIME GOAL totals, by OddsPapi's own marketId: line, over outcomeId,
+#: under outcomeId. From `GET /v4/markets` on 2026-12-09 (marketType
+#: "totals", period "fulltime", handicap 1.5/2.5/3.5/4.5); OddsPapi's ids
+#: "never change and mean the same on every bookmaker". Stage 50 A1: the
+#: parser used to accept ANY Pinnacle market whose path ends in `/totals`,
+#: and Pinnacle's BOOKINGS totals (marketIds 10922 at 2.5, 10926 at 3.5)
+#: have the identical path shape (`.../0/totals`) and outcome labels
+#: (`2.5/over`). Five of the six bad totals markets in the day-7 report were
+#: bookings prices, matched price for price.
+GOAL_TOTALS = {"108": ("1.5", "108", "109"), "1010": ("2.5", "1010", "1011"),
+               "1012": ("3.5", "1012", "1013"),
+               "1014": ("4.5", "1014", "1015")}
 
 
 class ProbeError(Exception):
@@ -109,7 +121,6 @@ def parse_prices(fixture: dict) -> List[dict]:
     active = bk.get("bookmakerIsActive")
     out = []
     for mid, m in (bk.get("markets") or {}).items():
-        mkt_path = str(m.get("bookmakerMarketId") or "")
         for oid, o in (m.get("outcomes") or {}).items():
             p = ((o.get("players") or {}).get("0")) or {}
             price = p.get("price")
@@ -124,9 +135,15 @@ def parse_prices(fixture: dict) -> List[dict]:
             elif str(mid) == "104":
                 market, line = "btts", ""
                 outcome = {"104": "yes", "105": "no"}.get(str(oid))
-            elif mkt_path.endswith("/totals") and "/" in oc_path:
-                ln, side = oc_path.split("/", 1)
-                if ln in TOTAL_LINES and side in ("over", "under"):
+            elif str(mid) in GOAL_TOTALS:
+                ln, over_id, under_id = GOAL_TOTALS[str(mid)]
+                side = {over_id: "over", under_id: "under"}.get(str(oid))
+                # Defence in depth: when Pinnacle's label carries a line, it
+                # must be THIS market's line; a mismatch is refused, never
+                # relabelled.
+                label_line = oc_path.split("/", 1)[0] if "/" in oc_path                     else None
+                if side and (label_line is None
+                             or _same_line(label_line, ln)):
                     market, line, outcome = "totals", ln, side
             if market and outcome:
                 out.append({"market": market, "line": line,
@@ -134,6 +151,13 @@ def parse_prices(fixture: dict) -> List[dict]:
                             "active": bool(active) and bool(p.get("active")),
                             "changed_at": p.get("changedAt")})
     return out
+
+
+def _same_line(a: str, b: str) -> bool:
+    try:
+        return abs(float(a) - float(b)) < 1e-9
+    except ValueError:
+        return False
 
 
 def _norm(name: str) -> str:

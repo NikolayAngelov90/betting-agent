@@ -108,3 +108,29 @@ read-only and nothing was stored.
    RLS, or local files) is decided. `closing_line_capture` stays retired.
 4. **Keep the probe running unchanged** until the bundle decision. It costs
    about 4 requests a day.
+
+## Addendum, 2026-12-09 (Stage 50 A1): the totals defect, explained and fixed
+
+* **The cause.** Pinnacle's BOOKINGS totals share the goals totals' path
+  shape (`.../0/totals`) and outcome labels (`2.5/over`). The parser accepted
+  any `/totals` path, so a bookings price could land under the goals label.
+* **Explained:** 5 of the 6 bad markets were matched price for price to
+  OddsPapi's bookings markets, using free `/v4/historical-odds`. Three were
+  10922 (bookings 2.5) and two were 10926 (bookings 3.5). The sixth fixture
+  had not settled, so its history cannot be read yet; its prices have the
+  same shape.
+* **The fix.** Totals are now labelled only by OddsPapi's own `marketId`:
+  goals full-time 1.5, 2.5, 3.5 and 4.5 are 108, 1010, 1012 and 1014. The
+  outcome label's line must also agree with the market's line. Tests use the
+  real path shapes (bookings, first-half, Asian lines) as controls. Cost: 2
+  billable requests, for the market list and one shape sample.
+* **Agreement after the fix,** rebuilt from the real goals-totals market at
+  the probe's own fetch times for the settled fixtures:
+
+  | line | pairs | median | p90 | max |
+  |---|---|---|---|---|
+  | 2.5 | 31 | 0.0004 | 0.0030 | 0.025 |
+  | 3.5 | 10 | 0.0006 | 0.0040 | 0.0044 |
+
+  Before the fix, totals had p90 0.085 and max 0.230. They now agree at the
+  same level as 1X2.

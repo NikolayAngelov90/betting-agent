@@ -970,8 +970,11 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   test_model_weights_study.py (the study's arithmetic: Poisson grid,
     #   log pool, pool fitting with an informative-vs-noise control, rate
     #   fitting, metrics and calibration, tiers). Gate unchanged at 1567.
-    assert len(nong) == 1525, (
-        f"the non-gating selection is {len(nong)}, recorded 1525")
+    #   2026-12-09, Stage 50 A1: +5 by node id, 0 removed, all in
+    #   test_oddspapi_probe.py (totals by OddsPapi marketId, the real path
+    #   shapes of bookings / first-half / Asian lines as controls).
+    assert len(nong) == 1530, (
+        f"the non-gating selection is {len(nong)}, recorded 1530")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 
