@@ -3575,21 +3575,80 @@ def missing_scheduled_runs(workflow: str = "daily-picks.yml",
             "window_days": days, "crons": crons}
 
 
-def format_missing_runs(m: dict) -> str:
+# ── A MISSING FALLBACK IS A WARNING WHEN THE DAY'S CARD WAS DELIVERED. ──
+# Stage 48, 2026-12-04, the operator's decision. Since Stage 34 the scheduled
+# run is a LATE FALLBACK for a failed 10:30 dispatch, and nothing else. On
+# 2026-12-02 GitHub never created it (run 47300178703 went red), on a day
+# the dispatched run had delivered the card. A fallback that was not needed
+# and did not exist is worth recording, not an alarm.
+#
+# DELIVERED, READ WITHOUT THE DATABASE. The operator named `pick_runs`; this
+# job is standard-library only and holds no DATABASE_URL, so the same fact is
+# read from GitHub: under the red/green rule (`daily-picks.yml`'s colour
+# step) a card run is GREEN only when the day's card was delivered --
+# PICKS_MADE, NONE_QUALIFIED, ALREADY_RAN_TODAY, or an empty day the
+# reference confirms -- and RED on a lost card. So a `success` dispatched
+# run that day is a delivered card. An unreadable run list is NOT delivery,
+# and the day stays red.
+FALLBACK_SKIP_MARK = "FALLBACK SKIPPED, CARD DELIVERED"
+
+
+def dispatched_delivery(days, runs=None) -> dict:
+    """{day: True/False/None}: did a DISPATCHED daily-picks run that day
+    conclude success? None = no dispatched run that day, or the list could
+    not be read. `runs` is the seam (`gh run list` JSON rows)."""
+    if runs is None:
+        try:
+            runs = json.loads(_sh(
+                "gh", "run", "list", "--workflow", "daily-picks.yml",
+                "--event", "workflow_dispatch", "--limit", "60", "--json",
+                "createdAt,conclusion,databaseId") or "[]")
+        except json.JSONDecodeError:
+            runs = []
+    out = {d: None for d in days}
+    for r in runs:
+        try:
+            day = _dt.datetime.fromisoformat(
+                r["createdAt"].replace("Z", "+00:00")).date()
+        except (KeyError, ValueError, AttributeError):
+            continue
+        if day in out:
+            ok = r.get("conclusion") == "success"
+            out[day] = True if ok or out[day] is True else bool(ok)
+    return out
+
+
+def classify_missing_fallback(missing, delivered: dict) -> dict:
+    """Pure. A missing fallback day is a WARNING when that day's card was
+    delivered by the dispatched run (`delivered[day] is True`), and RED
+    otherwise -- including when it cannot be told (None)."""
+    warn = [d for d in missing if delivered.get(d) is True]
+    red = [d for d in missing if delivered.get(d) is not True]
+    return {"warn": warn, "red": red}
+
+
+def format_missing_runs(m: dict, delivered: dict = None) -> str:
     if m.get("state") != "CHECKED":
         return (f"missing_runs[UNEVALUATED: {m.get('reason')} - this is NOT a "
                 f"clean bill]")
     lines = []
-    if m["missing"]:
+    split = classify_missing_fallback(m["missing"], delivered or {})
+    for d in split["warn"]:
         lines.append(
-            f"::error::{len(m['missing'])} scheduled run(s) NEVER EXISTED in "
+            f"::warning::{FALLBACK_SKIP_MARK}: the fallback scheduled run for "
+            f"{d} never existed, and that day's card was delivered by the "
+            f"dispatched run. Recorded, not an alarm.")
+    if split["red"]:
+        lines.append(
+            f"::error::{len(split['red'])} scheduled run(s) NEVER EXISTED in "
             f"the last {m['window_days']}d: "
-            + ", ".join(str(d) for d in m["missing"])
+            + ", ".join(str(d) for d in split["red"])
             + ". These are not late runs; they must NOT enter any delay "
-              "series. CLEARING ACTION: check the workflow file parses "
+              "series, and no dispatched run delivered that day's card. "
+              "CLEARING ACTION: check the workflow file parses "
               "(`gh run list` shows a push-event failure named by PATH when "
               "it does not) and that the cron still matches the day type.")
-    else:
+    elif not m["missing"]:
         lines.append(f"missing_runs[0 in {m['window_days']}d - every day "
                      f"governed by a cron has a scheduled run]")
     if m["pending"]:
@@ -4982,12 +5041,19 @@ def main() -> int:
     # exists. A missing run has no row to verdict.
     print()
     _missing = missing_scheduled_runs()
-    print(format_missing_runs(_missing))
-    if _missing.get("missing"):
+    # Stage 48: a missing FALLBACK on a day the dispatched run delivered the
+    # card is a warning; only the rest alarm.
+    _delivered = (dispatched_delivery(_missing["missing"])
+                  if _missing.get("missing") else {})
+    print(format_missing_runs(_missing, _delivered))
+    _red = classify_missing_fallback(_missing.get("missing") or [],
+                                     _delivered)["red"]
+    if _red:
         alarmed.append(
-            f"{len(_missing['missing'])} scheduled daily-picks run(s) NEVER "
-            f"EXISTED: {', '.join(str(d) for d in _missing['missing'])} - not "
-            f"late, ABSENT. CLEARING ACTION: confirm the workflow file parses "
+            f"{len(_red)} scheduled daily-picks run(s) NEVER "
+            f"EXISTED: {', '.join(str(d) for d in _red)} - not "
+            f"late, ABSENT, and no dispatched run delivered that day's card. "
+            f"CLEARING ACTION: confirm the workflow file parses "
             f"and the cron matches the day type.")
 
     print()

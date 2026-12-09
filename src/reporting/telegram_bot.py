@@ -422,7 +422,11 @@ class TelegramNotifier:
                 for pick in match_picks:
                     pick_num += 1
                     risk_emoji = {"low": "🟢", "medium": "🟡", "high": "🔴"}.get(pick.risk_level, "⚪")
-                    agreement_icon = _agreement_icon(pick.model_agreement)
+                    # Stage 48: the card shows the agreement of the live
+                    # rule's own inputs (Elo, Poisson), never the ML vote.
+                    _card_agr = getattr(pick, "card_agreement", "")
+                    _card_for = getattr(pick, "card_models_for", "")
+                    agreement_icon = _agreement_icon(_card_agr)
 
                     # ── THE OFFSET IS DERIVED AND THE CLOCK IS NAMED. ──────
                     #
@@ -489,11 +493,11 @@ class TelegramNotifier:
                     )
 
                     # Model agreement
-                    if pick.model_agreement:
-                        agr_label = pick.model_agreement.upper()
-                        line += f"\n      {agreement_icon} Models: {pick.model_agreement} [{agr_label}]"
-                        if pick.models_for:
-                            line += f" - {pick.models_for} agree"
+                    if _card_agr:
+                        agr_label = _card_agr.upper()
+                        line += f"\n      {agreement_icon} Models: {_card_agr} [{agr_label}]"
+                        if _card_for:
+                            line += f" - {_card_for} agree"
 
                     # Contrarian signal
                     cv = getattr(pick, "contrarian_value", 0) or 0

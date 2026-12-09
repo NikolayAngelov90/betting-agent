@@ -161,7 +161,9 @@ GATE_BY_NODE: Dict[str, str] = {
            "test_the_LIVE_picks_are_IDENTICAL_with_and_without_the_ML_models",
            "test_CONTROL_the_ML_vote_DOES_reach_the_descriptive_agreement_field",
            "test_the_DEGRADED_notice_names_each_absent_model",
-           "test_the_PICKS_run_states_the_notice_before_it_evaluates")},
+           "test_the_PICKS_run_states_the_notice_before_it_evaluates",
+           # Stage 48 (2026-12-04): the card formatter never shows the ML vote.
+           "test_the_ML_vote_reaches_NO_client_facing_text")},
 }
 
 

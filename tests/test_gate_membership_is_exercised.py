@@ -62,12 +62,12 @@ def test_every_NODE_ID_entry_names_a_REAL_test_and_carries_a_REASON():
         encoding="utf-8", errors="replace").stdout
     collected = {l.strip().split("/")[-1].split("[", 1)[0]
                  for l in out.splitlines() if "::" in l}
-    # 32 FUNCTIONS, 34 NODES: two DST tests are parametrised twice each;
-    # Stage 47 added the four test_models_cache_miss.py functions.
-    assert len(cc.GATE_BY_NODE) == 32
+    # 33 FUNCTIONS, 35 NODES: two DST tests are parametrised twice each;
+    # Stage 47 added four test_models_cache_miss.py functions, Stage 48 one.
+    assert len(cc.GATE_BY_NODE) == 33
     nodes = [l for l in out.splitlines() if "::" in l
              and cc.gated_by_node(l.strip())]
-    assert len(nodes) == 34, len(nodes)
+    assert len(nodes) == 35, len(nodes)
     missing = sorted(k for k in cc.GATE_BY_NODE if k not in collected)
     assert not missing, f"registered but not collected (vacuous): {missing}"
     for k, why in cc.GATE_BY_NODE.items():

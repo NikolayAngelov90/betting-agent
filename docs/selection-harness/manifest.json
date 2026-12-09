@@ -171,7 +171,7 @@
     "retrain_provenance.json": "404f75e0595caf6a",
     "theodds_credits.json": "72fe857d13e02f9c"
    },
-   "output_hash": "dbf556f0ff4e6fb59328c48e758cdef6e2bf28e3ccc8462f3e80107024e157da",
+   "output_hash": "75f3e6ffa1e51c88d87cc20a15c5f559d6aa827495ed00faf51a7907510a7578",
    "overlay_files": [
     "ml_models.pkl",
     "ml_models.sig",
@@ -357,7 +357,7 @@
     "retrain_provenance.json": "404f75e0595caf6a",
     "theodds_credits.json": "c0c291bfaadd08cd"
    },
-   "output_hash": "dac103572084624f648e46dc73e588ac6cc8898749652e81dc4fbb2a32c5e3e0",
+   "output_hash": "cf4d5d25fab3ac959ff780afb4dfcf58688f7f671a4d93ebe15862c8ea802bf5",
    "overlay_files": [],
    "picks_start": "2026-11-29T12:19:36",
    "run_id": 46260610558,

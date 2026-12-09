@@ -1024,6 +1024,14 @@ class FootballBettingAgent:
                 league, odds_data, market, leg.selection, leg.p, market_key,
                 leg.taken, home_team_name=home_team_name,
                 away_team_name=away_team_name)
+            # Stage 48: the card's agreement line from EXACTLY the live
+            # rule's model inputs, including its decision to drop Poisson for
+            # a team its fit has not seen.
+            if poisson_pred is None:
+                _card = self.value_calculator.card_agreement_for(
+                    predictions, market_key, leg.selection, poisson=None)
+                rec.card_agreement = _card["card_agreement"]
+                rec.card_models_for = _card["card_models_for"]
             # What the RULE saw, kept beside what the ensemble said: the
             # anchor's fair probability and book count that priced the leg,
             # and the ensemble's own probability for the same selection.

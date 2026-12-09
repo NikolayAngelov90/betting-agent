@@ -41611,3 +41611,15 @@ recomputed from the deployed config after every step. Unchanged.
 * **Other counts:** non-gating 1283 -> 1443; calendar/live 10 -> 8.
 
 *Recorded 2026-12-02.*
+
+## 2026-12-04 — a fallback scheduled run GitHub never created (recorded under the Stage 48 rule)
+
+| day | fallback run | that day's dispatched run | verdict under the Stage 48 rule |
+|---|---|---|---|
+| 2026-12-02 | never created by GitHub (CI Audit 47300178703 went red on it) | 46841949073, success: card delivered | `FALLBACK SKIPPED, CARD DELIVERED`, a warning, not an alarm |
+
+Since external dispatch began, this is 1 of 17 possible fallback slots
+(2026-11-22 to 2026-12-08, recounted 2026-12-09). The rule is in `scripts/ci_audit.py`
+(`classify_missing_fallback`) and `docs/findings-inventory.md` §13.
+
+*Recorded 2026-12-09.*

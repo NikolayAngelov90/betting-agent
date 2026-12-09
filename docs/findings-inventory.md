@@ -1153,3 +1153,54 @@ the live check. A pure test cannot see whether a cache still exists (GitHub
 evicts after 7 days unaccessed), or whether a secret's value is set and
 current. Those stay live checks: the cache API, and the first run after the
 change.
+
+## 13. The card drops the ML vote; a missing fallback is a warning (Stage 48, 2026-12-04, pushed 2026-12-09)
+
+**Decision 1 (2026-12-04, the operator's): the card does not present the ML
+vote.** The ML classifier is not part of the live rule and was measured to
+add nothing beyond the price.
+* The card's "Models: ... agree" line is now built from two new pick fields,
+  `card_agreement` and `card_models_for`, computed by
+  `ValueBettingCalculator.card_agreement_for` from the live rule's own model
+  inputs only: Elo, plus Poisson unless the live rule dropped it for an
+  unseen team.
+* Left out of the card: ML, GoalsML, and the feature-engineered
+  "Bookmaker" signal, which is not the rule's snapshot price.
+* Kept unchanged, with the full vote including ML: the stored
+  `model_agreement` / `models_for` (saved picks, shadow rule, Kelly scaling).
+  No stored field changed.
+
+**Proof (selection harness, 2026-12-04):**
+* **Against the recorded outputs,** picks, shadow picks and `pick_runs` are
+  identical on all three days. The card text changed on 11-28 and 11-29, in
+  the "Models: ... agree" lines only (on 11-28 the two-part split point moved
+  with their length). 12-02 is unchanged.
+* **Normal against `HARNESS_NO_MODELS=1`:** the card text and `pick_runs` are
+  identical on all three days. The live selections are identical too. The one
+  pick field that differs is the stored `model_agreement`, which keeps the ML
+  vote by design. The DEGRADED warning still fires in no-models mode.
+* **The manifest** changed only the two output hashes: 11-28
+  `dbf556f0…` -> `75f3e6ff…`, and 11-29 `dac10357…` -> `cf4d5d25…`.
+  `run-and-verify` then matched all three days.
+* **`tests/test_models_cache_miss.py`:** its new gated test builds a 1X2 pick
+  with and without the ML vote. The stored agreement differs (the control),
+  while the card fields and the rendered card text are identical.
+
+**Decision 2 (2026-12-04, the operator's): a missing FALLBACK scheduled run
+is a warning when the day's card was delivered.**
+* `ci_audit` warns, with the marker `FALLBACK SKIPPED, CARD DELIVERED`,
+  instead of alarming, when that day's dispatched daily-picks run concluded
+  `success`. Under the red/green rule that means the card was delivered.
+* It stays red when the dispatched run failed, when there was none, and when
+  the run list cannot be read.
+* The operator named `pick_runs` as the evidence. The CI Audit job is
+  standard-library only and holds no `DATABASE_URL`, so the same fact is read
+  from the dispatched run's conclusion, with no new secret.
+* `tests/test_missing_fallback_rule.py` covers both branches, the control
+  where the dispatched run also failed, no run, an unreadable list, and a
+  retry.
+
+**Fallback skips since external dispatch began.** 1 of 17 possible slots
+(2026-11-22 to 2026-12-08, recounted 2026-12-09) was never created by GitHub: 2026-12-02, a day the
+dispatched run (46841949073) delivered the card. The 2026-11-21 slot predates
+the cron: it landed at 11:14 UTC that day, after the 11:00 slot.

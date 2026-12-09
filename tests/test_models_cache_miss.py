@@ -56,8 +56,8 @@ def test_the_LIVE_picks_are_IDENTICAL_with_and_without_the_ML_models():
 
 def test_CONTROL_the_ML_vote_DOES_reach_the_descriptive_agreement_field():
     """Proves the two prediction sets really differ where ML is read, so the
-    equality above is not vacuous: the agreement check counts the ML vote on
-    1X2 (the line the card prints as "Models: ... agree")."""
+    equalities in this file are not vacuous: the STORED agreement counts the
+    ML vote on 1X2."""
     calc = _agent(_cfg(), OVER35).value_calculator
     with_ml = calc._check_model_agreement(PRED_WITH_ML, "home_win",
                                           "Home Win")
@@ -65,6 +65,43 @@ def test_CONTROL_the_ML_vote_DOES_reach_the_descriptive_agreement_field():
     assert with_ml != without_ml
     assert "ML" in str(with_ml) and "ML" not in str(without_ml).replace(
         "Elo", "")
+
+
+def _home_win_pick(pred):
+    calc = _agent(_cfg(), OVER35).value_calculator
+    return calc._build_pick(pred, pred["ensemble"], {}, "A vs B", 7,
+                            "england/premier-league", _odds_data(OVER35),
+                            "1X2", "Home Win", 0.41, "home_win", 2.30,
+                            home_team_name="A", away_team_name="B")
+
+
+def _card_text(rec, monkeypatch):
+    from src.reporting import telegram_bot as tb
+    monkeypatch.setattr(tb, "_picks_sent_today", lambda: False)
+    n = object.__new__(tb.TelegramNotifier)
+    n.config = None
+    n.enabled = True
+    msg = n._build_daily_picks_message([rec], force=True, paper_mode=True)
+    return msg[0] if isinstance(msg, tuple) else msg
+
+
+def test_the_ML_vote_reaches_NO_client_facing_text(monkeypatch):
+    """Stage 48, the operator's decision: the card must not present the ML
+    classifier's vote as support for a pick. On a 1X2 pick, where ML DOES
+    vote, the STORED agreement differs with and without ML (the control),
+    while the card's agreement fields and the rendered card are identical."""
+    with_ml, without_ml = _home_win_pick(PRED_WITH_ML), _home_win_pick(PRED)
+    # the control: ML reached the stored, shadow-side description
+    assert (with_ml.model_agreement, with_ml.models_for) != \
+        (without_ml.model_agreement, without_ml.models_for)
+    # the claim: nothing the client reads moved
+    assert (with_ml.card_agreement, with_ml.card_models_for) == \
+        (without_ml.card_agreement, without_ml.card_models_for)
+    text_ml, text = _card_text(with_ml, monkeypatch), _card_text(
+        without_ml, monkeypatch)
+    assert "Models:" in text, "anchor: the agreement line is on the card"
+    assert text_ml == text
+    assert "ML" not in text.split("Models:", 1)[1].split("\n", 1)[0]
 
 
 def test_the_DEGRADED_notice_names_each_absent_model():

@@ -268,7 +268,9 @@ from scripts.capture_critical import (
 #: RE-MEASURED 2026-12-04, Stage 47: files 163 -> 165, not_critical 100 ->
 #: 102 (test_models_cache_miss.py is gated BY NODE, not by file;
 #: test_workflow_environment_pins.py reads workflow YAML only).
-CENSUS = {"files": 165, "capture_critical": 63, "not_critical": 102}
+#: RE-MEASURED 2026-12-09, Stage 48: files 165 -> 166, not_critical 102 ->
+#: 103 (test_missing_fallback_rule.py imports scripts.ci_audit).
+CENSUS = {"files": 166, "capture_critical": 63, "not_critical": 103}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -674,8 +676,11 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       test_models_cache_miss.py, gated BY NAME (GATE_BY_NODE): the live
     #       picks identical with and without ML, its control, the degraded
     #       notice, and the notice preceding the evaluation.
-    assert len(gate) == 1566, (
-        f"the gating selection is {len(gate)}, recorded 1566 — say what moved")
+    #   2026-12-09, Stage 48: +1 by node id, 0 removed:
+    #       test_models_cache_miss.py::test_the_ML_vote_reaches_NO_client_
+    #       facing_text, gated BY NAME (the card formatter).
+    assert len(gate) == 1567, (
+        f"the gating selection is {len(gate)}, recorded 1567 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -954,8 +959,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2026-12-04, Stage 47: +4 by node id, 0 removed, all in
     #   test_workflow_environment_pins.py (every cache step's version and
     #   every step's secrets pinned, with two known-wrong controls).
-    assert len(nong) == 1512, (
-        f"the non-gating selection is {len(nong)}, recorded 1512")
+    #   2026-12-09, Stage 48: +7 by node id, 0 removed, all in
+    #   test_missing_fallback_rule.py (a delivered day warns, a failed or
+    #   absent dispatch and an unreadable list stay red, a retry counts,
+    #   a mixed window splits, the audit alarms on red days only).
+    assert len(nong) == 1519, (
+        f"the non-gating selection is {len(nong)}, recorded 1519")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

@@ -52,6 +52,16 @@ class BetRecommendation:
     # from odds rows that may have been overwritten since.
     market_probability: float = 0.0
     market_books: int = 0
+    # ── WHAT THE CARD SAYS ABOUT MODEL AGREEMENT. Stage 48, 2026-12-04. ──
+    # The operator's decision: the ML classifier is not part of the live rule
+    # and was measured to add nothing beyond the price, so the card must not
+    # present its vote as support for a pick. These two are computed from the
+    # LIVE RULE'S OWN model inputs only (Elo and Poisson; see
+    # `card_agreement_for`) and are what the card prints. `model_agreement` /
+    # `models_for` above keep the full vote, ML included, for the stored pick
+    # and the shadow rule. Not persisted.
+    card_agreement: str = ""
+    card_models_for: str = ""
 
 
 class ValueBettingCalculator:
@@ -321,6 +331,7 @@ class ValueBettingCalculator:
                 model_agreement=agreement_info.get("agreement", ""),
                 models_for=agreement_info.get("models_for", ""),
                 models_against=agreement_info.get("models_against", ""),
+                **self.card_agreement_for(predictions, market_key, selection),
                 home_xg_avg=context.get("home_xg_avg", 0.0),
                 away_xg_avg=context.get("away_xg_avg", 0.0),
                 xg_edge=xg_info.get("insight", ""),
@@ -607,6 +618,7 @@ class ValueBettingCalculator:
             model_agreement=agreement_info.get("agreement", ""),
             models_for=agreement_info.get("models_for", ""),
             models_against=agreement_info.get("models_against", ""),
+            **self.card_agreement_for(predictions, market_key, selection),
             home_xg_avg=context.get("home_xg_avg", 0.0),
             away_xg_avg=context.get("away_xg_avg", 0.0),
             xg_edge=xg_info.get("insight", ""),
@@ -844,6 +856,22 @@ class ValueBettingCalculator:
         elif probability >= 0.50 and odds < 5.0:
             return "medium"
         return "high"
+
+    def card_agreement_for(self, predictions: Dict, market_key: str,
+                           selection: str, poisson="__from_predictions__"
+                           ) -> Dict:
+        """The CLIENT-FACING agreement: Elo and Poisson only, the live
+        rule's own model inputs. No ML, no GoalsML, no feature-engineered
+        bookmaker signal (the live rule prices from its own snapshot). Stage
+        48. `poisson=None` is how the live rule says it dropped Poisson for a
+        team its fit has not seen."""
+        live = {"elo": predictions.get("elo") or {},
+                "poisson": (predictions.get("poisson") or {})
+                if poisson == "__from_predictions__" else (poisson or {})}
+        info = self._check_model_agreement(live, market_key, selection,
+                                           features_dict=None)
+        return {"card_agreement": info.get("agreement", ""),
+                "card_models_for": info.get("models_for", "")}
 
     def _check_model_agreement(self, predictions: Dict, market_key: str,
                                 selection: str,
