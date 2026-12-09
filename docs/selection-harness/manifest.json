@@ -1,4 +1,12 @@
 {
+ "config_overlay": {
+  "reason": "Stage 51 (s5.25 bundle): settings the cohort change adds, applied on top of every frozen day's own config so each replay measures the change and nothing else. Step 2: league strength E-ab + P-ab (registered a01f0f9, adopted ca4c3bb).",
+  "settings": {
+   "models.elo_season_regression": 0.33,
+   "models.league_strength": "season_offsets",
+   "models.poisson_league_offset_beta": 0.0026015
+  }
+ },
  "days": {
   "2026-11-28": {
    "caches": [

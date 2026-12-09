@@ -495,6 +495,26 @@ def stored_outputs(engine, day: str, at: _dt.datetime) -> dict:
 
 # ═══════════════════════════ RUN (container) ════════════════════════════
 
+def config_overlay() -> Dict[str, object]:
+    """The manifest's declared overlay: {dotted key: value}. Empty if none."""
+    if not MANIFEST.exists():
+        return {}
+    man = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    return dict((man.get("config_overlay") or {}).get("settings") or {})
+
+
+def apply_overlay(cfg: dict, overlay: Dict[str, object]) -> dict:
+    """Pure. `cfg` with each dotted key of `overlay` set (a copy)."""
+    out = json.loads(json.dumps(cfg))
+    for key, value in sorted(overlay.items()):
+        node = out
+        parts = key.split(".")
+        for p in parts[:-1]:
+            node = node.setdefault(p, {})
+        node[parts[-1]] = value
+    return out
+
+
 def run(day: str, frozen: pathlib.Path, work: pathlib.Path) -> dict:
     """Replay the day's `--picks --force` from its frozen inputs. Clock
     frozen at the pick step's start, network blocked, Telegram captured.
@@ -527,12 +547,21 @@ def run(day: str, frozen: pathlib.Path, work: pathlib.Path) -> dict:
     shutil.copy2(src / "db.sqlite", db)
     cfg = yaml.safe_load((src / "config.example.yaml").read_text(
         encoding="utf-8"))
+    # THE CONFIG OVERLAY (Stage 51): settings a cohort change adds, applied on
+    # top of EVERY day's frozen config, so a replay measures the change and
+    # nothing else the day's own config differed in. Declared, with its
+    # reason, in the manifest (`config_overlay`); HARNESS_NO_OVERLAY=1
+    # replays the frozen config alone, for the before/after comparison.
+    overlay = {} if os.environ.get("HARNESS_NO_OVERLAY") == "1"         else config_overlay()
+    cfg = apply_overlay(cfg, overlay)
     cfg.setdefault("database", {})["sqlite_path"] = str(db)
     cfg.setdefault("notifications", {})["telegram_enabled"] = True
     (work / "config" / "config.yaml").write_text(
         yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
-    shutil.copy2(src / "config.example.yaml",
-                 work / "config" / "config.example.yaml")
+    (work / "config" / "config.example.yaml").write_text(
+        yaml.safe_dump(apply_overlay(yaml.safe_load(
+            (src / "config.example.yaml").read_text(encoding="utf-8")),
+            overlay), sort_keys=False), encoding="utf-8")
 
     for k in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY",
               "TELEGRAM_OPERATOR_CHAT_ID"):
