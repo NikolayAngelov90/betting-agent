@@ -1,6 +1,11 @@
 # The bundled cohort change: specification (Stage 50 E, 2026-12-09)
 
-**STATUS: SPECIFICATION ONLY, NOT IMPLEMENTED.** It needs the owner's
+**STATUS: APPROVED 2026-12-09 WITH AMENDMENTS, AND IMPLEMENTED AS s5.25
+(Stage 51).** What shipped, with the amendments, is in
+`docs/findings-inventory.md` §16. The text below is the specification as it
+was submitted.
+
+**Original status: specification only, not implemented.** It needs the owner's
 approval before any code changes. Implementation is the next stage. Until
 then the live path is unchanged and the fingerprint stays
 `stage5_baseline_20260807.7a2a20` (s5.24).

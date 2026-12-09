@@ -278,7 +278,12 @@ from scripts.capture_critical import (
 #: imports only src.utils.redact at load; test_source_composition.py and
 #: test_stage50_studies.py import reporting-side study scripts that import
 #: nothing from src at load). All measurement only, never the card.
-CENSUS = {"files": 170, "capture_critical": 63, "not_critical": 107}
+#: RE-MEASURED 2026-12-09, Stage 51: files 170 -> 175. capture_critical 63 ->
+#: 66 (test_tie_break_order.py, test_oddspapi_anchor_live.py and
+#: test_composition_record.py, all through src.data.database); not_critical
+#: 107 -> 109 (test_league_strength_live.py, the models;
+#: test_oddspapi_client_text_guard.py, gated BY NODE, not by file).
+CENSUS = {"files": 175, "capture_critical": 66, "not_critical": 109}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -687,7 +692,13 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2026-12-09, Stage 48: +1 by node id, 0 removed:
     #       test_models_cache_miss.py::test_the_ML_vote_reaches_NO_client_
     #       facing_text, gated BY NAME (the card formatter).
-    assert len(gate) == 1567, (
+    #   2026-12-09, Stage 51 (s5.25): +42 by node id, 0 removed: 18 in
+    #       test_oddspapi_anchor_live.py (the anchor, the slate filter, the
+    #       degraded states), 12 in test_oddspapi_client_text_guard.py (the
+    #       section 9 guard, gated BY NAME), 7 in test_composition_record.py,
+    #       4 in test_tie_break_order.py, 1 in test_redaction_gate.py (the
+    #       DATABASE_URL guard never prints the value).
+    assert len(gate) == 1609, (
         f"the gating selection is {len(gate)}, recorded 1567 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
@@ -984,8 +995,14 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   test_source_composition.py (provider of a book, start/stop events,
     #   composition key, split, mixed) and 8 in test_stage50_studies.py (the
     #   league-strength and injury studies' pure helpers). Gate unchanged.
-    assert len(nong) == 1548, (
-        f"the non-gating selection is {len(nong)}, recorded 1548")
+    #   2026-12-09, Stage 51 (s5.25): +18 / -3 by node id. Added: 5 in
+    #   test_league_strength_live.py (the live Elo and Poisson equal the
+    #   study arm adopted), 4 in test_red_run_policy.py (an OddsPapi failure
+    #   alone never reddens), 4 in test_confident_value.py (the new tracked
+    #   keys), 3 in test_selection_harness.py, 1 each in test_oddspapi_probe.py
+    #   and test_readme_matches_config.py; the 3 removed are renames there.
+    assert len(nong) == 1563, (
+        f"the non-gating selection is {len(nong)}, recorded 1563")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

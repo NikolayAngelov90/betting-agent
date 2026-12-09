@@ -22,7 +22,8 @@ def _fake_measure(calls):
     def measure(cohort, today, start):
         calls.append((cohort, start))
         n = {"stage5_baseline_20260807.5bca73": 101,
-             "stage5_baseline_20260807.7a2a20": 3}[cohort]
+             "stage5_baseline_20260807.7a2a20": 3,
+             "stage5_baseline_20260807.c2768a": 7}[cohort]
         return {"cohort": cohort, "live": {"n": n},
                 "picks_per_priced_fixture": {"rate": 0.3 if n > 50 else 0.045},
                 "separation": cb.separation_progress(n, start, today)}
@@ -32,44 +33,47 @@ def _fake_measure(calls):
 def test_DRIVEN_each_cohort_is_measured_ON_ITS_OWN_and_reported_SIDE_BY_SIDE():
     calls = []
     r = cb.prospective_by_cohort(composition=lambda v: {},
-                                 today=dt.date(2026, 12, 2),
+                                 today=dt.date(2026, 12, 12),
                                  measure=_fake_measure(calls),
                                  disagreements=lambda since: {
                                      "disagreements": 0})
     assert [c for c, _s in calls] == [
-        "stage5_baseline_20260807.5bca73", "stage5_baseline_20260807.7a2a20"]
+        "stage5_baseline_20260807.5bca73", "stage5_baseline_20260807.7a2a20",
+        "stage5_baseline_20260807.c2768a"]
     assert len(set(c for c, _s in calls)) == len(calls), "a cohort measured twice"
-    assert [c is None for c, _s in calls] == [False, False], (
+    assert [c is None for c, _s in calls] == [False] * 3, (
         "a measurement with no cohort pools all")
-    assert list(r["cohorts"]) == ["s5.23", "s5.24"]
+    assert list(r["cohorts"]) == ["s5.23", "s5.24", "s5.25"]
     assert (r["cohorts"]["s5.23"]["live"]["n"],
             r["cohorts"]["s5.24"]["live"]["n"]) == (101, 3)
     assert r["pooled"] is False
-    # no figure anywhere in the report is the two cohorts' sum
+    # no figure anywhere in the report is a sum of two or three cohorts
     nums = re.findall(r"\b\d+\b", repr(r))
     assert "101" in nums, "anchor: the matcher sees the n's"
     assert "3" in nums
-    assert "104" not in nums, "a pooled n appears"
+    assert not {"104", "108", "111"} & set(nums), "a pooled n appears"
     # each cohort's registered sample is its OWN, from its own start
     for lbl, _v, start in cb.COHORTS_REPORTED:
         sep = r["cohorts"][lbl]["separation"]
         assert sep["targets"]["ceiling_53.7@50%"]["need"] == 865
-        assert sep["days"] == (dt.date(2026, 12, 2) - start).days + 1
+        assert sep["days"] == (dt.date(2026, 12, 12) - start).days + 1
 
 
 def test_no_CONCLUSION_before_the_first_full_week_closes():
     calls = []
     early = cb.prospective_by_cohort(composition=lambda v: {},
-                                 today=dt.date(2026, 12, 7),
+                                 today=dt.date(2026, 12, 21),
                                      measure=_fake_measure(calls),
                                      disagreements=lambda since: {
                                          "disagreements": 2, "since": since})
     assert early["weekly"]["conclusion"] is None
     assert "first full week" in early["weekly"]["why_no_conclusion"]
     w = early["weekly"]
-    assert (w["s5.24_picks_per_priced_fixture"],
-            w["s5.23_picks_per_priced_fixture"]) == (0.045, 0.3)
-    assert w["s5.24_reaches_registered_sample"], "no projected date"
+    # the CURRENT cohort against the one before it, never an older one
+    assert (w["s5.25_picks_per_priced_fixture"],
+            w["s5.24_picks_per_priced_fixture"]) == (0.045, 0.045)
+    assert not [k for k in w if k.startswith("s5.23")]
+    assert w["s5.25_reaches_registered_sample"], "no projected date"
 
 
 def _pooled_queries(src: str):
@@ -105,7 +109,8 @@ def test_the_REPORTED_cohorts_are_the_PINNED_ones():
     from tests.experiment_pins import (FROZEN_MODEL_VERSION,
                                        PREVIOUS_MODEL_VERSION)
     versions = [v for _l, v, _s in cb.COHORTS_REPORTED]
-    assert versions == [PREVIOUS_MODEL_VERSION, FROZEN_MODEL_VERSION]
+    assert versions[-2:] == [PREVIOUS_MODEL_VERSION, FROZEN_MODEL_VERSION]
+    assert len(versions) == len(set(versions))
 
 
 def test_the_WEEKLY_block_carries_the_SCORE_DISAGREEMENTS():

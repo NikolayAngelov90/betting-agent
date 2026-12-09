@@ -64,6 +64,13 @@ TRACKED_KEYS: List[str] = [
     "models.bayesian_weight_half_life_days",
     "models.bayesian_prior_strength",
     "models.ensemble_weights",
+    # Stage 51 (s5.25). `elo_season_regression` changes EVERY Elo rating and
+    # was tracked by nothing until now: a change to it would have moved picks
+    # and no fingerprint. The other two are the league-strength pair E-ab +
+    # P-ab, the mode and its fitted Poisson scale.
+    "models.elo_season_regression",
+    "models.league_strength",
+    "models.poisson_league_offset_beta",
     "betting.min_odds",
     "betting.max_odds",
     "betting.min_expected_value",
@@ -87,6 +94,9 @@ TRACKED_KEYS: List[str] = [
     "betting.confident_value.p_min",
     "betting.confident_value.require_agreement",
     "betting.confident_value.weights",
+    # Stage 51 (s5.25): where OddsPapi's Pinnacle may anchor 1X2. The list
+    # decides which fixtures can be picked at all.
+    "betting.confident_value.oddspapi_anchor_leagues",
 ]
 
 #: Bumped by hand only when the CODE path changes in a way config cannot express
@@ -1397,7 +1407,39 @@ TRACKED_KEYS: List[str] = [
 #:
 #:       RULE 8 EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS here because
 #:       the operator orders the bump; the argument is this entry.
-CODE_REVISION = "s5.24"
+#:
+#: s5.25 -- 2026-12-09. THE BUNDLE: every change that needed a cohort, in ONE
+#:       bump, because each bump restarts the count toward the registered
+#:       sample (docs/findings-inventory.md sections 9, 14, 16; the approved
+#:       specification is docs/bundle-cohort-change.md). THE SELECTION RULE
+#:       IS UNCHANGED: `confident_value`, P_min 0.54, price >= 1.70, the same
+#:       weights. Three things moved:
+#:
+#:       1. THE TIE-BREAK. Every "last N matches" query takes kickoff, then
+#:          match id ASCENDING (16 sites). Registered 2026-12-02; it is
+#:          production's observed order, and it moved nothing on the frozen
+#:          days.
+#:       2. LEAGUE STRENGTH, E-ab + P-ab (`models.league_strength:
+#:          season_offsets`). Elo regresses each league toward its OWN mean
+#:          at its own season boundary instead of every team toward 1500 on
+#:          1 January, and learns league offsets from European cross-league
+#:          results; Poisson scales expected goals by them on those matches.
+#:          Registered a01f0f9 before any result, adopted on its rule. It
+#:          moves the blended probability by at most 0.004 on the frozen days.
+#:       3. THE ODDSPAPI 1X2 ANCHOR for the nine leagues The Odds API does not
+#:          price. A fallback feed: an anchored slot is never re-anchored.
+#:          1X2 only (the O/U 2.5 re-validation, 3060829, found 32 comparable
+#:          markets against a registered minimum of 40). Those picks' price is
+#:          internal; the card shows "min 1.70".
+#:
+#:       Recorded live from this cohort on: each pick's and shadow pick's
+#:       anchor and price sources, and each day's price-source state. The
+#:       standard-rule shadow's population is unchanged.
+#:
+#:       RULE 8 EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS here because
+#:       the owner authorised the bump (2026-12-09, recorded in findings
+#:       inventory section 16); the argument is this entry.
+CODE_REVISION = "s5.25"
 
 
 def _stable(value: Any) -> Any:
