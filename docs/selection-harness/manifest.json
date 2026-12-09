@@ -1,7 +1,18 @@
 {
  "config_overlay": {
-  "reason": "Stage 51 (s5.25 bundle): settings the cohort change adds, applied on top of every frozen day's own config so each replay measures the change and nothing else. Step 2: league strength E-ab + P-ab (registered a01f0f9, adopted ca4c3bb).",
+  "reason": "Stage 51 (s5.25 bundle): settings the cohort change adds, applied on top of every frozen day's own config so each replay measures the change and nothing else. Step 2: league strength E-ab + P-ab (registered a01f0f9, adopted ca4c3bb). Step 3: the OddsPapi 1X2 anchor leagues.",
   "settings": {
+   "betting.confident_value.oddspapi_anchor_leagues": [
+    "austria/bundesliga",
+    "sweden/allsvenskan",
+    "norway/eliteserien",
+    "denmark/superliga",
+    "finland/veikkausliiga",
+    "poland/ekstraklasa",
+    "romania/liga-1",
+    "bulgaria/efbet-league",
+    "england/league-two"
+   ],
    "models.elo_season_regression": 0.33,
    "models.league_strength": "season_offsets",
    "models.poisson_league_offset_beta": 0.0026015
@@ -13,10 +24,7 @@
     "betting-models-386",
     "betting-models-388"
    ],
-   "config_digest": "e0cb52bf7ec8d040",
-   "discovery_order_digest": "71ea6c60ea7ade6148520d9e03dd1c0e441ec20135dd6c78d7e8a3fa7478666d",
-   "expected_hash": "0c696dd0035e0c68d1e8f12152a112170844698fdad78d8339abb32604cd297f",
-   "faithfulness": {
+   "change_vs_production": {
     "pick_runs": {
      "expected_differences": {
       "model_version": [
@@ -157,6 +165,122 @@
      "rows_stored": 49
     }
    },
+   "config_digest": "e0cb52bf7ec8d040",
+   "discovery_order_digest": "71ea6c60ea7ade6148520d9e03dd1c0e441ec20135dd6c78d7e8a3fa7478666d",
+   "expected_hash": "0c696dd0035e0c68d1e8f12152a112170844698fdad78d8339abb32604cd297f",
+   "faithfulness": {
+    "pick_runs": {
+     "expected_differences": {
+      "model_version": [
+       [
+        "stage5_baseline_20260807.5bca73",
+        "stage5_baseline_20260807.7a2a20"
+       ]
+      ]
+     },
+     "fields": 8,
+     "fields_exact": [
+      "analysis_errors",
+      "fixtures_evaluated",
+      "fixtures_on_slate",
+      "model_version",
+      "outcome",
+      "pick_date",
+      "picks_saved",
+      "selection_mode"
+     ],
+     "fields_off": {},
+     "max_abs_diff": 0.0,
+     "missing_rows": [],
+     "rows_replayed": 1,
+     "rows_stored": 1
+    },
+    "picks": {
+     "expected_differences": {
+      "model_version": [
+       [
+        "stage5_baseline_20260807.5bca73",
+        "stage5_baseline_20260807.7a2a20"
+       ]
+      ]
+     },
+     "fields": 27,
+     "fields_exact": [
+      "_k",
+      "confidence",
+      "disposition",
+      "evidence_status",
+      "expected_value",
+      "is_paper",
+      "kelly_stake_percentage",
+      "league",
+      "market",
+      "market_books",
+      "market_probability",
+      "match_id",
+      "match_name",
+      "model_agreement",
+      "model_market",
+      "model_probability",
+      "model_selection",
+      "model_version",
+      "odds",
+      "pick_date",
+      "pre_claude_ev",
+      "predicted_probability",
+      "review_action",
+      "review_reason",
+      "risk_level",
+      "selection",
+      "used_fallback_odds"
+     ],
+     "fields_off": {},
+     "max_abs_diff": 0.0,
+     "missing_rows": [],
+     "rows_replayed": 15,
+     "rows_stored": 15
+    },
+    "shadow_picks": {
+     "expected_differences": {
+      "live_model_version": [
+       [
+        "stage5_baseline_20260807.5bca73",
+        "stage5_baseline_20260807.7a2a20"
+       ]
+      ]
+     },
+     "fields": 12,
+     "fields_exact": [
+      "is_forced",
+      "live_model_version",
+      "market",
+      "match_id",
+      "model_agreement",
+      "odds",
+      "pick_date",
+      "rule",
+      "selection"
+     ],
+     "fields_off": {
+      "confidence": {
+       "match": 47,
+       "mismatch": 2
+      },
+      "expected_value": {
+       "match": 47,
+       "mismatch": 2
+      },
+      "predicted_probability": {
+       "match": 47,
+       "mismatch": 2
+      }
+     },
+     "max_abs_diff": 0.00010000000000000286,
+     "missing_rows": [],
+     "rows_replayed": 49,
+     "rows_stored": 49
+    }
+   },
    "input_counts": {
     "api_budget": 119,
     "injuries": 215,
@@ -218,6 +342,7 @@
     "probability_calibration.json"
    ],
    "picks_start": "2026-11-28T09:05:15",
+   "production_code_hash": "75f3e6ffa1e51c88d87cc20a15c5f559d6aa827495ed00faf51a7907510a7578",
    "run_id": 46126153908,
    "sha": "336d13310b2dd937d487332002407d0afcae3d71",
    "shape": "PICKS_MADE, s5.23, several picks (15)"
@@ -227,10 +352,7 @@
     "betting-models-390",
     null
    ],
-   "config_digest": "49dd99332fe12160",
-   "discovery_order_digest": "9ea485662d9f0458ae1231ae160e84e696b65bb846f7d57afd1f7570c4ba1bf9",
-   "expected_hash": "e04352185980b6004354c6dcbdfc431987d7485a5bdea8a2c20368cf876ac162",
-   "faithfulness": {
+   "change_vs_production": {
     "pick_runs": {
      "expected_differences": {
       "model_version": [
@@ -359,6 +481,122 @@
      "rows_stored": 67
     }
    },
+   "config_digest": "49dd99332fe12160",
+   "discovery_order_digest": "9ea485662d9f0458ae1231ae160e84e696b65bb846f7d57afd1f7570c4ba1bf9",
+   "expected_hash": "e04352185980b6004354c6dcbdfc431987d7485a5bdea8a2c20368cf876ac162",
+   "faithfulness": {
+    "pick_runs": {
+     "expected_differences": {
+      "model_version": [
+       [
+        "stage5_baseline_20260807.5bca73",
+        "stage5_baseline_20260807.7a2a20"
+       ]
+      ]
+     },
+     "fields": 8,
+     "fields_exact": [
+      "analysis_errors",
+      "fixtures_evaluated",
+      "fixtures_on_slate",
+      "model_version",
+      "outcome",
+      "pick_date",
+      "picks_saved",
+      "selection_mode"
+     ],
+     "fields_off": {},
+     "max_abs_diff": 0.0,
+     "missing_rows": [],
+     "rows_replayed": 1,
+     "rows_stored": 1
+    },
+    "picks": {
+     "expected_differences": {
+      "model_version": [
+       [
+        "stage5_baseline_20260807.5bca73",
+        "stage5_baseline_20260807.7a2a20"
+       ]
+      ]
+     },
+     "fields": 27,
+     "fields_exact": [
+      "_k",
+      "confidence",
+      "disposition",
+      "evidence_status",
+      "expected_value",
+      "is_paper",
+      "kelly_stake_percentage",
+      "league",
+      "market",
+      "market_books",
+      "market_probability",
+      "match_id",
+      "match_name",
+      "model_agreement",
+      "model_market",
+      "model_probability",
+      "model_selection",
+      "model_version",
+      "odds",
+      "pick_date",
+      "pre_claude_ev",
+      "predicted_probability",
+      "review_action",
+      "review_reason",
+      "risk_level",
+      "selection",
+      "used_fallback_odds"
+     ],
+     "fields_off": {},
+     "max_abs_diff": 0.0,
+     "missing_rows": [],
+     "rows_replayed": 3,
+     "rows_stored": 3
+    },
+    "shadow_picks": {
+     "expected_differences": {
+      "live_model_version": [
+       [
+        "stage5_baseline_20260807.5bca73",
+        "stage5_baseline_20260807.7a2a20"
+       ]
+      ]
+     },
+     "fields": 12,
+     "fields_exact": [
+      "is_forced",
+      "live_model_version",
+      "market",
+      "match_id",
+      "model_agreement",
+      "odds",
+      "pick_date",
+      "rule",
+      "selection"
+     ],
+     "fields_off": {
+      "confidence": {
+       "match": 55,
+       "mismatch": 12
+      },
+      "expected_value": {
+       "match": 55,
+       "mismatch": 12
+      },
+      "predicted_probability": {
+       "match": 55,
+       "mismatch": 12
+      }
+     },
+     "max_abs_diff": 0.0039000000000000007,
+     "missing_rows": [],
+     "rows_replayed": 67,
+     "rows_stored": 67
+    }
+   },
    "input_counts": {
     "api_budget": 121,
     "injuries": 215,
@@ -412,6 +650,7 @@
    "output_hash": "cd991efcc89fc7c3d481e097c20115a8ae9a8f3cfd759362e39c41032b4a1af8",
    "overlay_files": [],
    "picks_start": "2026-11-29T12:19:36",
+   "production_code_hash": "cf4d5d25fab3ac959ff780afb4dfcf58688f7f671a4d93ebe15862c8ea802bf5",
    "run_id": 46260610558,
    "sha": "71e2bba2470c9f6eec7deac49df76ecd1efcf36e",
    "shape": "PICKS_MADE with limited prices (API-Football suspended that morning), s5.23, 3 picks"
@@ -421,10 +660,7 @@
     "betting-models-395",
     "betting-models-397"
    ],
-   "config_digest": "08a408e4009ef241",
-   "discovery_order_digest": "f36cb1bd54b01c54fb69afdbafe514afe45db9158e3cecef15855d81ffe143b6",
-   "expected_hash": "8a3060fdace2dc768b49eb9ec1f8c6eff51ffbda255af0cf95400cd07d9cc814",
-   "faithfulness": {
+   "change_vs_production": {
     "pick_runs": {
      "expected_differences": {},
      "fields": 8,
@@ -483,6 +719,63 @@
       }
      },
      "max_abs_diff": 0.004899999999999988,
+     "missing_rows": [],
+     "rows_replayed": 16,
+     "rows_stored": 16
+    }
+   },
+   "config_digest": "08a408e4009ef241",
+   "discovery_order_digest": "f36cb1bd54b01c54fb69afdbafe514afe45db9158e3cecef15855d81ffe143b6",
+   "expected_hash": "8a3060fdace2dc768b49eb9ec1f8c6eff51ffbda255af0cf95400cd07d9cc814",
+   "faithfulness": {
+    "pick_runs": {
+     "expected_differences": {},
+     "fields": 8,
+     "fields_exact": [
+      "analysis_errors",
+      "fixtures_evaluated",
+      "fixtures_on_slate",
+      "model_version",
+      "outcome",
+      "pick_date",
+      "picks_saved",
+      "selection_mode"
+     ],
+     "fields_off": {},
+     "max_abs_diff": 0.0,
+     "missing_rows": [],
+     "rows_replayed": 1,
+     "rows_stored": 1
+    },
+    "picks": {
+     "expected_differences": {},
+     "fields": 0,
+     "fields_exact": [],
+     "fields_off": {},
+     "max_abs_diff": 0.0,
+     "missing_rows": [],
+     "rows_replayed": 0,
+     "rows_stored": 0
+    },
+    "shadow_picks": {
+     "expected_differences": {},
+     "fields": 12,
+     "fields_exact": [
+      "confidence",
+      "expected_value",
+      "is_forced",
+      "live_model_version",
+      "market",
+      "match_id",
+      "model_agreement",
+      "odds",
+      "pick_date",
+      "predicted_probability",
+      "rule",
+      "selection"
+     ],
+     "fields_off": {},
+     "max_abs_diff": 0.0,
      "missing_rows": [],
      "rows_replayed": 16,
      "rows_stored": 16
@@ -548,9 +841,306 @@
     "retrain_provenance.json"
    ],
    "picks_start": "2026-12-02T08:48:49",
+   "production_code_hash": "6b0bf3eeb9292c119d3b152cb3548338521be91b5e8674ba5f7147f95856c84c",
    "run_id": 46841949073,
    "sha": "7138271f5f92860d81683b53a52cfa1d3974f578",
    "shape": "16 fixtures, NONE_QUALIFIED, s5.24"
+  },
+  "2026-12-06": {
+   "caches": [
+    "betting-models-402",
+    "betting-models-404"
+   ],
+   "change_vs_production": {
+    "pick_runs": {
+     "expected_differences": {},
+     "fields": 8,
+     "fields_exact": [
+      "analysis_errors",
+      "fixtures_on_slate",
+      "model_version",
+      "outcome",
+      "pick_date",
+      "selection_mode"
+     ],
+     "fields_off": {
+      "fixtures_evaluated": {
+       "match": 0,
+       "mismatch": 1
+      },
+      "picks_saved": {
+       "match": 0,
+       "mismatch": 1
+      }
+     },
+     "max_abs_diff": 22,
+     "missing_rows": [],
+     "rows_replayed": 1,
+     "rows_stored": 1
+    },
+    "picks": {
+     "expected_differences": {},
+     "fields": 27,
+     "fields_exact": [
+      "_k",
+      "disposition",
+      "evidence_status",
+      "is_paper",
+      "kelly_stake_percentage",
+      "league",
+      "market",
+      "market_books",
+      "market_probability",
+      "match_id",
+      "match_name",
+      "model_agreement",
+      "model_market",
+      "model_selection",
+      "model_version",
+      "odds",
+      "pick_date",
+      "review_action",
+      "review_reason",
+      "risk_level",
+      "selection",
+      "used_fallback_odds"
+     ],
+     "fields_off": {
+      "confidence": {
+       "match": 0,
+       "mismatch": 3
+      },
+      "expected_value": {
+       "match": 0,
+       "mismatch": 3
+      },
+      "model_probability": {
+       "match": 0,
+       "mismatch": 3
+      },
+      "pre_claude_ev": {
+       "match": 0,
+       "mismatch": 3
+      },
+      "predicted_probability": {
+       "match": 0,
+       "mismatch": 3
+      }
+     },
+     "max_abs_diff": 0.002700000000000001,
+     "missing_rows": [
+      {
+       "key": "54816|1X2|Home Win",
+       "only_in": "got"
+      }
+     ],
+     "rows_replayed": 4,
+     "rows_stored": 3
+    },
+    "shadow_picks": {
+     "expected_differences": {},
+     "fields": 12,
+     "fields_exact": [
+      "is_forced",
+      "live_model_version",
+      "market",
+      "match_id",
+      "odds",
+      "pick_date",
+      "rule",
+      "selection"
+     ],
+     "fields_off": {
+      "confidence": {
+       "match": 8,
+       "mismatch": 39
+      },
+      "expected_value": {
+       "match": 8,
+       "mismatch": 39
+      },
+      "model_agreement": {
+       "match": 46,
+       "mismatch": 1
+      },
+      "predicted_probability": {
+       "match": 8,
+       "mismatch": 39
+      }
+     },
+     "max_abs_diff": 0.0092,
+     "missing_rows": [],
+     "rows_replayed": 47,
+     "rows_stored": 47
+    }
+   },
+   "config_digest": "dc247a0e14cec758",
+   "discovery_order_digest": "623618a2f16ccd52360ee18f55c4ba93958edbcb08fe21672318a6dff866df77",
+   "expected_hash": "2a971bbd68f7ad34ece4d30fc137048baf5e87684118ae855caac0d50307fa13",
+   "faithfulness": {
+    "pick_runs": {
+     "expected_differences": {},
+     "fields": 8,
+     "fields_exact": [
+      "analysis_errors",
+      "fixtures_evaluated",
+      "fixtures_on_slate",
+      "model_version",
+      "outcome",
+      "pick_date",
+      "picks_saved",
+      "selection_mode"
+     ],
+     "fields_off": {},
+     "max_abs_diff": 0.0,
+     "missing_rows": [],
+     "rows_replayed": 1,
+     "rows_stored": 1
+    },
+    "picks": {
+     "expected_differences": {},
+     "fields": 27,
+     "fields_exact": [
+      "_k",
+      "confidence",
+      "disposition",
+      "evidence_status",
+      "expected_value",
+      "is_paper",
+      "kelly_stake_percentage",
+      "league",
+      "market",
+      "market_books",
+      "market_probability",
+      "match_id",
+      "match_name",
+      "model_agreement",
+      "model_market",
+      "model_probability",
+      "model_selection",
+      "model_version",
+      "odds",
+      "pick_date",
+      "pre_claude_ev",
+      "predicted_probability",
+      "review_action",
+      "review_reason",
+      "risk_level",
+      "selection",
+      "used_fallback_odds"
+     ],
+     "fields_off": {},
+     "max_abs_diff": 0.0,
+     "missing_rows": [],
+     "rows_replayed": 3,
+     "rows_stored": 3
+    },
+    "shadow_picks": {
+     "expected_differences": {},
+     "fields": 12,
+     "fields_exact": [
+      "is_forced",
+      "live_model_version",
+      "market",
+      "match_id",
+      "odds",
+      "pick_date",
+      "rule",
+      "selection"
+     ],
+     "fields_off": {
+      "confidence": {
+       "match": 39,
+       "mismatch": 8
+      },
+      "expected_value": {
+       "match": 39,
+       "mismatch": 8
+      },
+      "model_agreement": {
+       "match": 46,
+       "mismatch": 1
+      },
+      "predicted_probability": {
+       "match": 39,
+       "mismatch": 8
+      }
+     },
+     "max_abs_diff": 0.0092,
+     "missing_rows": [],
+     "rows_replayed": 47,
+     "rows_stored": 47
+    }
+   },
+   "input_counts": {
+    "api_budget": 127,
+    "injuries": 215,
+    "injury_observations": 10358,
+    "matches": 44142,
+    "odds": 640963,
+    "odds_snapshots": 313526,
+    "oddspapi_probe": 9867,
+    "oddspapi_probe_runs": 5,
+    "pick_observations": 4036,
+    "pick_runs": 32,
+    "players": 3871,
+    "saved_picks": 3092,
+    "shadow_picks": 527,
+    "teams": 1505
+   },
+   "input_digests": {
+    "api_budget": "191e024eb4619ed566ca7ac5e1cd7ec8e27a9de481864f3bacb19bd64e23387e",
+    "injuries": "2787d9e0408d353fbf9b4d8f98d5b2f5dbed06e6f10b3adb8110b5d5e4847784",
+    "injury_observations": "6b88fa09c041809bdcef40246c406498c4a3fdc967dc8900279759df08eb9331",
+    "matches": "b2a18dec6f91f5ee7fb1c88297f6a55b6ec9ee5c9e3ee5ee84e4babf6bcaedb3",
+    "odds": "2a44d628668d02adb1e9363190d76247b6ceb7d790079fc18337fc1b172bb1ae",
+    "odds_snapshots": "30f9ada771c73e4d92df84b1aaf42b62af169ae3b03a3102bab066731b59063d",
+    "oddspapi_probe": "7dc0d121fe574c82d314427f10bc875a5142dd71e21b6d2a4f03b0a2483da76e",
+    "oddspapi_probe_runs": "b8162b3f2a5255524a38b567b6c38f701b8add0b2e8a8be76472c80a3da7ef22",
+    "pick_observations": "da8d7cb5d97e9dbfb04ed7d11f1b9d7782da356251181fc2f7aa9fe72173bb09",
+    "pick_runs": "38164650fba3eb33a40371ad93b5941f50b7b1c59e396f1728fa61fee40e3cd3",
+    "players": "791b376492310daeb28447ce426ded6b4a158cbcac056422a6562edd3daecbf5",
+    "saved_picks": "a2fe4a651a438b43e1dec585e8142c1c2aac818f6e26dc49389f6c831773a135",
+    "shadow_picks": "70ea28a792f7a070845abd043c518821ee32d8024ca76f177f339b69b164a6d1",
+    "teams": "eef8952fa32f4e186502812f52dac1690eca55df01416264cf75e41684d1c55b"
+   },
+   "models_digest": {
+    "bayesian_weights.json": "adbdd9d9ac86a232",
+    "calibration.json": "683b2b7e84dade37",
+    "cold_streak_alerted_date.txt": "f7f6076e9bcd47f5",
+    "ensemble_loss_weights.json": "e54a9136546c9b65",
+    "ev_threshold.json": "dcdba68f25c1b4c2",
+    "feature_list.json": "101014105da76644",
+    "goals_model.pkl": "7076c26e40c895ea",
+    "goals_model.sig": "5a589bc197783555",
+    "match_history.parquet": "991a1f51f3bc522b",
+    "match_history.parquet.lock": "e3b0c44298fc1c14",
+    "match_history_meta.json": "d28215b4bee1d8a5",
+    "ml_models.pkl": "d2aea3eb46651392",
+    "ml_models.sig": "2a162fc8244b9ee7",
+    "model_accuracies.json": "59e07b718a917196",
+    "no_picks_notice_date.txt": "e90c73e27bd79b14",
+    "pick_calibration.json": "b7392671e4b53d7d",
+    "picks_sent_date.txt": "5f535dda81b1c5d0",
+    "probability_calibration.json": "0ebf133c4921c95c",
+    "retrain_provenance.json": "06a637acdc724afa",
+    "theodds_credits.json": "2824c375438b7c60"
+   },
+   "output_hash": "8e5185ca27e8f6f7d9403b5b5ea601144d5212aa4c011e91213d3947c3a5f00f",
+   "overlay_files": [
+    "ml_models.pkl",
+    "ml_models.sig",
+    "goals_model.pkl",
+    "goals_model.sig",
+    "feature_list.json",
+    "retrain_provenance.json",
+    "probability_calibration.json"
+   ],
+   "picks_start": "2026-12-06T08:51:38",
+   "production_code_hash": "2001b19e6514d64a02a70d7aaef3dca279a140c6c71aa62ddd0ba26446905815",
+   "run_id": 47628250706,
+   "sha": "8894892f8d2b35420dd94d7a101352060f41da7a",
+   "shape": "s5.24, 22 fixtures in leagues The Odds API does not price with an OddsPapi 1X2 pull (Stage 51 step 3: the s5.25 anchor's differential day)"
   }
  },
  "engine_ties": "asc",
@@ -565,6 +1155,17 @@
    },
    "reason": "League strength E-ab + P-ab via the config overlay. Elo/Poisson probabilities change on every fixture (the per-league season regression moves every rating); blended max |dp| 0.0028 / 0.0020 / 0.0026 on 11-28 / 11-29 / 12-02; no leg crosses p_min 0.54 or the 1.70 floor; 11-28 swaps one pick within one fixture (Home Win -> Over 2.5, the highest-p qualifying leg changed), 11-29 and 12-02 keep their picks; card text differs on 11-28 (Conf/EV, pick order, the swap) and 11-29 (one Conf/EV line). Step 1 (tie-break) reproduced every recorded hash before this.",
    "step": "Stage 51 step 2"
+  },
+  {
+   "date": "2026-12-09",
+   "output_hashes": {
+    "2026-11-28": "3aba289ea9b9",
+    "2026-11-29": "cd991efcc89f",
+    "2026-12-02": "2f05c04119fc",
+    "2026-12-06": "8e5185ca27e8"
+   },
+   "reason": "OddsPapi 1X2 anchor. 11-28, 11-29 and 12-02 are UNCHANGED: their frozen inputs hold no OddsPapi row. 12-06 is a NEW day, 22 fixtures in leagues The Odds API does not price: the production code (s5.24) evaluates 47 fixtures and makes 3 picks, reproducing production on every pick field; the new code evaluates 69 and makes 4 (UTA Arad vs FC Voluntari, Home Win, shown as 'min 1.70'). The other three picks are the same, their probabilities moved by step 2 (max 0.0040). Shadow picks: the same 47 fixtures. Faithfulness is measured on the production code again: step 2's re-record had measured it on the changed code.",
+   "step": "Stage 51 step 3"
   }
  ]
 }
