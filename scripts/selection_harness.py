@@ -758,13 +758,13 @@ def run(day: str, frozen: pathlib.Path, work: pathlib.Path) -> dict:
     # that moved only because the record was added is told apart from one that
     # moved because a pick did (`output_hash` of the rest is unchanged).
     if hasattr(ShadowPick, "anchor_source"):
-        src = ("anchor_source", "taken_source")
+        comp = ("anchor_source", "taken_source")
         out["composition"] = {
             "picks": canonical(rows(SavedPick, "created_at"),
-                               ("match_id", "selection") + src,
+                               ("match_id", "selection") + comp,
                                ("match_id",)),
             "shadow_picks": canonical(rows(ShadowPick, "created_at"),
-                                      ("match_id", "selection") + src,
+                                      ("match_id", "selection") + comp,
                                       ("match_id",)),
             "price_sources": [r.get("price_sources") for r in
                               rows(PickRun, "recorded_at")]}
