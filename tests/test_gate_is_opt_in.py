@@ -273,7 +273,12 @@ from scripts.capture_critical import (
 #: RE-MEASURED 2026-12-09, Stage 49: files 166 -> 167, not_critical 103 ->
 #: 104 (test_model_weights_study.py imports scripts.model_weights_study,
 #: which imports nothing from src at load).
-CENSUS = {"files": 167, "capture_critical": 63, "not_critical": 104}
+#: RE-MEASURED 2026-12-09, Stage 50: files 167 -> 170, not_critical 104 ->
+#: 107 (test_oddspapi_closing.py imports scripts.oddspapi_closing, which
+#: imports only src.utils.redact at load; test_source_composition.py and
+#: test_stage50_studies.py import reporting-side study scripts that import
+#: nothing from src at load). All measurement only, never the card.
+CENSUS = {"files": 170, "capture_critical": 63, "not_critical": 107}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -973,8 +978,14 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2026-12-09, Stage 50 A1: +5 by node id, 0 removed, all in
     #   test_oddspapi_probe.py (totals by OddsPapi marketId, the real path
     #   shapes of bookings / first-half / Asian lines as controls).
-    assert len(nong) == 1530, (
-        f"the non-gating selection is {len(nong)}, recorded 1530")
+    #   2026-12-09, Stage 50 A2/B/C/D: +18 by node id, 0 removed -- 5 in
+    #   test_oddspapi_closing.py (market mapping, the last ACTIVE entry at
+    #   or before kickoff, CLV, synthetic prices only), 5 in
+    #   test_source_composition.py (provider of a book, start/stop events,
+    #   composition key, split, mixed) and 8 in test_stage50_studies.py (the
+    #   league-strength and injury studies' pure helpers). Gate unchanged.
+    assert len(nong) == 1548, (
+        f"the non-gating selection is {len(nong)}, recorded 1548")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

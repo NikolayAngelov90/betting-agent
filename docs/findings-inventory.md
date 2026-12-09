@@ -1223,3 +1223,65 @@ the cron: it landed at 11:14 UTC that day, after the 11:00 slot.
 
   The specification is `docs/bundle-cohort-change.md`. It is to be written
   and approved before any implementation.
+
+## 15. Stage 50: OddsPapi fixes, league strength, injuries, the composition guard (2026-12-09)
+
+Nothing here changed the live path. The fingerprint stays
+`stage5_baseline_20260807.7a2a20` (s5.24). Figures that rest on provider data
+whose terms do not license publication are in the private reports folder;
+this section holds decisions, methods and coverage.
+
+* **A1: the OddsPapi totals parser (447375a).**
+  * Totals are now read by explicit marketId (the four full-time goal lines),
+    no longer by a path ending in `/totals`.
+  * The cause: Pinnacle's bookings totals share the goals path and line
+    label. Five of the six bad markets matched a bookings market price for
+    price; the sixth fixture is unsettled.
+  * The re-run agreement is in the addendum to `docs/oddspapi-day7-report.md`.
+    Totals still do NOT enter the bundle (§14).
+* **A2: closing prices from `/v4/historical-odds`.**
+  * `scripts/oddspapi_closing.py` writes the private table `oddspapi_closing`
+    (`src/data/models.py`, `OddsPapiClosing`; RLS on through
+    `create_tables_with_rls`; the live RLS check passes).
+  * Rule: the last ACTIVE pre-kickoff Pinnacle entry for the pick's own
+    market and outcome. One call per fixture, 5 s apart; the first refusal
+    stops the run. No billable call is made, so only fixtures the probe
+    already matched (from 2026-12-02) are looked up.
+  * **Stored: 174 rows** (9 live picks, 165 shadow picks) from 165 fixtures,
+    all in the s5.24 cohort.
+  * CLV for s5.24 is reported in aggregate, privately. Measurement only:
+    nothing reaches the card, and `odds_api.closing_line_capture` stays
+    retired.
+* **B: league strength.** Registered at b336ad4, before any result.
+  * **All five candidates PASS** the registered rule
+    (`docs/league-strength-study-results.md`).
+  * The held-out backtest changes a handful of picks in three months, and
+    performance cannot be told apart from the current models.
+  * **The choice of which candidate ships** is the owner's, on
+    `docs/bundle-cohort-change.md` item 3 (recommended: E-b + P-b).
+* **C: injuries.** Registered at 9f548fb, before any result.
+  * **NOT EVALUABLE, so NOT PASSED** (`docs/injury-study-results.md`): no test
+    month reached 300 training matches.
+  * No producer was built, and nothing enters the bundle.
+* **D: the price-source composition guard.**
+  * `scripts/source_composition.py`, reporting side. Per pick and shadow pick
+    it derives the anchor's provider and the providers of the taken price's
+    books, from the odds stored before the pick.
+  * It FLAGS a provider that starts or stops returning data inside a cohort,
+    and it SPLITS a cohort's figures by composition.
+  * Recording the composition at pick time would change the live path, so
+    that belongs to a cohort change.
+  * **On today's data:**
+    * **s5.23 is MIXED.** The Odds API stopped and started twice inside it
+      (stopped 11-16, started 11-20, stopped 11-23, started 11-29), and
+      API-Football stopped on 11-29. Its picks are anchored by both
+      providers; a pooled s5.23 figure pools two compositions.
+    * **s5.24 is a single composition** (The Odds API only), with no events.
+  * The per-composition figures are private.
+* **E: the bundle specification.** It is `docs/bundle-cohort-change.md`,
+  NOT implemented, and awaits the owner's approval.
+  * It holds: the OddsPapi 1X2 anchor (the card shows "min 1.70", never an
+    OddsPapi price), the tie-break, one league-strength pair, and no injury
+    feature.
+  * It records one gap found while writing it: `models.elo_season_regression`
+    changes every Elo rating but is not in `TRACKED_KEYS`. The bundle adds it.
