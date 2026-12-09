@@ -3479,8 +3479,10 @@ class FootballBettingAgent:
             if i % 50 == 0:
                 logger.info(f"  Tuning: {i}/{len(outcomes)} 1X2 picks processed")
 
-            poisson_pred = self.predictor.poisson.predict(home_id, away_id, league=league)
-            elo_pred = self.predictor.elo.predict(home_id, away_id)
+            _delta = self.predictor.elo.league_delta(home_id, away_id, league)
+            poisson_pred = self.predictor.poisson.predict(
+                home_id, away_id, league=league, strength_delta=_delta)
+            elo_pred = self.predictor.elo.predict(home_id, away_id, league=league)
 
             # --- Accuracy ---
             for model_name, pred in [("poisson", poisson_pred), ("elo", elo_pred)]:

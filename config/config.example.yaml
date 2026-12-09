@@ -128,6 +128,27 @@ models:
   # paired bootstrap 95% CI [+0.0028, +0.0098] — significant.
   # The model was being starved of data, not kept fresh.
   strength_half_life_days: 540
+  # Elo between-season regression factor. 0.33 has been the code default
+  # since Stage 5; written here at s5.25 (Stage 51) because it changes every
+  # Elo rating and was not tracked by the fingerprint until then.
+  elo_season_regression: 0.33
+  # League strength, s5.25 (Stage 51 step 2): E-ab + P-ab, registered in
+  # docs/league-strength-combination-registration.md (a01f0f9) and ADOPTED
+  # on its registered rule (docs/league-strength-combination-results.md).
+  #   none           = the s5.24 Elo: every rating pulled toward 1500 when
+  #                    the calendar year changes; no league offsets.
+  #   season_offsets = each league's teams regress toward that league's mean
+  #                    at its own season boundary (1 Jan for the three
+  #                    calendar-year leagues, 1 Jul otherwise), and league
+  #                    offsets learned from UEFA cross-league results are
+  #                    added on cross-league matches only.
+  league_strength: season_offsets
+  # P-ab: on a cross-league match Poisson scales expected goals by
+  # exp(+/-beta * (o_home - o_away)). beta is the registered maximum-
+  # likelihood fit on cross-league matches before 2026-07-01, the start of
+  # the current season. REFIT at the next season boundary (2027-07-01), with
+  # a record; 0 disables the scaling.
+  poisson_league_offset_beta: 0.0026015
   # REMOVED 2026-10-20 — `weather_features_enabled` and the whole weather
   # producer were deleted. The six `weather_*` keys were computed on every
   # live fixture and read by nothing: training skipped them, and at predict
