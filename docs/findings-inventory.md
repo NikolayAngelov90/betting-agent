@@ -1285,3 +1285,29 @@ this section holds decisions, methods and coverage.
     feature.
   * It records one gap found while writing it: `models.elo_season_regression`
     changes every Elo rating but is not in `TRACKED_KEYS`. The bundle adds it.
+
+## 16. Stage 51: the bundle, s5.24 -> s5.25 (authorised 2026-12-09, the owner's)
+
+**Authorisations, recorded 2026-12-09:**
+* **The bundle specification `docs/bundle-cohort-change.md` is APPROVED,**
+  with these amendments:
+  * league strength: E-b + P-b is primary, and E-c and P-c are rejected.
+    The combination E-a + E-b + P-b is registered and tested first
+    (`docs/league-strength-combination-registration.md`);
+  * OddsPapi O/U 2.5 is included only if it passes a re-validation
+    registered first (`docs/oddspapi-ou25-revalidation-registration.md`);
+  * the OddsPapi pull moves before selection, and the post-card probe folds
+    into it;
+  * composition is recorded live on every pick and shadow pick.
+* **The s5.24 -> s5.25 bump is AUTHORISED.**
+  * Invariant 6b and the four revision pins update in the same commit as the
+    bump.
+  * `models.elo_season_regression` joins `TRACKED_KEYS` in that commit.
+
+**How it ships:**
+* **On the branch `stage51-bundle`.** No live-path change reaches main
+  before the single merge that bumps the fingerprint.
+* **The merge window:** after that day's card is recorded and before the
+  next 10:30 dispatch, with the gate, clock purity and the harness green.
+  No manual dispatch.
+* **s5.24 closes with the last card it produced.**
