@@ -331,7 +331,7 @@
     "retrain_provenance.json": "404f75e0595caf6a",
     "theodds_credits.json": "72fe857d13e02f9c"
    },
-   "output_hash": "3aba289ea9b9bb2661e33fde8fb22bf167a3bb67f29f07c377bad5f6a9d343f5",
+   "output_hash": "6f0ef74ddcb2dde56958550f07b51ced0aeb5a5692b4e08104fc1a0f9cf78c58",
    "overlay_files": [
     "ml_models.pkl",
     "ml_models.sig",
@@ -647,7 +647,7 @@
     "retrain_provenance.json": "404f75e0595caf6a",
     "theodds_credits.json": "c0c291bfaadd08cd"
    },
-   "output_hash": "cd991efcc89fc7c3d481e097c20115a8ae9a8f3cfd759362e39c41032b4a1af8",
+   "output_hash": "1534c6d2729b64b7b61f6fba5f54a19d0c5d853d79cee500a8fc3b230959b5a6",
    "overlay_files": [],
    "picks_start": "2026-11-29T12:19:36",
    "production_code_hash": "cf4d5d25fab3ac959ff780afb4dfcf58688f7f671a4d93ebe15862c8ea802bf5",
@@ -831,7 +831,7 @@
     "retrain_provenance.json": "03b2667b61976ae5",
     "theodds_credits.json": "371c99dd6c8e4f69"
    },
-   "output_hash": "2f05c04119fcb3be01322f09ec5031b8c2064d88e23ef3a6fd6983c28bca28b5",
+   "output_hash": "1aa443d836920c4c1c475abcaa0ad063937456f0f2b0d223e72632134efb72ae",
    "overlay_files": [
     "ml_models.pkl",
     "ml_models.sig",
@@ -1126,7 +1126,7 @@
     "retrain_provenance.json": "06a637acdc724afa",
     "theodds_credits.json": "2824c375438b7c60"
    },
-   "output_hash": "8e5185ca27e8f6f7d9403b5b5ea601144d5212aa4c011e91213d3947c3a5f00f",
+   "output_hash": "da17f8bfc90e5249f343298b256005d5aa5357c76f8c0ea9c545ab5049b2fbd9",
    "overlay_files": [
     "ml_models.pkl",
     "ml_models.sig",
@@ -1166,6 +1166,17 @@
    },
    "reason": "OddsPapi 1X2 anchor. 11-28, 11-29 and 12-02 are UNCHANGED: their frozen inputs hold no OddsPapi row. 12-06 is a NEW day, 22 fixtures in leagues The Odds API does not price: the production code (s5.24) evaluates 47 fixtures and makes 3 picks, reproducing production on every pick field; the new code evaluates 69 and makes 4 (UTA Arad vs FC Voluntari, Home Win, shown as 'min 1.70'). The other three picks are the same, their probabilities moved by step 2 (max 0.0040). Shadow picks: the same 47 fixtures. Faithfulness is measured on the production code again: step 2's re-record had measured it on the changed code.",
    "step": "Stage 51 step 3"
+  },
+  {
+   "date": "2026-12-09",
+   "output_hashes": {
+    "2026-11-28": "6f0ef74ddcb2",
+    "2026-11-29": "1534c6d2729b",
+    "2026-12-02": "1aa443d83692",
+    "2026-12-06": "da17f8bfc90e"
+   },
+   "reason": "The composition record was added to the output under its own key. With that key removed all four outputs are IDENTICAL to step 3 (checked by hash): no pick, shadow pick, pick_runs field or card line moved. Every pick and shadow pick names its price sources; a shadow pick with no anchor is one whose line Pinnacle does not quote in that feed.",
+   "step": "Stage 51 step 4"
   }
  ]
 }
