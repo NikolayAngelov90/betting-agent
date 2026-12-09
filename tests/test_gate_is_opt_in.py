@@ -270,7 +270,10 @@ from scripts.capture_critical import (
 #: test_workflow_environment_pins.py reads workflow YAML only).
 #: RE-MEASURED 2026-12-09, Stage 48: files 165 -> 166, not_critical 102 ->
 #: 103 (test_missing_fallback_rule.py imports scripts.ci_audit).
-CENSUS = {"files": 166, "capture_critical": 63, "not_critical": 103}
+#: RE-MEASURED 2026-12-09, Stage 49: files 166 -> 167, not_critical 103 ->
+#: 104 (test_model_weights_study.py imports scripts.model_weights_study,
+#: which imports nothing from src at load).
+CENSUS = {"files": 167, "capture_critical": 63, "not_critical": 104}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -963,8 +966,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   test_missing_fallback_rule.py (a delivered day warns, a failed or
     #   absent dispatch and an unreadable list stay red, a retry counts,
     #   a mixed window splits, the audit alarms on red days only).
-    assert len(nong) == 1519, (
-        f"the non-gating selection is {len(nong)}, recorded 1519")
+    #   2026-12-09, Stage 49: +6 by node id, 0 removed, all in
+    #   test_model_weights_study.py (the study's arithmetic: Poisson grid,
+    #   log pool, pool fitting with an informative-vs-noise control, rate
+    #   fitting, metrics and calibration, tiers). Gate unchanged at 1567.
+    assert len(nong) == 1525, (
+        f"the non-gating selection is {len(nong)}, recorded 1525")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 
