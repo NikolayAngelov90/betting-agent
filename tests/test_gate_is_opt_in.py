@@ -699,7 +699,7 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       4 in test_tie_break_order.py, 1 in test_redaction_gate.py (the
     #       DATABASE_URL guard never prints the value).
     assert len(gate) == 1609, (
-        f"the gating selection is {len(gate)}, recorded 1567 — say what moved")
+        f"the gating selection is {len(gate)}, recorded 1609 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
