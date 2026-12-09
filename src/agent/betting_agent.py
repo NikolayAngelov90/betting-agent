@@ -2225,6 +2225,8 @@ class FootballBettingAgent:
                     if mid in existing or not recs:
                         continue
                     for r in sorted(recs, key=standard_rank_key)[:max(cap, 1)]:
+                        _anchor, _taken = self._composition_for(
+                            int(mid), r.selection)
                         s.add(ShadowPick(
                             pick_date=target, match_id=int(mid),
                             rule="standard", market=r.market,
@@ -2235,7 +2237,8 @@ class FootballBettingAgent:
                             confidence=float(r.confidence),
                             model_agreement=r.model_agreement or "",
                             is_forced=bool(getattr(r, "is_forced", False)),
-                            live_model_version=version))
+                            live_model_version=version,
+                            anchor_source=_anchor, taken_source=_taken))
                         written += 1
                 s.commit()
             logger.info(f"standard-rule shadow: {written} pick(s) stored for "
@@ -2244,6 +2247,32 @@ class FootballBettingAgent:
         except Exception as exc:                      # noqa: BLE001
             logger.warning(f"standard-rule shadow not stored: {exc}")
             return 0
+
+    def _composition_for(self, match_id: int, selection: str):
+        """(anchor provider, taken-price providers) for a STANDARD-rule pick,
+        from the fixture's stored odds rows, at save time.
+
+        The anchor is the feed whose Pinnacle anchors the priced slot holding
+        `selection`, None when no anchored slot does. The standard rule's
+        taken price is the median over EVERY bookmaker row of its selection,
+        whatever the feed, so its sources are all of theirs. Never raises."""
+        anchor, taken = None, None
+        try:
+            from src.betting import confident_value as _cv
+            rows = self._odds_rows_with_time(match_id)
+            provs = {_cv.feed_of(bm) for bm, market, sel, _v, _t in rows
+                     if bm and bm != "Flashscore"
+                     and _cv.pipeline_selection(market, sel) == selection}
+            taken = "+".join(sorted(provs)) or None
+            sets, _r = _cv.build_sets(rows)
+            for (market, _line, _side), sl in _cv.slots(sets).items():
+                if any(_cv.pipeline_selection(market, k) == selection
+                       for k in sl["keys"]):
+                    anchor = sl["feed"]
+                    break
+        except Exception as exc:                      # noqa: BLE001
+            logger.debug(f"composition for {match_id}: {exc}")
+        return anchor, taken
 
     def finalize_picks(self, all_recommendations, target,
                        max_picks_per_match: int = 1):

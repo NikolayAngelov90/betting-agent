@@ -710,6 +710,9 @@ class ShadowPick(Base):
     #: the LIVE cohort the shadow was computed beside
     live_model_version = Column(String(64))
     created_at = Column(DateTime, nullable=False, default=utcnow)
+    # Stage 51 step 4: the composition record, as on saved_picks.
+    anchor_source = Column(String(40), nullable=True)
+    taken_source = Column(String(80), nullable=True)
 
     __table_args__ = (
         UniqueConstraint('pick_date', 'match_id', 'rule',

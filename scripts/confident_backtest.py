@@ -1366,10 +1366,22 @@ def _score_disagreements(since: _dt.date) -> dict:
     return score_reports.disagreements(get_db(), since)
 
 
+def _composition(version: str) -> dict:
+    """Stage 51 step 4: one cohort's figures split by price-source
+    composition, its provider events and its degraded days."""
+    _load_env()
+    from scripts.source_composition import cohort_report
+    from src.data.database import get_db
+    return cohort_report(get_db(), version)
+
+
 def prospective_by_cohort(today: Optional[_dt.date] = None,
-                          measure=None, disagreements=None) -> dict:
+                          measure=None, disagreements=None,
+                          composition=None) -> dict:
     """Each cohort measured on its own, side by side, and the weekly
-    comparison of s5.24's yield against s5.23's. `measure` is the seam."""
+    comparison of the current cohort's yield against the one before it.
+    `measure` is the seam. The weekly block splits the CURRENT cohort by
+    price-source composition, so two compositions are never read as one."""
     measure = measure or prospective
     today = today or _dt.date.today()
     out = {"today": str(today), "pooled": False, "cohorts": {}}
@@ -1401,6 +1413,14 @@ def prospective_by_cohort(today: Optional[_dt.date] = None,
                               f"{FIRST_FULL_WEEK_ENDS}"
                               if today <= FIRST_FULL_WEEK_ENDS else None),
     }
+    # Stage 51 step 4: the current cohort, split by which providers anchored
+    # and priced each pick. Never fails the report.
+    try:
+        out["weekly"]["composition"] = (composition or _composition)(
+            COHORTS_REPORTED[-1][1])
+    except Exception as e:                              # noqa: BLE001
+        out["weekly"]["composition"] = {
+            "state": "UNEVALUATED", "why": type(e).__name__}
     # Stage 39 D: the week's score disagreements between sources -- count,
     # fixtures, and which source's score graded each. Never fails the report.
     try:

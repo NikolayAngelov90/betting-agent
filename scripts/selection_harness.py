@@ -754,6 +754,20 @@ def run(day: str, frozen: pathlib.Path, work: pathlib.Path) -> dict:
                                ("pick_date",)),
         "card": card,
     }
+    # Stage 51 step 4: the composition record, under its OWN key, so a hash
+    # that moved only because the record was added is told apart from one that
+    # moved because a pick did (`output_hash` of the rest is unchanged).
+    if hasattr(ShadowPick, "anchor_source"):
+        src = ("anchor_source", "taken_source")
+        out["composition"] = {
+            "picks": canonical(rows(SavedPick, "created_at"),
+                               ("match_id", "selection") + src,
+                               ("match_id",)),
+            "shadow_picks": canonical(rows(ShadowPick, "created_at"),
+                                      ("match_id", "selection") + src,
+                                      ("match_id",)),
+            "price_sources": [r.get("price_sources") for r in
+                              rows(PickRun, "recorded_at")]}
     if legs:
         tag = os.environ.get("HARNESS_TAG", "default")
         (src / f"legs_{tag}.json").write_text(json.dumps(legs, default=str),

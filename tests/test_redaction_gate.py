@@ -6,6 +6,7 @@ the key in the body. A FAKE key is driven through every path text can take
 whose body echoes it, a stored DB row, the CI annotation -- and must come out
 masked: not the key, not a prefix, not its length.
 """
+import os
 import io
 from types import SimpleNamespace
 
@@ -114,3 +115,24 @@ def test_the_CI_ANNOTATION_is_masked(monkeypatch, capsys):
     assert op.main(["--daily"]) == 0, "a probe failure must not fail the run"
     out = capsys.readouterr().out
     assert "::warning title=OddsPapi pull::" in out and _clean(out)
+
+
+def test_the_DATABASE_URL_guard_FIRES_without_printing_the_value(tmp_path):
+    """tests/conftest.py's leak guard, driven in a child pytest with a
+    PLANTED url. 2026-12-09: it fired correctly and printed the production
+    URL, password included, through pytest's assertion rewriting."""
+    import shutil
+    import subprocess
+    import sys
+    shutil.copy2("tests/conftest.py", tmp_path / "conftest.py")
+    (tmp_path / "test_x.py").write_text(
+        "import os\n\n\ndef test_x():\n    os.environ['DATABASE_URL'] = "
+        "'postgresql://u:' + 'PLANTED' + 'pw@h/db'\n", encoding="utf-8")
+    env = {**os.environ, "PYTHONPATH": os.getcwd()}
+    r = subprocess.run([sys.executable, "-m", "pytest", str(tmp_path), "-q",
+                        "-p", "no:cacheprovider", "--rootdir",
+                        str(tmp_path)], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", env=env)
+    out = r.stdout + r.stderr
+    assert "put DATABASE_URL back" in out, "anchor: the guard fired"
+    assert "PLANTEDpw" not in out
