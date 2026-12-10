@@ -283,7 +283,11 @@ from scripts.capture_critical import (
 #: test_composition_record.py, all through src.data.database); not_critical
 #: 107 -> 109 (test_league_strength_live.py, the models;
 #: test_oddspapi_client_text_guard.py, gated BY NODE, not by file).
-CENSUS = {"files": 175, "capture_critical": 66, "not_critical": 109}
+#: RE-MEASURED 2026-12-10, Stage 52: files 175 -> 177, not_critical 109 ->
+#: 111 (test_secret_scan.py, files and configuration as text;
+#: test_connection_error_redaction.py, about twenty child interpreters, kept
+#: out of the card's gate on purpose).
+CENSUS = {"files": 177, "capture_critical": 66, "not_critical": 111}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -1003,8 +1007,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   alone never reddens), 4 in test_confident_value.py (the new tracked
     #   keys), 3 in test_selection_harness.py, 1 each in test_oddspapi_probe.py
     #   and test_readme_matches_config.py; the 3 removed are renames there.
-    assert len(nong) == 1563, (
-        f"the non-gating selection is {len(nong)}, recorded 1563")
+    #   2026-12-10, Stage 52: +40 by node id, 0 removed: 22 in
+    #   test_secret_scan.py, 17 in test_connection_error_redaction.py and 1
+    #   in test_readme_matches_config.py (the new workflow's row). Gate
+    #   unchanged at 1610.
+    assert len(nong) == 1603, (
+        f"the non-gating selection is {len(nong)}, recorded 1603")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 
