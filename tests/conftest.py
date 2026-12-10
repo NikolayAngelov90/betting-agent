@@ -142,6 +142,26 @@ def _no_database_url_leak():
             "the remaining tests.", pytrace=False)
 
 
+# ── A FAILING TEST'S REPORT IS REDACTED TOO. Stage 52, 2026-12-10. ─────────
+#
+# pytest prints the failing expression's VALUES and the arguments of the
+# failing function. That is how the production URL reached a terminal on
+# 2026-12-09, and a test that fails inside a connection call would print it
+# again. The report is re-rendered only when redaction changes it, so every
+# other failure reads exactly as before.
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    if report.longrepr is None or isinstance(report.longrepr, tuple):
+        return
+    from src.utils.redact import redact
+    text = str(report.longrepr)
+    clean = redact(text)
+    if clean != text:
+        report.longrepr = clean
+
+
 # SAFETY, the filesystem twin of the DATABASE_URL strip above — and it covers
 # the CLASS, not the one file that was caught.
 #

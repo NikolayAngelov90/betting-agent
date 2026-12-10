@@ -73,7 +73,10 @@ scraping:
   request_delay: 3  # seconds between requests
 
 database:
-  # Set DATABASE_URL env var for PostgreSQL (Neon), or leave unset for local SQLite
+  # Set the DATABASE_URL env var (Supabase). Use the SESSION POOLER form, user
+  # `postgres.<project-ref>`, host `...pooler.supabase.com`, port 5432: the
+  # direct host `db.<ref>.supabase.co` is IPv6-only and GitHub's runners are
+  # IPv4-only. Never write the value in a file that is tracked.
   # url: postgresql://user:pass@host/db?sslmode=require
   sqlite_path: data/football_betting.db  # fallback when DATABASE_URL is not set
 

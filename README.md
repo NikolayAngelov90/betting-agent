@@ -13,7 +13,7 @@ is larger than what it costs to bet. The details, with their numbers, are in
 [What was measured](#what-was-measured).
 
 This README was checked against the code, the deployed configuration and the
-workflow files as of: 2026-12-09.
+workflow files as of: 2026-12-10.
 
 ## How picks are made now
 
@@ -207,6 +207,7 @@ scheduled runs late.
 | [`paper-trading-report.yml`](.github/workflows/paper-trading-report.yml) | schedule `23 10 * * *`; manual | the paper-trading report, delivered to the operator channel (a GitHub annotation while it is unset) |
 | [`closing-lines.yml`](.github/workflows/closing-lines.yml) | schedule `47 10 * * *` and `17 11,13,15,17,19,21,23 * * *`; manual | retired capture: checks the key, prints the quota, spends nothing |
 | [`gate-clock-purity.yml`](.github/workflows/gate-clock-purity.yml) | push to main touching src, scripts, tests or config; schedule `17 3 * * 1`; manual | runs the gate at six clock settings and fails if any outcome moves |
+| [`secret-scan.yml`](.github/workflows/secret-scan.yml) | every push, every branch; manual | scans the whole history for secrets with gitleaks, values never printed; a finding reddens this workflow, never the card |
 | [`fixture-horizon-probe.yml`](.github/workflows/fixture-horizon-probe.yml) | manual | a read-only probe of tomorrow's fixtures for the schedule margin; persists nothing |
 
 `config/config.yaml` is gitignored. **CI copies `config/config.example.yaml`
@@ -306,7 +307,7 @@ observation. Voids are excluded, as are picks marked as never issued or as
 built on corrupted data. Intervals are 95%, bootstrapped by fixture (4,000
 draws). The rules and the cohorts are never pooled. The first three rows
 were measured 2026-11-15, the s5.23 row 2026-12-03 and the s5.24 row
-2026-12-09, the last two with
+2026-12-10, the last two with
 `python -m scripts.confident_backtest --prospective`.
 
 | rule | period | n | hit rate | predicted | avg odds | return per 1-unit pick |
@@ -315,7 +316,7 @@ were measured 2026-11-15, the s5.23 row 2026-12-03 and the s5.24 row
 | standard + Claude review, paper | 2026-08-11 to 2026-11-09 | 1,816 | 58.6% (56.3–60.8) | 61.1% | 1.62 | −6.0% (−9.6 to −2.3) |
 | standard, review removed, paper | 2026-11-13 to 2026-11-14 | 20 | 55.0% | 61.2% | 1.58 | −13.8% — two days, no conclusion |
 | `confident_value`, cohort s5.23, paper | 2026-11-15 to 2026-11-29 | 105 | 55.2% (45.7–64.8) | 55.6% | 1.73 | −4.2% (−20.7 to +12.3) |
-| `confident_value`, cohort s5.24, paper | 2026-11-30 to 2026-12-09 | 11 (1 more pending) | 45.5% (18.2–72.7) | 54.6% | 1.74 | −22.3% (−69.0 to +24.5) |
+| `confident_value`, cohort s5.24, paper | 2026-11-30 to 2026-12-09 | 12 | 50.0% (25.0–75.0) | 54.6% | 1.74 | −14.3% (−57.3 to +29.1) |
 | `confident_value`, cohort s5.25 (current), paper | after 2026-12-09 | 0 settled | — | — | — | — |
 
 "Predicted" is the mean probability the system gave its own picks. The
@@ -343,7 +344,7 @@ wide, and it is far short of the sample size registered for that test in
 s5.24 changed which fixtures can be priced, not the rule, and s5.25 changed
 the two models' league strength and added nine leagues, again not the rule.
 Each starts from zero and is never added to the one before it. s5.24 closed
-on 2026-12-09 with 11 settled picks, far too few for any conclusion.
+on 2026-12-09 with 12 settled picks, far too few for any conclusion.
 
 **5. What the current rule is expected to do.** *Simulated: a backtest on the
 held-out fixtures, kickoffs 2026-09-01 to 2026-11-09, registered 2026-11-13.*

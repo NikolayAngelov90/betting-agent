@@ -1,0 +1,66 @@
+# Secret scan of every push: .github/workflows/secret-scan.yml, Stage 52.
+#
+# EVERY ALLOW-LIST ENTRY CARRIES ITS REASON in `description`, and
+# tests/test_secret_scan.py refuses one without. A historical finding is
+# allowed BY COMMIT, never by value: the value is dead because it was rotated,
+# and the same shape in a new commit still fails the scan.
+
+title = "betting-agent secret scan"
+
+[extend]
+useDefault = true
+
+# The stock rules found NONE of the three commits that published the database
+# passwords: they have no rule for a connection string, and the URL was split
+# over two source lines between the password and the `@`. Kept equal to
+# tests/test_secret_scan.py's CONNECTION_STRING, which is driven on that shape.
+[[rules]]
+id = "connection-string-password"
+description = "Database connection string with an inline password"
+regex = '''(?i)\b(?:postg\w*|mysql|mongodb)(?:\+\w+)?://[^\s:/@'"]+:([^\s@'"/]{3,})(?:['"]\s*(?:\+\s*)?f?['"])?@'''
+secretGroup = 1
+keywords = ["://"]
+
+  [[rules.allowlists]]
+  description = "Placeholders, not values: masks, template variables, and the words pass / password / changeme"
+  regexTarget = "secret"
+  regexes = ['''^\*+$''', '''^[\$<{\[].*$''', '''(?i)^(?:pass|password|changeme|pw)$''']
+
+  [[rules.allowlists]]
+  description = "DEAD, 2026-12-10 sweep: the migration scripts that published the Supabase password rotated on 2026-11-05 and the Neon one; deleted from the tree in bf53294. See findings-inventory section 17"
+  commits = ["efd539e6f0023b7a3581b8d90d4723f56602e050", "a651f8bbd24aca841771d1c6424a4f92911f9421"]
+
+  [[rules.allowlists]]
+  description = "Synthetic: the guard's own known-wrong fixtures, whose values are invented and match no credential"
+  paths = ['''^tests/test_no_secrets_in_repo\.py$''', '''^tests/test_secret_scan\.py$''', '''^tests/test_redaction_gate\.py$''', '''^scripts/secret_scan\.py$''']
+
+# The stock Telegram rule wants the word "telegram" beside the value, and
+# missed the bot token that scripts/settle_feb15.py published. Shape alone.
+[[rules]]
+id = "telegram-token-shape"
+description = "A Telegram bot token, wherever it stands"
+regex = '''\b\d{8,10}:[A-Za-z0-9_-]{35}\b'''
+
+  [[rules.allowlists]]
+  description = "DEAD: the bot token hardcoded in scripts/settle_feb15.py, not the current one (last rotated 2026-11-05); the file was deleted in e60c59d"
+  commits = ["5109ed640d6b6f8e253c28b8a9fa512751c4029a"]
+
+[[allowlists]]
+description = "DEAD: the two API keys in .mcp.json, public for 188 days and rotated on 2026-08-23 (ledger SEC-1, SEC-5)"
+condition = "AND"
+commits = ["02de2b020cabced244b2ce70f493a76572bbcf4c"]
+paths = ['''^\.mcp\.json$''']
+
+[[allowlists]]
+description = "Hashes, not secrets: sha256 digests of frozen harness inputs and outputs"
+targetRules = ["generic-api-key"]
+paths = ['''^docs/selection-harness/manifest\.json$''']
+
+[[allowlists]]
+description = "Hashes, not secrets: sha256 file digests written by the BMAD installer"
+targetRules = ["generic-api-key"]
+paths = ['''^_bmad/_config/files-manifest\.csv$''']
+
+[[allowlists]]
+description = "Synthetic: invented examples that prove the repository's own secret patterns can fire"
+paths = ['''^tests/test_no_secrets_in_repo\.py$''', '''^tests/test_patterns_self_tested\.py$''']

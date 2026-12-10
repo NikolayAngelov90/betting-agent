@@ -1364,3 +1364,84 @@ this section holds decisions, methods and coverage.
   boundary (2027-07-01), with a record and a bump.
 * The O/U 2.5 question can be registered again once 40 comparable markets
   exist.
+
+## 17. Database credential incident (Stage 52, 2026-12-10)
+
+No value appears here or in any report. Values were compared in memory, by
+hash. **History is not rewritten: rotation is what ends an exposure.**
+
+### What leaked, where, and for how long
+
+| credential | where | public from | ended |
+|---|---|---|---|
+| Supabase password **A** | `efd539e`, `a651f8b` (deleted from the tree by `bf53294`) | 2026-05-05 | rotated 2026-11-05 10:28 UTC: **184 days** |
+| Supabase password **B**, A's replacement | never in the repository; printed into one LOCAL session by the test suite's own guard, 2026-12-09 17:44 UTC | never public | rotated 2026-12-10, confirmed dead 08:05 UTC |
+| Neon password, project `ep-bold-field-al1me8dx` | `efd539e` | 2026-05-05 | **open: the operator resets or deletes the project** |
+| Neon password, project `ep-raspy-bonus-agqqv1pl` | `a651f8b` | 2026-05-06 | **open, same** |
+| Telegram bot token, an old one of the same bot | `5109ed6`, `scripts/settle_feb15.py` | 2026-02-16 | not the current token (last rotated 2026-11-05) |
+| `ODDS_API_KEY` and `API_FOOTBALL_KEY`, old values | `02de2b0`, `.mcp.json` | 2026-02-16 | rotated 2026-08-23 |
+| `TELEGRAM_CHAT_ID`, the current one | the commit MESSAGE of `d89e4d2` | 2026-06-11 | cannot be rotated; useless without the bot token |
+
+* **CORRECTION.** The Stage 51 report said the password printed on 12-09 "also
+  sits in three old commits". It does not: those hold password A, already
+  dead. Only the hash comparison told the two apart.
+* "Public from" is the commit date. GitHub records no push time; its first CI
+  run on each commit followed within a day. The repository is public and has
+  two forks (2026-10-03 and 2026-12-03), which carry the same history.
+* **The other current secrets** (`ODDS_API_KEY`, `ODDS_PAPI_KEY`,
+  `API_FOOTBALL_KEY`, `FOOTBALL_DATA_ORG_KEY`, `TELEGRAM_BOT_TOKEN`, the new
+  database password) are in no commit. `MODEL_HMAC_KEY` is set nowhere. No
+  GitHub token of any kind is in any commit.
+
+### The sweep
+
+* **Every object** reachable from any branch (there are no tags): 7,804
+  objects by value, again by credential shape, and with gitleaks 8.30.1.
+* **Three methods, because each missed something.** The stock gitleaks rules
+  found neither the database passwords nor the bot token. The value sweep
+  could not know the second Neon password. The shape sweep found both.
+* **Actions logs:** 1,316 readable, back to 2026-09-11: none of the values, no
+  unmasked database URL. 506 older ones have expired and cannot be read, by
+  anyone. **Artifacts:** none of the values in the 108 that were readable.
+* **Local only, never uploaded:** this tool's session transcript and the
+  ignored `.claude/settings.local.json` hold A, the first Neon password and
+  the chat id; the transcript also holds B. All three passwords are dead or
+  due to be.
+
+### Rotation, verified
+
+* **The first replacement URL would have lost the card.** It used Supabase's
+  DIRECT host, which is IPv6-only; GitHub's runners are IPv4-only. Caught 30
+  minutes before the dispatch. The right form is the session pooler; it is
+  written in `config/config.example.yaml`.
+* Locally, the new URL connects. Reminders run 48501212597 connected with the
+  new `DATABASE_URL` secret and its live RLS check passed.
+* **Passwords A and B are both rejected**, one attempt each.
+
+### No sign of persistence (read-only, the operator's check of 2026-12-09)
+
+Only Supabase's standard database roles; no event trigger beyond Supabase's
+own; the only public function and trigger is `set_matches_updated_at`
+(migration 001); the `supabase_realtime` publication holds no table; no
+foreign server; only standard extensions. This shows nothing left behind. It
+cannot show that nobody READ the database while password A was public.
+
+### The guards
+
+* **A scan of the whole history on every push** (`secret-scan.yml`,
+  `scripts/secret_scan.py`, `.gitleaks.toml`). It never prints a value, must
+  find two planted secrets before it may report anything, and every allow-list
+  entry carries its reason. It is not part of the card's gate.
+* **No tracked file may hold a connection string with an inline password**
+  (`tests/test_secret_scan.py`). The older scan read line by line, and the
+  leaked URLs were split over two lines; this one reads whole files, and that
+  split is its planted control.
+* **The Stage 51 fix did NOT cover every path.** Driven with a planted
+  password: a logged traceback printed the URL, and a password holding an
+  unescaped `@` leaked into ordinary logs and crashes, because the driver
+  reports the rest of it as a host name. Redaction was also installed only by
+  the main CLI. It now covers database URLs, runs from the first import of the
+  logger, and includes crashes, logged tracebacks and pytest's own failure
+  reports (`tests/test_connection_error_redaction.py`).
+* The older scan printed the first and last six characters of what it found.
+  It prints none now.
