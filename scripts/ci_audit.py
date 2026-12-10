@@ -335,6 +335,17 @@ def classify_red(workflow: str, log: str, facts: Dict[str, object]) -> tuple:
 # verdict and its resolution. What changes is only whether it enters `alarmed`.
 RESOLVED_RUNS = {
     # run id        (resolving commit, reason)
+    #
+    # ── s5.25's NEW COLUMNS, RESOLVED 2026-12-10. ─────────────────────────
+    # The s5.25 merge (f05bd17) made the paper-trading report read
+    # `saved_picks.anchor_source`. The daily run adds that column, and this
+    # scheduled report ran eight hours BEFORE the first one. The card run
+    # 48505287311 added it at 08:36Z, and the same report on the same commit
+    # then succeeded (48510344061). Nothing was lost: the report is read-only.
+    "48444289248": ("f05bd17",
+                    "s5.25 column not migrated yet when the report ran; the "
+                    "card run 48505287311 migrated it, and the same report "
+                    "then succeeded as 48510344061"),
     # ── THE ROTATION WINDOW, RESOLVED 2026-11-06. ──────────────────────────
     #
     # BOTH ARE CONSEQUENCES OF AN OPERATOR ACTION, NOT FINDINGS. On 2026-11-05
