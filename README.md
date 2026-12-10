@@ -207,6 +207,7 @@ scheduled runs late.
 | [`paper-trading-report.yml`](.github/workflows/paper-trading-report.yml) | schedule `23 10 * * *`; manual | the paper-trading report, delivered to the operator channel (a GitHub annotation while it is unset) |
 | [`closing-lines.yml`](.github/workflows/closing-lines.yml) | schedule `47 10 * * *` and `17 11,13,15,17,19,21,23 * * *`; manual | retired capture: checks the key, prints the quota, spends nothing |
 | [`gate-clock-purity.yml`](.github/workflows/gate-clock-purity.yml) | push to main touching src, scripts, tests or config; schedule `17 3 * * 1`; manual | runs the gate at six clock settings and fails if any outcome moves |
+| [`secret-scan.yml`](.github/workflows/secret-scan.yml) | every push, every branch; manual | scans the whole history for secrets with gitleaks, values never printed; a finding reddens this workflow, never the card |
 | [`fixture-horizon-probe.yml`](.github/workflows/fixture-horizon-probe.yml) | manual | a read-only probe of tomorrow's fixtures for the schedule margin; persists nothing |
 
 `config/config.yaml` is gitignored. **CI copies `config/config.example.yaml`

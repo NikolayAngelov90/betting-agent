@@ -120,7 +120,10 @@ WORKFLOWS = ("daily-picks.yml", "closing-lines.yml", "paper-trading-report.yml",
              # ADDED 2026-12-02 WITH THE WORKFLOW ITSELF (Stage 39 A). Its red
              # means "a gating test depends on the date" -- a FUTURE card
              # loss, found before its date arrives, not on it.
-             "gate-clock-purity.yml")
+             "gate-clock-purity.yml",
+             # ADDED 2026-12-10 WITH THE WORKFLOW ITSELF (Stage 52). Its red
+             # means "a credential may be public": ROTATE FIRST, then look.
+             "secret-scan.yml")
 
 #: Workflow files deliberately outside the audit, each with its reason. Empty
 #: today: every workflow is audited. An entry here is a decision, not an

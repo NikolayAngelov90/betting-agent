@@ -108,7 +108,10 @@ CONN_STRING = re.compile(
 
 
 def _mask(value):
-    return value[:6] + "\u2026" + value[-6:] if len(value) > 14 else "\u2026"
+    """NOTHING of it. Stage 52: this printed the first and last six
+    characters, into a public Actions log, at the moment a real secret had
+    been found. The file and line are enough to find it."""
+    return "(value withheld)"
 
 
 def _tracked_text_files():
@@ -388,8 +391,8 @@ def test_KNOWN_WRONG_the_MEMORY_FILE_AS_IT_WAS_IS_REFUSED():
         f"{offenders}")
     # AND NOTHING REAL IS PRINTED, by construction: the fixture is synthetic
     # and the offenders are masked anyway.
-    assert all("…" in o or "*" in o for o in offenders), (
-        f"an offender was reported unmasked: {offenders}")
+    assert all(o.endswith("(value withheld)") for o in offenders), (
+        "an offender was reported with part of its value")
 
 
 def test_the_CONTROL_FIXTURE_IS_SYNTHETIC_and_matches_no_live_value():
