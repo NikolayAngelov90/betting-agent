@@ -1503,3 +1503,20 @@ day, served seasons 2022 to 2024 for history). From the next run, API-Football's
 prices and statistics flow again with no code change. So cohort s5.25 gains a
 provider mid-cohort. The composition guard records and splits it; whether that
 warrants a bump is the owner's decision.
+
+**Part B result, 2026-12-11** (`docs/goals-track-results.md`; the figures are
+private):
+* **Go-live criterion: NOT CALIBRATED.**
+  * The goals rule's held-out picks overstate their hit rate by about 14
+    points.
+  * The registered recalibration does not fix it: the value check selects
+    exactly the legs where the model's error is largest.
+* **The model is worse than the market in every goals market,** and it is
+  over-confident.
+* **The owner's hypothesis is supported:** evenly matched teams score fewer
+  goals than the base model expects. The form gap shows no effect.
+* **xG and shots give no measurable gain,** so a statistics source would not
+  improve this model.
+* **Both teams to score and O/U 1.5 passed the OddsPapi validation.**
+* **No go-live; the live path is unchanged** (s5.25, `c2768a`). The decision
+  is the owner's.
