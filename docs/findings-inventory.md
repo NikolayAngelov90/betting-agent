@@ -1473,3 +1473,33 @@ any modelling, as directed, and it blocks the design as specified:
 **Not done, pending the owner's decision on the statistics source:** the B
 registration, the model and its evaluation. Nothing was fitted and no result
 was computed, so the registration is still free to be written.
+
+**Part B decision, the owner's, recorded 2026-12-11: build on goals now, add
+xG later.**
+* **Primary model:** goals for and against, opponent-adjusted (attack x
+  opponent defence x home factor x league base, with the Stage 51
+  league-strength offsets), time-decayed for form, with the Dixon-Coles
+  low-score correction, the ML layer and the 10,000-run simulation of Stage 53
+  B. xG and shots on target enter only as an augmentation, where both teams
+  have them at 10:30; the model must run fully without them.
+* **Measured, not decided:** does adding xG and shots improve out-of-sample
+  log-loss and calibration per market (March to November 2026, walk-forward)?
+  The answer decides whether a statistics source is worth acquiring. No source
+  decision is made in this stage.
+* **Markets:**
+  * O/U 2.5 and O/U 3.5 are eligible now.
+  * Both teams to score and O/U 1.5 become eligible only after a
+    pre-registered validation of OddsPapi's prices; if eligible, the card shows
+    "min 1.50".
+  * Team over 1.5 is out: nothing prices it.
+* **The rule:** price band [1.50, 3.00]; value check probability x price >=
+  1.05; market guard 0.20; one pick per match; a floor-1.70 comparison arm.
+* **Registration:** `docs/goals-track-registration.md`, committed before any
+  result.
+
+**Noted the same day:** the owner replaced `API_FOOTBALL_KEY`, locally and in
+GitHub (20:03 UTC). The new account is active on the FREE plan (100 requests a
+day, served seasons 2022 to 2024 for history). From the next run, API-Football's
+prices and statistics flow again with no code change. So cohort s5.25 gains a
+provider mid-cohort. The composition guard records and splits it; whether that
+warrants a bump is the owner's decision.
