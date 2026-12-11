@@ -1445,3 +1445,31 @@ cannot show that nobody READ the database while password A was public.
   reports (`tests/test_connection_error_redaction.py`).
 * The older scan printed the first and last six characters of what it found.
   It prints none now.
+
+## 18. The goals track (Stage 53, decided by the owner 2026-12-11)
+
+**The owner's direction, recorded 2026-12-11:**
+* **Markets:** the card moves to goals markets only: over/under 1.5, 2.5 and
+  3.5, both teams to score, and home/away team over 1.5 goals.
+* **The model:** the pick is chosen by an in-house goals model built on
+  chances created, defensive strength and current form.
+* **The odds' role:** bookmaker odds are a guide only and are never blended
+  into the probability.
+* **Go-live:** it replaces `confident_value` as the card's rule once it passes
+  its registered evaluation and the owner approves. It is a new cohort, s6.0,
+  with `confident_value` kept as the shadow rule.
+* **Until then:** nothing in the live path changes.
+
+**Part A, measured 2026-12-11** (`docs/goals-track-data.md`). It came before
+any modelling, as directed, and it blocks the design as specified:
+* **No match statistic has been recorded since 2026-11-26.** Every one came
+  from API-Football, which is suspended. Under the owner's rule, every league
+  is excluded from a statistics-driven model today. The history (2026-03 to
+  2026-11) is partial: at best 59% of a month's matches carry xG.
+* **Only O/U 2.5 and O/U 3.5 carry a price that may be shown.** Both teams to
+  score and O/U 1.5 are priced by OddsPapi alone, and neither is validated.
+  Team goals have no price at all.
+
+**Not done, pending the owner's decision on the statistics source:** the B
+registration, the model and its evaluation. Nothing was fitted and no result
+was computed, so the registration is still free to be written.
