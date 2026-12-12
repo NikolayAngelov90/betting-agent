@@ -1445,3 +1445,132 @@ cannot show that nobody READ the database while password A was public.
   reports (`tests/test_connection_error_redaction.py`).
 * The older scan printed the first and last six characters of what it found.
   It prints none now.
+
+## 18. The goals track (Stage 53, decided by the owner 2026-12-11)
+
+**The owner's direction, recorded 2026-12-11:**
+* **Markets:** the card moves to goals markets only: over/under 1.5, 2.5 and
+  3.5, both teams to score, and home/away team over 1.5 goals.
+* **The model:** the pick is chosen by an in-house goals model built on
+  chances created, defensive strength and current form.
+* **The odds' role:** bookmaker odds are a guide only and are never blended
+  into the probability.
+* **Go-live:** it replaces `confident_value` as the card's rule once it passes
+  its registered evaluation and the owner approves. It is a new cohort, s6.0,
+  with `confident_value` kept as the shadow rule.
+* **Until then:** nothing in the live path changes.
+
+**Part A, measured 2026-12-11** (`docs/goals-track-data.md`). It came before
+any modelling, as directed, and it blocks the design as specified:
+* **No match statistic has been recorded since 2026-11-26.** Every one came
+  from API-Football, which is suspended. Under the owner's rule, every league
+  is excluded from a statistics-driven model today. The history (2026-03 to
+  2026-11) is partial: at best 59% of a month's matches carry xG.
+* **Only O/U 2.5 and O/U 3.5 carry a price that may be shown.** Both teams to
+  score and O/U 1.5 are priced by OddsPapi alone, and neither is validated.
+  Team goals have no price at all.
+
+**Not done, pending the owner's decision on the statistics source:** the B
+registration, the model and its evaluation. Nothing was fitted and no result
+was computed, so the registration is still free to be written.
+
+**Part B decision, the owner's, recorded 2026-12-11: build on goals now, add
+xG later.**
+* **Primary model:** goals for and against, opponent-adjusted (attack x
+  opponent defence x home factor x league base, with the Stage 51
+  league-strength offsets), time-decayed for form, with the Dixon-Coles
+  low-score correction, the ML layer and the 10,000-run simulation of Stage 53
+  B. xG and shots on target enter only as an augmentation, where both teams
+  have them at 10:30; the model must run fully without them.
+* **Measured, not decided:** does adding xG and shots improve out-of-sample
+  log-loss and calibration per market (March to November 2026, walk-forward)?
+  The answer decides whether a statistics source is worth acquiring. No source
+  decision is made in this stage.
+* **Markets:**
+  * O/U 2.5 and O/U 3.5 are eligible now.
+  * Both teams to score and O/U 1.5 become eligible only after a
+    pre-registered validation of OddsPapi's prices; if eligible, the card shows
+    "min 1.50".
+  * Team over 1.5 is out: nothing prices it.
+* **The rule:** price band [1.50, 3.00]; value check probability x price >=
+  1.05; market guard 0.20; one pick per match; a floor-1.70 comparison arm.
+* **Registration:** `docs/goals-track-registration.md`, committed before any
+  result.
+
+**Noted the same day:** the owner replaced `API_FOOTBALL_KEY`, locally and in
+GitHub (20:03 UTC). The new account is active on the FREE plan (100 requests a
+day, served seasons 2022 to 2024 for history). From the next run, API-Football's
+prices and statistics flow again with no code change. So cohort s5.25 gains a
+provider mid-cohort. The composition guard records and splits it; whether that
+warrants a bump is the owner's decision.
+
+**Part B result, 2026-12-11** (`docs/goals-track-results.md`; the figures are
+private):
+* **Go-live criterion: NOT CALIBRATED.**
+  * The goals rule's held-out picks overstate their hit rate by about 14
+    points.
+  * The registered recalibration does not fix it: the value check selects
+    exactly the legs where the model's error is largest.
+* **The model is worse than the market in every goals market,** and it is
+  over-confident.
+* **The owner's hypothesis is supported:** evenly matched teams score fewer
+  goals than the base model expects. The form gap shows no effect.
+* **xG and shots give no measurable gain,** so a statistics source would not
+  improve this model.
+* **Both teams to score and O/U 1.5 passed the OddsPapi validation.**
+* **No go-live; the live path is unchanged** (s5.25, `c2768a`). The decision
+  is the owner's.
+
+### Stage 53 close-out (the owner's decisions, recorded 2026-12-12)
+
+**1. The goals track is NOT going live.** The registered go-live criterion
+failed. Held-out picks were predicted at 62.2% and won 48.5%, with a return
+of −12.3%.
+* **The registered recalibration did not fix it.** The value check keeps
+  exactly the legs where the model rates a selection above its price. Among
+  those, the model's error is largest by construction, so a correction that
+  is right on average stays wrong on the legs selected.
+* **The model loses to the de-vigged market in every goals market.**
+* **The owner's hypothesis is SUPPORTED.** Strength-gap coefficient +0.134
+  (+0.052 to +0.216): evenly matched teams score fewer goals than the model
+  expects. The form gap shows no effect.
+* **xG and shots on target: a NULL result.** No market improves with an
+  interval excluding zero, so no statistics source is justified by this
+  model.
+* **The branch `stage53-goals-track` stays UNMERGED as an archive.** Only
+  this entry and the registration, data and results documents (figure-free)
+  enter main.
+
+**2. The cohort rule.** If API-Football data enters the live card, s5.26
+opens with the first card that uses it.
+* The bump is alone: CODE_REVISION, invariant 6b and the four revision pins
+  in one commit, before the next 10:30 dispatch.
+* s5.25 closes with the last card before it.
+* The composition guard keeps recording the mix inside s5.26.
+* **Measured 2026-12-12, 06:30 UTC:**
+  * no API-Football row had reached a card yet;
+  * the free plan serves today's fixtures, and their odds with Pinnacle
+    among nine bookmakers;
+  * so today's card will use them, and the bump is made before it.
+
+**3. Registered as a candidate for a later bump, NOT now: both teams to score
+and O/U 1.5 in `confident_value`,** priced by OddsPapi alone, the card showing
+"min <floor>".
+* **The basis:** the Stage 53 §4 validation. All three checks passed, on 231
+  and 185 settled fixtures.
+* **The sample is small:** both calibration-slope intervals are wide (about
+  ±0.9).
+* **Proposed before it ships, to be registered first:**
+  * **(a) a larger validation sample:** the same three checks on at least
+    400 settled fixtures per market (roughly two to three more months of the
+    daily pull), with a slope interval no wider than ±0.3;
+  * **(b) a prospective shadow:** the rule's would-be picks in these two
+    markets, computed daily and stored, never sent. They ship only if their
+    realised hit count lies inside the Poisson-binomial 95% interval of
+    their blended probabilities, over at least 100 such picks;
+  * **(c) timing:** the 10:30 snapshot, which the rule would use, compared
+    with Pinnacle's close from `/v4/historical-odds`. If the median drift
+    exceeds 0.03 in probability, the 10:30 price is too stale to anchor
+    these markets;
+  * **(d) the §9 client-text guard** extended to the two markets, with a
+    planted price.
