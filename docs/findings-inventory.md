@@ -1574,3 +1574,19 @@ and O/U 1.5 in `confident_value`,** priced by OddsPapi alone, the card showing
     these markets;
   * **(d) the §9 client-text guard** extended to the two markets, with a
     planted price.
+
+**The candidate's four checks, APPROVED by the owner 2026-12-12**
+(`docs/btts-ou15-candidate-registration.md`, committed before the first row):
+* **The checks:**
+  1. validation on at least 400 settled fixtures per market;
+  2. a hidden shadow of at least 100 would-be picks, calibrated;
+  3. the 10:30 OddsPapi price against Pinnacle's close, median |Δp| at most
+     0.03;
+  4. the section 9 guard extended to both markets, with a planted price.
+* **Collection** runs as a separate measurement, after the card, into its own
+  private table (`candidate_goals_picks`, RLS on). It never touches the card,
+  `saved_picks`, `shadow_picks` or anything the harness hashes. The
+  fingerprint stays `975cd4`.
+* **Progress** is reported weekly.
+* **The ship rule:** only at the next authorised bump, and only if all four
+  pass.
