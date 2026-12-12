@@ -38,6 +38,13 @@ from src.scrapers.footballdata_competitions import (  # noqa: E402
 
 # football-data.org full team name → name used in our DB (from football-data.co.uk CSVs)
 TEAM_NAME_MAP: Dict[str, str] = {
+    # Portugal -- football-data.org's FULL names. 2026-12-12: unmapped, they
+    # reached the resolver as-is and grew rows 764 "Sporting Clube de
+    # Portugal", 572 "Sport Lisboa e Benfica" and 492 "Sporting Clube de
+    # Braga" beside the clubs' established rows.
+    "Sporting Clube de Portugal": "Sporting CP",
+    "Sport Lisboa e Benfica": "Benfica",
+    "Sporting Clube de Braga": "Braga",
     # England — Premier League
     "Arsenal FC": "Arsenal",
     "Chelsea FC": "Chelsea",
@@ -262,6 +269,31 @@ def _names_match(a: str, b: str) -> bool:
         return True
     from difflib import SequenceMatcher
     return SequenceMatcher(None, na, nb).ratio() >= 0.80
+
+
+def resolve_fdo_team(session, team: Optional[dict], league: str = None):
+    """The team row for a football-data.org team object. 2026-12-12.
+
+    RESOLVE TO AN EXISTING ROW BEFORE CREATING ONE. The importer used to pass
+    the full name alone, so a club football-data.org names officially
+    ("Sporting Clube de Portugal") and every other source names shortly
+    ("Sporting CP") became a second row the first time it was seen. The
+    payload carries a `shortName`; both names, mapped through TEAM_NAME_MAP,
+    are tried against existing rows (`create=False`) before a row is created
+    under the mapped full name.
+    """
+    from src.data.team_resolution import resolve_team
+    names = []
+    for key in ("name", "shortName"):
+        raw = ((team or {}).get(key) or "").strip()
+        n = TEAM_NAME_MAP.get(raw, raw)
+        if n and n not in names:
+            names.append(n)
+    for n in names:
+        t = resolve_team(session, n, league=league, create=False)
+        if t is not None:
+            return t
+    return resolve_team(session, names[0], league=league) if names else None
 
 
 class FootballDataOrgScraper:
@@ -580,37 +612,13 @@ class FootballDataOrgScraper:
                 except Exception:
                     continue
 
-                if self._ensure_fixture(league, home_name, away_name, match_dt):
+                if self._ensure_fixture(league, home_name, away_name, match_dt,
+                                        m.get("homeTeam"), m.get("awayTeam")):
                     added += 1
 
         if added:
             logger.info(f"football-data.org: added {added} new fixtures to DB")
         return added
-
-    @staticmethod
-    def _find_team_by_prefix(session, name: str):
-        """Return a Team whose stored name is a prefix of *name* (or vice-versa).
-
-        Flashscore sometimes stores truncated team names (e.g. "Go Ahead Eag"
-        instead of "Go Ahead Eagles").  When FDO provides the full name we try a
-        prefix match so we don't create a duplicate Team record.
-
-        Only applied when the name is longer than 8 characters to avoid false
-        positives on short names.
-        """
-        if not name or len(name) <= 8:
-            return None
-        # FDO name starts with DB name (DB name is a truncated prefix)
-        candidate = session.query(Team).filter(
-            Team.name.ilike(f"{name[:12]}%")
-        ).order_by(Team.id).first()
-        if candidate:
-            return candidate
-        # DB name starts with FDO name (FDO name is shorter)
-        candidate = session.query(Team).filter(
-            Team.name.ilike(f"{name}%")
-        ).order_by(Team.id).first()
-        return candidate
 
     def _ensure_fixture(
         self,
@@ -618,6 +626,8 @@ class FootballDataOrgScraper:
         home_name: str,
         away_name: str,
         match_dt: datetime,
+        home_obj: Optional[dict] = None,
+        away_obj: Optional[dict] = None,
     ) -> bool:
         """Create Match + Team records if this fixture isn't in the DB yet.
 
@@ -649,16 +659,12 @@ class FootballDataOrgScraper:
             # exact-name, then a prefix guess, then create — it never
             # called a comparator at all, and it became the dominant
             # producer of duplicate rows (fdo=42c on 2026-09-12).
-            from src.data.team_resolution import resolve_team
-            home_team = resolve_team(session, home_name)
+            # 2026-12-12: the full name AND the shortName are tried against
+            # existing rows before one is created (resolve_fdo_team).
+            home_team = resolve_fdo_team(session, home_obj or {"name": home_name})
 
-            # Get or create away team
-            # Stage 23: ONE resolution function. This path used to do
-            # exact-name, then a prefix guess, then create — it never
-            # called a comparator at all, and it became the dominant
-            # producer of duplicate rows (fdo=42c on 2026-09-12).
-            from src.data.team_resolution import resolve_team
-            away_team = resolve_team(session, away_name)
+            # Get or create away team (the same rule)
+            away_team = resolve_fdo_team(session, away_obj or {"name": away_name})
 
             match = Match(
                 home_team_id=home_team.id,
@@ -730,7 +736,8 @@ class FootballDataOrgScraper:
                     except Exception:
                         continue
                     if self._ensure_historical_match(
-                        league, home_name, away_name, match_dt, home_goals, away_goals, str(season)
+                        league, home_name, away_name, match_dt, home_goals, away_goals, str(season),
+                        m.get("homeTeam"), m.get("awayTeam"),
                     ):
                         saved += 1
 
@@ -752,6 +759,8 @@ class FootballDataOrgScraper:
         home_goals: int,
         away_goals: int,
         season: str,
+        home_obj: Optional[dict] = None,
+        away_obj: Optional[dict] = None,
     ) -> bool:
         """Create a completed match record if it doesn't already exist.
 
@@ -784,23 +793,14 @@ class FootballDataOrgScraper:
                     session.commit()
                 return False
 
-            # Get or create home team
-            home_team = session.query(Team).filter_by(name=home_name).order_by(Team.id).first()
-            if not home_team:
-                home_team = self._find_team_by_prefix(session, home_name)
-            if not home_team:
-                # Stage 23: ONE resolution function.
-                from src.data.team_resolution import resolve_team
-                home_team = resolve_team(session, home_name)
-
-            # Get or create away team
-            away_team = session.query(Team).filter_by(name=away_name).order_by(Team.id).first()
-            if not away_team:
-                away_team = self._find_team_by_prefix(session, away_name)
-            if not away_team:
-                # Stage 23: ONE resolution function.
-                from src.data.team_resolution import resolve_team
-                away_team = resolve_team(session, away_name)
+            # 2026-12-12: THE PREFIX GUESS IS GONE. `_find_team_by_prefix`
+            # matched the first 12 characters and took the lowest id, so
+            # "Sporting Clube de Portugal" and "Sporting Clube de Braga" (both
+            # "Sporting Clu...") resolved to whichever row sorted first: one
+            # plausible origin of the Braga / Sporting CP rows that hold each
+            # other's fixtures. Both sides go through resolve_fdo_team.
+            home_team = resolve_fdo_team(session, home_obj or {"name": home_name})
+            away_team = resolve_fdo_team(session, away_obj or {"name": away_name})
 
             match = Match(
                 home_team_id=home_team.id,

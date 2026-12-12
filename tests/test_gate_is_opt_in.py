@@ -293,7 +293,11 @@ from scripts.capture_critical import (
 #: RE-MEASURED 2026-12-12, late results in the settlement report: files 178
 #: -> 179, not_critical 112 -> 113 (test_settlement_late_results.py: the
 #: message's layout; its section 9 guard is gated by name in the guard file).
-CENSUS = {"files": 179, "capture_critical": 66, "not_critical": 113}
+#: RE-MEASURED 2026-12-12, Stage 54 follow-ups: files 179 -> 181,
+#: capture_critical 66 -> 67 (test_fdo_team_resolution.py: football-data.org's
+#: team resolution and results lookback run in `--update`, before the card),
+#: not_critical 113 -> 114 (test_flashscore_uefa_probe.py: a manual probe).
+CENSUS = {"files": 181, "capture_critical": 67, "not_critical": 114}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -714,8 +718,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       removed: test_oddspapi_client_text_guard.py::test_the_LATE_
     #       RESULTS_section_shows_no_OddsPapi_value, gated BY NAME (the
     #       section 9 guard over the new section of a client message).
-    assert len(gate) == 1611, (
-        f"the gating selection is {len(gate)}, recorded 1611 — say what moved")
+    #   2026-12-12, Stage 54 follow-ups: +5 by node id, 0 removed, all in
+    #       test_fdo_team_resolution.py (the importer resolves to an existing
+    #       team by full name or shortName before creating one; the prefix
+    #       guess is gone; the results pass looks back three days).
+    assert len(gate) == 1616, (
+        f"the gating selection is {len(gate)}, recorded 1616 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -1031,8 +1039,11 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2026-12-12, late results in the settlement report: +4 by node id, 0
     #   removed, all in test_settlement_late_results.py. Gate 1610 -> 1611
     #   (one node in the section 9 guard, recorded above).
-    assert len(nong) == 1624, (
-        f"the non-gating selection is {len(nong)}, recorded 1624")
+    #   2026-12-12, Stage 54 follow-ups: +2 by node id, 0 removed: 1 in
+    #   test_flashscore_uefa_probe.py (the verdict) and 1 in
+    #   test_readme_matches_config.py (the probe workflow's row).
+    assert len(nong) == 1626, (
+        f"the non-gating selection is {len(nong)}, recorded 1626")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

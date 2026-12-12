@@ -294,6 +294,14 @@ def ml_absence_notice(predictor) -> Optional[str]:
             f"and the card's 'Models: ... agree' line run without ML.")
 
 
+#: Days football-data.org's results pass looks back. 2026-12-12: it was 1,
+#: and its free plan's scores are "delayed" by an unstated amount: on
+#: 2026-12-10 it updated 0 of the nine 2026-12-09 Champions League results it
+#: returns as finished today, and the next run no longer asked for that day.
+#: Three days costs two more calls (~12 s at its 6.1 s spacing).
+FDO_RESULTS_LOOKBACK_DAYS = 3
+
+
 class FootballBettingAgent:
     """Main agent that orchestrates all components for betting predictions.
 
@@ -497,7 +505,8 @@ class FootballBettingAgent:
         # Runs before Flashscore so it can fill gaps when Chrome scraping fails.
         # Covers: PL, BL1, La Liga, Serie A, Ligue 1, CL, Eredivisie, Primeira Liga, ELC.
         try:
-            fdo_results = await self.footballdataorg.update_results(days_back=1)
+            fdo_results = await self.footballdataorg.update_results(
+                days_back=FDO_RESULTS_LOOKBACK_DAYS)
             fdo_fixtures = await self.footballdataorg.sync_fixtures(days_ahead=0)
             logger.info(
                 f"football-data.org: {fdo_results} scores updated, "

@@ -1649,3 +1649,82 @@ yesterday's picks settled. It now shows them in their own section, dated by
 the day the match was played, with their own summary line, after
 yesterday's batch. The section 9 guard covers the new section (gated by
 name).
+
+## 20. Stage 54 follow-ups (the owner's decisions of 2026-12-12)
+
+The settlement message's dry-run text was approved as shown. The fingerprint
+stays `975cd4`; no selection code changed.
+
+**1. The Conference League matchday of 2026-12-10, loaded (2026-12-12).**
+* The source was the same one-time Flashscore results load. A dry run came
+  first: 18 matches, kickoffs 15:30, 17:45 and 20:00 UTC (Flashscore renders
+  Sofia time; converted).
+* All 36 sides resolved to EXISTING team rows through `resolve_team(...,
+  create=False)`. Each has three Conference League matches this season.
+  There were no manual pairings and no new team, and none of the 18 was
+  already stored.
+* 18 matches were created (ids 55034-55051), with 18 `match_score_reports`
+  rows, `source = flashscore`.
+* No men's UEFA club fixture was scheduled on 2026-09-30 or 2026-10-01
+  (OddsPapi's fixture list), so the gap between the September and October
+  matchdays is the calendar, not missing data.
+
+**2. Duplicate teams: the sweep and a DRY-RUN merge plan (NOT merged; awaits
+the owner).** The sweep covered all 1,505 teams and 44,360 matches.
+* **Detectors:** (a) one team in two match rows within 4 h, same role,
+  different opponents; (b) the resolver's comparator `same_team_strict`;
+  (c) a shared API-Football id; (d) one name's tokens inside the other's,
+  the two rows sharing a league.
+* **What counts as evidence.** A collision is evidence of one club only when
+  the two rows are the same fixture: same opponent, same role and the same
+  score. Collisions with different scores are misdated rows.
+* **Same club, two or three rows: 47 clubs, 50 rows to remove.** Examples:
+  Dinamo Zagreb 735/756 (67 same-score fixtures, one API-Football id),
+  Benfica 148/572, Schalke 308/633/1699, Club Brugge 165/659, HJK 603/1467,
+  Hajduk Split 612/1896, Egnatia 1223/1895.
+* **The plan's rules:**
+  * The survivor is the only row with an API-Football id, else the row with
+    the most matches.
+  * Re-point 2,319 match references and 7 player rows.
+  * Record each removed name as a former name.
+  * 102 fixtures become one, removing 112 match rows. No pick sits on a
+    removed row, and no score disagrees.
+  * The plan and its per-fixture list are in the private reports folder
+    (`s54-uefa-backfill/merge-plan.json`).
+* **Excluded, each needing its own decision:**
+  * **The Portuguese rows (142 Braga, 147 Sporting CP, 492 "Sporting Clube de
+    Braga", 764 "Sporting Clube de Portugal").** They hold each other's
+    fixtures: Braga and Sporting CP share 21 same-score fixtures, some
+    fixtures are stored three or four times, and picks sit on 492 and 764
+    rows. This is per-fixture repair against an authoritative source, not a
+    team merge.
+  * **Distinct clubs swapping fixtures** (the same fixture stored once under
+    the right club and once under a similarly named one): St. Pauli / Pau
+    (6), Telstar / Maccabi Tel Aviv (5), Aris / Aris Limassol (4), AEL
+    Larissa / Aris (4), Rapid Bucuresti / SK Rapid (4), Paris FC / PSG (3),
+    OFI / Levski (3), Viking / Vikingur (3), Kocaelispor / AEL (3), and
+    single cases.
+  * **USA 1182 / United States 1187:** two different API-Football ids.
+  * **Finland:** Jaro, TPS and HJK rows collide with every Finnish team at
+    different scores, which means misdated rows.
+  * **One fixture stored twice under the SAME team ids: 825 pairs**, 73 of
+    them carrying a pick, none with disagreeing scores. The most are in the
+    Eredivisie (204), Championship (108) and Primeira Liga (106). Each pair
+    counts twice in the history.
+
+**The cause, fixed (with tests).** football-data.org's importer passed its
+full official name alone, so "Sporting Clube de Portugal" grew row 764 beside
+147. `resolve_fdo_team` now tries the mapped full name, then the payload's
+`shortName`, against existing rows before creating one. The three Portuguese
+full names are mapped. The historical path's 12-character prefix guess
+(lowest id among "Sporting Clu...") is deleted.
+
+**3. Durable UEFA results.**
+* football-data.org's results pass looks back three days
+  (`FDO_RESULTS_LOOKBACK_DAYS`); it was one.
+* A read-only CI probe (`flashscore-uefa-probe.yml`) loads the three UEFA
+  results pages several times. Its result and the un-skip decision follow
+  below.
+
+**4. The s5.25 closing summary** waits for the 2026-12-13 card to settle the
+three 2026-12-10 picks.

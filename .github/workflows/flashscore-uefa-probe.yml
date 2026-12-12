@@ -1,0 +1,62 @@
+name: Flashscore UEFA Probe
+
+# READ-ONLY. 2026-12-12. Do Flashscore's Champions League, Europa League and
+# Conference League results pages load on a GitHub runner? Their results
+# scrape has been skipped in CI since 2026-07-07, when the qualifying-round
+# pages timed out; it was never re-measured. Each page is loaded several
+# times through the same scraper the post-picks step uses. Nothing is written
+# and no secret is read. Its verdict decides whether the post-picks step
+# scrapes those pages again; the card never waits for it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      attempts:
+        description: 'Loads per page'
+        default: '3'
+
+concurrency:
+  group: flashscore-uefa-probe
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Chrome (stable) and Xvfb
+        run: |
+          wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get install -y ./google-chrome-stable_current_amd64.deb xvfb
+          google-chrome --version
+
+      - name: Start virtual display (Xvfb)
+        run: |
+          Xvfb :99 -screen 0 1920x1080x24 -ac 2>/dev/null &
+          echo "DISPLAY=:99" >> $GITHUB_ENV
+          sleep 1
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt -c constraints.txt
+
+      - name: Create config from example
+        run: |
+          mkdir -p data logs
+          cp config/config.example.yaml config/config.yaml
+
+      - name: Probe the three results pages
+        env:
+          ATTEMPTS: ${{ inputs.attempts }}
+        run: python -m scripts.flashscore_uefa_probe --attempts "${ATTEMPTS:-3}"
