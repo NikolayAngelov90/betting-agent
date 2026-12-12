@@ -121,7 +121,7 @@ def test_the_WEEKLY_block_splits_the_CURRENT_cohort_by_composition():
     split = {"split": {"pick": {"anchor=oddspapi;taken=oddspapi": {}}}}
     r = cb.prospective_by_cohort(
         today=dt.date(2026, 12, 14), measure=_measure,
-        disagreements=lambda since: {},
+        disagreements=lambda since: {}, candidate=lambda: {},
         composition=lambda v: asked.append(v) or split)
     assert asked == [cb.COHORTS_REPORTED[-1][1]], "the current cohort, once"
     assert r["weekly"]["composition"] == split
@@ -133,6 +133,7 @@ def test_an_UNREADABLE_composition_never_fails_the_report():
     r = cb.prospective_by_cohort(today=dt.date(2026, 12, 14),
                                  measure=_measure,
                                  disagreements=lambda since: {},
+                                 candidate=lambda: {},
                                  composition=_boom)
     assert r["weekly"]["composition"] == {"state": "UNEVALUATED",
                                           "why": "RuntimeError"}

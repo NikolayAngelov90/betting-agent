@@ -1,0 +1,65 @@
+name: Candidate Goals Measurement
+
+# THE BTTS / O/U 1.5 CANDIDATE, MEASURED AND NEVER SHOWN. Registered
+# 2026-12-12 (docs/btts-ou15-candidate-registration.md, commit 36595ce)
+# before any result.
+#
+# After each card it records the pick the candidate rule WOULD have made from
+# the prices pulled before that card, in its own private table
+# (candidate_goals_picks, RLS on). Nothing here reaches the card, saved_picks,
+# shadow_picks or anything the selection harness hashes; the cohort
+# fingerprint does not move. It then reads OddsPapi's closing price for
+# settled would-be picks (check 3) and prints progress toward the four checks
+# as counts and states only, never a price.
+#
+# Its red means "the candidate measurement stopped collecting"; it never
+# touches the card.
+
+on:
+  workflow_run:
+    workflows:
+      - Daily Betting Picks
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Pick date to collect (YYYY-MM-DD); empty = today UTC'
+        default: ''
+
+concurrency:
+  group: candidate-goals
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        # Installs by name, like closing-lines.yml; the sqlalchemy bound is
+        # repeated here for the same reason (2.1 switches a bare postgresql://
+        # URL to psycopg v3, which is not installed).
+        run: |
+          python -m pip install --upgrade pip
+          pip install -c constraints.txt "sqlalchemy>=2.0.0,<2.1" psycopg2-binary pyyaml python-dotenv loguru numpy
+
+      - name: Collect, close and report progress
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ODDS_PAPI_KEY: ${{ secrets.ODDS_PAPI_KEY }}
+          BETTING_AGENT_ALLOW_DEFAULT_HMAC: '1'
+          DAY: ${{ inputs.day }}
+        run: |
+          ARGS="--collect --close --progress"
+          if [ -n "$DAY" ]; then ARGS="$ARGS --day $DAY"; fi
+          python -m scripts.candidate_goals $ARGS

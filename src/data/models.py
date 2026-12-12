@@ -823,3 +823,36 @@ class OddsPapiClosing(Base):
     closing_at = Column(DateTime, nullable=False)       # createdAt of that entry
     kickoff = Column(DateTime, nullable=False)
     fetched_at = Column(DateTime, nullable=False, default=utcnow)
+
+
+class CandidateGoalsPick(Base):
+    """A WOULD-BE pick of the both-teams-to-score / O/U 1.5 candidate
+    (docs/btts-ou15-candidate-registration.md, 2026-12-12). MEASUREMENT ONLY:
+    nothing in the picks path reads or writes it, it is never sent and the
+    selection harness never hashes it. Private (RLS on, created through
+    `create_tables_with_rls`); `price` and `closing_price` are OddsPapi's
+    and never leave the database except as aggregates."""
+
+    __tablename__ = 'candidate_goals_picks'
+    __table_args__ = (
+        UniqueConstraint('pick_date', 'match_id',
+                         name='uq_candidate_goals_pick'),
+    )
+
+    id = Column(Integer, primary_key=True)
+    pick_date = Column(Date, nullable=False, index=True)
+    match_id = Column(Integer, ForeignKey('matches.id'), nullable=False)
+    market = Column(String(8), nullable=False)          # 'btts' | 'ou15'
+    selection = Column(String(32), nullable=False)      # pipeline name
+    probability = Column(Float, nullable=False)         # blended = Shin
+    price = Column(Float, nullable=False)               # OddsPapi Pinnacle
+    pulled_at = Column(DateTime, nullable=False)
+    kickoff = Column(DateTime, nullable=False)
+    live_pick_probability = Column(Float, nullable=True)  # what it beat
+    model_version = Column(String(64))
+    closing_price = Column(Float, nullable=True)
+    closing_at = Column(DateTime, nullable=True)
+    closing_state = Column(String(24), nullable=True)   # FOUND | NONE | ...
+    closing_probability = Column(Float, nullable=True)  # Shin, same selection
+    recorded_at = Column(DateTime, nullable=False, default=utcnow)
+

@@ -287,7 +287,10 @@ from scripts.capture_critical import (
 #: 111 (test_secret_scan.py, files and configuration as text;
 #: test_connection_error_redaction.py, about twenty child interpreters, kept
 #: out of the card's gate on purpose).
-CENSUS = {"files": 177, "capture_critical": 66, "not_critical": 111}
+#: RE-MEASURED 2026-12-12, BTTS / O/U 1.5 candidate measurement: files 177
+#: -> 178, not_critical 111 -> 112 (test_candidate_goals.py: a hidden
+#: measurement, never on the capture path by construction).
+CENSUS = {"files": 178, "capture_critical": 66, "not_critical": 112}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -1011,8 +1014,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   test_secret_scan.py, 17 in test_connection_error_redaction.py and 1
     #   in test_readme_matches_config.py (the new workflow's row). Gate
     #   unchanged at 1610.
-    assert len(nong) == 1603, (
-        f"the non-gating selection is {len(nong)}, recorded 1603")
+    #   2026-12-12, the BTTS / O/U 1.5 candidate measurement: +16 by node
+    #   id, 0 removed: 15 in test_candidate_goals.py and 1 in
+    #   test_readme_matches_config.py (the new workflow's row). Gate
+    #   unchanged at 1610.
+    assert len(nong) == 1619, (
+        f"the non-gating selection is {len(nong)}, recorded 1619")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

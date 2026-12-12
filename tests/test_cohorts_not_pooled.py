@@ -33,7 +33,7 @@ def _fake_measure(calls):
 
 def test_DRIVEN_each_cohort_is_measured_ON_ITS_OWN_and_reported_SIDE_BY_SIDE():
     calls = []
-    r = cb.prospective_by_cohort(composition=lambda v: {},
+    r = cb.prospective_by_cohort(composition=lambda v: {}, candidate=lambda: {},
                                  today=dt.date(2026, 12, 12),
                                  measure=_fake_measure(calls),
                                  disagreements=lambda since: {
@@ -63,7 +63,7 @@ def test_DRIVEN_each_cohort_is_measured_ON_ITS_OWN_and_reported_SIDE_BY_SIDE():
 
 def test_no_CONCLUSION_before_the_first_full_week_closes():
     calls = []
-    early = cb.prospective_by_cohort(composition=lambda v: {},
+    early = cb.prospective_by_cohort(composition=lambda v: {}, candidate=lambda: {},
                                  today=dt.date(2026, 12, 21),
                                      measure=_fake_measure(calls),
                                      disagreements=lambda since: {
@@ -118,7 +118,7 @@ def test_the_REPORTED_cohorts_are_the_PINNED_ones():
 def test_the_WEEKLY_block_carries_the_SCORE_DISAGREEMENTS():
     """Stage 39 D: counted over the 7 days before the report."""
     seen = []
-    r = cb.prospective_by_cohort(composition=lambda v: {}, today=dt.date(2026, 12, 9), measure=_fake_measure([]),
+    r = cb.prospective_by_cohort(composition=lambda v: {}, candidate=lambda: {}, today=dt.date(2026, 12, 9), measure=_fake_measure([]),
         disagreements=lambda since: seen.append(since) or {"disagreements": 1})
     assert seen == [dt.date(2026, 12, 2)]
     assert r["weekly"]["score_disagreements"] == {"disagreements": 1}

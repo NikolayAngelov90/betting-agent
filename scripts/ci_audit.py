@@ -123,7 +123,11 @@ WORKFLOWS = ("daily-picks.yml", "closing-lines.yml", "paper-trading-report.yml",
              "gate-clock-purity.yml",
              # ADDED 2026-12-10 WITH THE WORKFLOW ITSELF (Stage 52). Its red
              # means "a credential may be public": ROTATE FIRST, then look.
-             "secret-scan.yml")
+             "secret-scan.yml",
+             # ADDED 2026-12-12 WITH THE WORKFLOW ITSELF. Its red means "the
+             # BTTS / O/U 1.5 candidate measurement stopped collecting"; it
+             # never touches the card.
+             "candidate-goals.yml")
 
 #: Workflow files deliberately outside the audit, each with its reason. Empty
 #: today: every workflow is audited. An entry here is a decision, not an

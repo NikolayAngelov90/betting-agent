@@ -1383,7 +1383,7 @@ def _composition(version: str) -> dict:
 
 def prospective_by_cohort(today: Optional[_dt.date] = None,
                           measure=None, disagreements=None,
-                          composition=None) -> dict:
+                          composition=None, candidate=None) -> dict:
     """Each cohort measured on its own, side by side, and the weekly
     comparison of the current cohort's yield against the one before it.
     `measure` is the seam. The weekly block splits the CURRENT cohort by
@@ -1437,7 +1437,23 @@ def prospective_by_cohort(today: Optional[_dt.date] = None,
     except Exception as e:                              # noqa: BLE001
         out["weekly"]["score_disagreements"] = {
             "state": "UNEVALUATED", "why": type(e).__name__}
+    # The BTTS / O/U 1.5 candidate (registered 36595ce, 2026-12-12): progress
+    # toward each of its four checks, counts and states only. It decides
+    # nothing here; the markets ship only at an authorised bump with all four
+    # passed. Never fails the report.
+    try:
+        out["weekly"]["candidate_btts_ou15"] = (
+            candidate or _candidate_progress)()
+    except Exception as e:                              # noqa: BLE001
+        out["weekly"]["candidate_btts_ou15"] = {
+            "state": "UNEVALUATED", "why": type(e).__name__}
     return out
+
+
+def _candidate_progress() -> dict:
+    from scripts.candidate_goals import progress
+    from src.data.database import get_db
+    return progress(get_db())
 
 
 #: THE MEASURED RECORD. Written from the run outputs by a generator, not

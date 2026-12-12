@@ -79,3 +79,20 @@ API-Football has priced both markets again since 2026-12-12. Wherever it
 does, it anchors the slot, and the candidate does not act. So the candidate's
 reach may be smaller than in the Stage 53 measurement. Its would-be picks,
 and the shadow check's pace, measure that reach as it is.
+
+## Collection (added 2026-12-12, after registration, counts only)
+
+* **Where it runs.** `scripts/candidate_goals.py`, from
+  `.github/workflows/candidate-goals.yml` after each Daily Betting Picks run.
+  Would-be picks go to the private table `candidate_goals_picks` (RLS on,
+  created through `create_tables_with_rls`). Nothing reaches the card,
+  `saved_picks`, `shadow_picks` or the selection harness; the fingerprint
+  stays 975cd4. Progress is in the weekly block of
+  `python -m scripts.confident_backtest --prospective`, under
+  `candidate_btts_ou15`.
+* **Started 2026-12-12.** Days 2026-12-10, 12-11 and 12-12 were collected
+  after their cards, from prices pulled before each card. That is permissible
+  because the rule reads only what was available at the run.
+* **The scope note, measured on the first day.** On 2026-12-12 API-Football's
+  Pinnacle line anchored O/U 1.5 on 38 of 66 fixtures, and BTTS on none.
+  Through API-Football only 1xBet and Bet365 price BTTS.

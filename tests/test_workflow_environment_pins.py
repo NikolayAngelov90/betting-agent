@@ -41,6 +41,8 @@ RECORDED_CACHE_VERSIONS = {
 
 #: env-name<-secret pairs per job env and per step, recorded 2026-12-04.
 SECRETS_BY_STEP = {
+    "candidate-goals.yml::measure::Collect, close and report progress":
+        ["DATABASE_URL<-DATABASE_URL", "ODDS_PAPI_KEY<-ODDS_PAPI_KEY"],
     "ci-audit.yml::audit::Audit unaudited runs":
         ["FOOTBALL_DATA_ORG_KEY<-FOOTBALL_DATA_ORG_KEY",
          "GITHUB_TOKEN<-GITHUB_TOKEN"],

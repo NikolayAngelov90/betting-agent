@@ -209,6 +209,7 @@ scheduled runs late.
 | [`closing-lines.yml`](.github/workflows/closing-lines.yml) | schedule `47 10 * * *` and `17 11,13,15,17,19,21,23 * * *`; manual | retired capture: checks the key, prints the quota, spends nothing |
 | [`gate-clock-purity.yml`](.github/workflows/gate-clock-purity.yml) | push to main touching src, scripts, tests or config; schedule `17 3 * * 1`; manual | runs the gate at six clock settings and fails if any outcome moves |
 | [`secret-scan.yml`](.github/workflows/secret-scan.yml) | every push, every branch; manual | scans the whole history for secrets with gitleaks, values never printed; a finding reddens this workflow, never the card |
+| [`candidate-goals.yml`](.github/workflows/candidate-goals.yml) | after Daily Betting Picks; manual | the BTTS / O/U 1.5 candidate's hidden measurement: records the would-be picks in a private table, reads their closing prices, prints progress toward the four registered checks as counts only; never touches the card |
 | [`fixture-horizon-probe.yml`](.github/workflows/fixture-horizon-probe.yml) | manual | a read-only probe of tomorrow's fixtures for the schedule margin; persists nothing |
 
 `config/config.yaml` is gitignored. **CI copies `config/config.example.yaml`
