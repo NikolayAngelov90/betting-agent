@@ -1018,8 +1018,11 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   id, 0 removed: 15 in test_candidate_goals.py and 1 in
     #   test_readme_matches_config.py (the new workflow's row). Gate
     #   unchanged at 1610.
-    assert len(nong) == 1619, (
-        f"the non-gating selection is {len(nong)}, recorded 1619")
+    #   2026-12-12, the measurement's first CI run failed on a lazily imported
+    #   package: +1 in test_candidate_goals.py (the workflow installs every
+    #   package the measurement imports, nested ones included).
+    assert len(nong) == 1620, (
+        f"the non-gating selection is {len(nong)}, recorded 1620")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

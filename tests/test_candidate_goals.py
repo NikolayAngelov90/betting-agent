@@ -11,7 +11,7 @@ import re
 import pytest
 
 from scripts import candidate_goals as cg
-from tests.conftest import anchored
+from tests.conftest import anchored, must_match
 
 T = dt.datetime(2026, 12, 12, 8, 40)
 
@@ -108,3 +108,30 @@ def test_the_WEEKLY_report_carries_the_candidate_s_progress_and_never_fails():
     r = cb.prospective_by_cohort(candidate=_boom, **kw)
     assert r["weekly"]["candidate_btts_ou15"] == {"state": "UNEVALUATED",
                                                   "why": "RuntimeError"}
+
+
+def test_the_WORKFLOW_installs_every_package_the_measurement_imports():
+    """Nested imports included: the first run failed on `requests`, imported
+    inside the OddsPapi client's fetch, which a top-level check cannot see."""
+    import ast
+    import sys
+
+    pip_name = {"yaml": "pyyaml", "dotenv": "python-dotenv",
+                "psycopg2": "psycopg2-binary"}
+    wanted = set()
+    for f in ("scripts/candidate_goals.py", "scripts/oddspapi_probe.py",
+              "scripts/oddspapi_closing.py"):
+        for node in ast.walk(ast.parse(pathlib.Path(f).read_text("utf-8"))):
+            names = ([a.name for a in node.names] if isinstance(node, ast.Import)
+                     else [node.module] if isinstance(node, ast.ImportFrom)
+                     and node.module and not node.level else [])
+            for n in names:
+                top = n.split(".")[0]
+                if top not in sys.stdlib_module_names and top not in (
+                        "src", "scripts", "__future__"):
+                    wanted.add(pip_name.get(top, top))
+    assert {"numpy", "requests"} <= wanted, wanted
+    wf = pathlib.Path(".github/workflows/candidate-goals.yml").read_text("utf-8")
+    line = must_match(r"pip install -c constraints\.txt (.*)", wf, "candidate-goals.yml")[0]
+    installed = {re.split(r"[<>=\"]", t.strip('"'))[0] for t in line.split()}
+    assert wanted <= installed, sorted(wanted - installed)

@@ -51,7 +51,7 @@ jobs:
         # URL to psycopg v3, which is not installed).
         run: |
           python -m pip install --upgrade pip
-          pip install -c constraints.txt "sqlalchemy>=2.0.0,<2.1" psycopg2-binary pyyaml python-dotenv loguru numpy
+          pip install -c constraints.txt "sqlalchemy>=2.0.0,<2.1" psycopg2-binary pyyaml python-dotenv loguru numpy requests
 
       - name: Collect, close and report progress
         env:
