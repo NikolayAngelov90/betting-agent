@@ -52,10 +52,17 @@ def main(argv=None) -> int:
                     n = len(rows)
                 except Exception as e:                  # noqa: BLE001
                     print(f"  {page} attempt {i + 1}: {type(e).__name__}")
-                    n = 0
+                    rows, n = [], 0
                 secs = time.monotonic() - t0
                 results[page].append((n, secs))
-                print(f"  {page} attempt {i + 1}: {n} rows in {secs:.0f}s")
+                # The newest row proves the page is the competition's own
+                # results, not a landing page that happens to hold rows.
+                top = max(rows, key=lambda r: r["match_date"]) if rows else None
+                newest = (f"; newest {top['match_date']:%Y-%m-%d} "
+                          f"{top['home_team']} vs {top['away_team']}"
+                          if top else "")
+                print(f"  {page} attempt {i + 1}: {n} rows in {secs:.0f}s"
+                      f"{newest}")
     finally:
         fs.close_driver()
     for page, r in results.items():
