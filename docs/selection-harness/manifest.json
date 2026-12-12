@@ -30,7 +30,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.c2768a"
+        "stage5_baseline_20260807.975cd4"
        ]
       ]
      },
@@ -56,7 +56,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.c2768a"
+        "stage5_baseline_20260807.975cd4"
        ]
       ]
      },
@@ -129,7 +129,7 @@
       "live_model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.c2768a"
+        "stage5_baseline_20260807.975cd4"
        ]
       ]
      },
@@ -331,7 +331,7 @@
     "retrain_provenance.json": "404f75e0595caf6a",
     "theodds_credits.json": "72fe857d13e02f9c"
    },
-   "output_hash": "2ab3344fee0beb61d1a45f21e7583e33a8531012a9e78cd7104f4d0c7fb2e91c",
+   "output_hash": "b486450deee5c7bee647e392ae23280ce0054655c58c7eb486e875cddc6f2607",
    "overlay_files": [
     "ml_models.pkl",
     "ml_models.sig",
@@ -358,7 +358,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.c2768a"
+        "stage5_baseline_20260807.975cd4"
        ]
       ]
      },
@@ -384,7 +384,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.c2768a"
+        "stage5_baseline_20260807.975cd4"
        ]
       ]
      },
@@ -445,7 +445,7 @@
       "live_model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.c2768a"
+        "stage5_baseline_20260807.975cd4"
        ]
       ]
      },
@@ -647,7 +647,7 @@
     "retrain_provenance.json": "404f75e0595caf6a",
     "theodds_credits.json": "c0c291bfaadd08cd"
    },
-   "output_hash": "c58d55da1486653d45213dceeed64062a2c70f2543ba4a756927df172eaef1df",
+   "output_hash": "406b2d6bb3219dd81ea27c998dd774d926cca63fa7262107dc84b93b599c36a0",
    "overlay_files": [],
    "picks_start": "2026-11-29T12:19:36",
    "production_code_hash": "cf4d5d25fab3ac959ff780afb4dfcf58688f7f671a4d93ebe15862c8ea802bf5",
@@ -666,7 +666,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.7a2a20",
-        "stage5_baseline_20260807.c2768a"
+        "stage5_baseline_20260807.975cd4"
        ]
       ]
      },
@@ -702,7 +702,7 @@
       "live_model_version": [
        [
         "stage5_baseline_20260807.7a2a20",
-        "stage5_baseline_20260807.c2768a"
+        "stage5_baseline_20260807.975cd4"
        ]
       ]
      },
@@ -845,7 +845,7 @@
     "retrain_provenance.json": "03b2667b61976ae5",
     "theodds_credits.json": "371c99dd6c8e4f69"
    },
-   "output_hash": "56667c562d4891d6ff681a7c6bbe2e76a97634dda2f37846e7249a4916f4acb4",
+   "output_hash": "7cf1fe5435c1198272b43c9275732a7cd59b51e64405dd8c3f85a2b7319340d6",
    "overlay_files": [
     "ml_models.pkl",
     "ml_models.sig",
@@ -871,7 +871,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.7a2a20",
-        "stage5_baseline_20260807.c2768a"
+        "stage5_baseline_20260807.975cd4"
        ]
       ]
      },
@@ -904,7 +904,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.7a2a20",
-        "stage5_baseline_20260807.c2768a"
+        "stage5_baseline_20260807.975cd4"
        ]
       ]
      },
@@ -970,7 +970,7 @@
       "live_model_version": [
        [
         "stage5_baseline_20260807.7a2a20",
-        "stage5_baseline_20260807.c2768a"
+        "stage5_baseline_20260807.975cd4"
        ]
       ]
      },
@@ -1161,7 +1161,7 @@
     "retrain_provenance.json": "06a637acdc724afa",
     "theodds_credits.json": "2824c375438b7c60"
    },
-   "output_hash": "a791562f6494f5aa805f5be529e77c30ca3bc2373f1baf315b5d0408a0b4963d",
+   "output_hash": "8a8c4dcf4aa7c5d50c0ee8b6fa9378b5e1ccd372caeddc6bc87ad1c6d91de552",
    "overlay_files": [
     "ml_models.pkl",
     "ml_models.sig",
@@ -1223,6 +1223,17 @@
    },
    "reason": "The bump, 7a2a20 -> c2768a. The ONLY differences from step 4, field by field: model_version / live_model_version on every row, and on 12-06 the card's experiment line (the new cohort starts at n=0). No pick, probability, price or other card line moved.",
    "step": "Stage 51 step 5"
+  },
+  {
+   "date": "2026-12-09",
+   "output_hashes": {
+    "2026-11-28": "b486450deee5",
+    "2026-11-29": "406b2d6bb321",
+    "2026-12-02": "7cf1fe5435c1",
+    "2026-12-06": "8a8c4dcf4aa7"
+   },
+   "reason": "The bump alone, c2768a -> 975cd4. The ONLY differences from the s5.25 outputs, field by field: model_version / live_model_version on every row. No pick, probability, price, card line or pick_runs field moved. The frozen days hold no API-Football row from after its return, so they cannot show the data change itself.",
+   "step": "s5.26 bump (2026-12-12)"
   }
  ]
 }
