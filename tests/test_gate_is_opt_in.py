@@ -1042,8 +1042,11 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2026-12-12, Stage 54 follow-ups: +2 by node id, 0 removed: 1 in
     #   test_flashscore_uefa_probe.py (the verdict) and 1 in
     #   test_readme_matches_config.py (the probe workflow's row).
-    assert len(nong) == 1626, (
-        f"the non-gating selection is {len(nong)}, recorded 1626")
+    #   2026-12-12, the UEFA results un-skip: +1 in
+    #   test_flashscore_uefa_probe.py (the three pages are scraped again,
+    #   after the card, by a step that cannot redden the run).
+    assert len(nong) == 1627, (
+        f"the non-gating selection is {len(nong)}, recorded 1627")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

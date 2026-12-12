@@ -1722,9 +1722,17 @@ full names are mapped. The historical path's 12-character prefix guess
 **3. Durable UEFA results.**
 * football-data.org's results pass looks back three days
   (`FDO_RESULTS_LOOKBACK_DAYS`); it was one.
-* A read-only CI probe (`flashscore-uefa-probe.yml`) loads the three UEFA
-  results pages several times. Its result and the un-skip decision follow
-  below.
+* A read-only CI probe (`flashscore-uefa-probe.yml`) loaded the three UEFA
+  results pages 24 of 24 times in two runs (48981183519 with 3 loads per
+  page, 48981439582 with 5), 4-9 s each. Each page's newest row was its own
+  competition's latest match: CL Arsenal v Real Madrid 12-09, EL AC Milan v
+  Sunderland 12-10, ECL Aarhus v Twente 12-10. The July timeouts were the
+  qualifying-round pages. **Reliable, so the skip is lifted:**
+  `flashscore_skip_results_leagues` is empty, and the post-picks step scrapes
+  the three pages again. That step runs after the card with
+  continue-on-error, and only pick generation reddens the run, so a failure
+  there cannot affect the card. The fingerprint stays `975cd4` (no
+  `scraping.*` key is tracked).
 
 **4. The s5.25 closing summary** waits for the 2026-12-13 card to settle the
 three 2026-12-10 picks.

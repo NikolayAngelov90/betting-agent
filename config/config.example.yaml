@@ -60,13 +60,16 @@ scraping:
 
   flashscore_skip_fixtures_leagues: []
 
-  # UEFA qualifying results pages time out on Flashscore in CI (Cloudflare, same
-  # as the WC) — ~2.5 min wasted per league, 0 results scraped. API-Football
-  # covers their results, so skip the Flashscore results scrape for them.
-  flashscore_skip_results_leagues:
-    - europe/champions-league
-    - europe/europa-league
-    - europe/europa-conference-league
+  # EMPTY SINCE 2026-12-12. From 2026-07-07 this skipped the Champions,
+  # Europa and Conference League results pages, because the qualifying-round
+  # pages timed out in CI and API-Football covered their results. Then
+  # API-Football's suspension (2026-11-29..12-12) left 48 UEFA matches
+  # unscored, as its free plan never fetches a missed day again. The read-only
+  # probe (flashscore-uefa-probe.yml, runs 48981183519 and 48981439582)
+  # loaded all three league-phase pages 24 of 24 times in CI, 4-9 s each, so
+  # Flashscore is their second results source again. The step runs after the
+  # card with continue-on-error, and only pick generation reddens the run.
+  flashscore_skip_results_leagues: []
 
   update_interval_hours: 6
   headless: true
