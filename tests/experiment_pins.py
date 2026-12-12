@@ -388,6 +388,14 @@ History:
                     EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS; the
                     argument is this entry and the s5.25 entry in
                     src/models/model_version.py.
+
+    s5.26 2026-12-12  A DATA-AVAILABILITY CHANGE: the owner replaced
+                    API_FOOTBALL_KEY (free plan, active), so API-Football's
+                    prices and statistics reach the card again with no code
+                    change. THE RULE AND EVERY TRACKED SETTING ARE s5.25's.
+                    `c2768a -> 975cd4`, by the bump alone. RULE 8 EXEMPTS
+                    INVARIANT 6b AND THE FOUR REVISION PINS; the owner ordered
+                    the bump (findings inventory section 18).
 """
 
 #: Must equal src.models.model_version.CODE_REVISION.
@@ -401,7 +409,9 @@ History:
 #: suspension, on the operator's decision. The argument is the s5.24 entry.
 #: MOVED s5.24 -> s5.25 on 2026-12-09: the bundle, authorised by the owner.
 #: The argument is the s5.25 entry.
-CODE_REVISION_PIN = "s5.25"
+#: MOVED s5.25 -> s5.26 on 2026-12-12: API-Football's data returns. The
+#: argument is the s5.26 entry.
+CODE_REVISION_PIN = "s5.26"
 
 #: Must equal model_version(config.example.yaml).
 #:
@@ -411,13 +421,14 @@ CODE_REVISION_PIN = "s5.25"
 #: MOVED on 2026-11-29: `5bca73 -> 7a2a20`, by the s5.24 bump alone.
 #: MOVED on 2026-12-09: `7a2a20 -> c2768a`, by the s5.25 bump AND the four
 #: keys it adds to TRACKED_KEYS.
-FROZEN_MODEL_VERSION = "stage5_baseline_20260807.c2768a"
+#: MOVED on 2026-12-12: `c2768a -> 975cd4`, by the s5.26 bump alone.
+FROZEN_MODEL_VERSION = "stage5_baseline_20260807.975cd4"
 
 #: The previous cohort, kept so a reader can see what moved and when.
 #: NOTE: ee60cd labels TWO configurations — 16 picks made by 098a368 on 09-16
 #: and 12 by 889f8ba on 09-17. That is the defect the always-bump rule closes.
-PREVIOUS_CODE_REVISION = "s5.24"
-PREVIOUS_MODEL_VERSION = "stage5_baseline_20260807.7a2a20"
+PREVIOUS_CODE_REVISION = "s5.25"
+PREVIOUS_MODEL_VERSION = "stage5_baseline_20260807.c2768a"
 
 
 #: How many completed-match queries are exempt from the training-exclusion

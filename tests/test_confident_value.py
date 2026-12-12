@@ -386,9 +386,9 @@ def test_SWITCHED_the_selection_keys_are_TRACKED_and_the_cohort_is_PINNED():
     from src.utils.config import Config
     from tests.experiment_pins import (CODE_REVISION_PIN,
                                        FROZEN_MODEL_VERSION)
-    assert CODE_REVISION == CODE_REVISION_PIN == "s5.25"
+    assert CODE_REVISION == CODE_REVISION_PIN == "s5.26"
     assert model_version(Config(EXAMPLE)) == FROZEN_MODEL_VERSION
-    assert FROZEN_MODEL_VERSION.endswith("c2768a")
+    assert FROZEN_MODEL_VERSION.endswith("975cd4")
     assert set(SELECTION_KEYS) <= set(TRACKED_KEYS)
 
 

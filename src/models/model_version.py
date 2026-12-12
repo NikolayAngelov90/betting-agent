@@ -1439,7 +1439,25 @@ TRACKED_KEYS: List[str] = [
 #:       RULE 8 EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS here because
 #:       the owner authorised the bump (2026-12-09, recorded in findings
 #:       inventory section 16); the argument is this entry.
-CODE_REVISION = "s5.25"
+#:
+#: s5.26 -- 2026-12-12. A DATA-AVAILABILITY CHANGE, NOT A RULE OR CODE CHANGE
+#:       (the s5.24 precedent, in the other direction). The owner replaced
+#:       `API_FOOTBALL_KEY` on 2026-12-11 (20:03 UTC) with an active FREE-plan
+#:       account. From the 2026-12-12 run, API-Football's prices (Pinnacle
+#:       among nine bookmakers) and match statistics reach the pipeline again,
+#:       with no code change. So which fixtures are priced, and by which feed,
+#:       moves, and the cohort moves with it. That is the owner's rule of
+#:       2026-12-12 (findings inventory section 18): s5.26 opens with the
+#:       first card that uses API-Football's data. s5.25 closes with the
+#:       2026-12-11 card.
+#:
+#:       Nothing else changes: the rule, every tracked setting and every line
+#:       of the live path are s5.25's. The composition guard records the mix
+#:       of feeds inside s5.26 from its first pick.
+#:
+#:       RULE 8 EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS here because
+#:       the owner ordered the bump (2026-12-12); the argument is this entry.
+CODE_REVISION = "s5.26"
 
 
 def _stable(value: Any) -> Any:

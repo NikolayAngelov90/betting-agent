@@ -23,7 +23,8 @@ def _fake_measure(calls):
         calls.append((cohort, start))
         n = {"stage5_baseline_20260807.5bca73": 101,
              "stage5_baseline_20260807.7a2a20": 3,
-             "stage5_baseline_20260807.c2768a": 7}[cohort]
+             "stage5_baseline_20260807.c2768a": 7,
+             "stage5_baseline_20260807.975cd4": 2}[cohort]
         return {"cohort": cohort, "live": {"n": n},
                 "picks_per_priced_fixture": {"rate": 0.3 if n > 50 else 0.045},
                 "separation": cb.separation_progress(n, start, today)}
@@ -39,11 +40,11 @@ def test_DRIVEN_each_cohort_is_measured_ON_ITS_OWN_and_reported_SIDE_BY_SIDE():
                                      "disagreements": 0})
     assert [c for c, _s in calls] == [
         "stage5_baseline_20260807.5bca73", "stage5_baseline_20260807.7a2a20",
-        "stage5_baseline_20260807.c2768a"]
+        "stage5_baseline_20260807.c2768a", "stage5_baseline_20260807.975cd4"]
     assert len(set(c for c, _s in calls)) == len(calls), "a cohort measured twice"
-    assert [c is None for c, _s in calls] == [False] * 3, (
+    assert [c is None for c, _s in calls] == [False] * 4, (
         "a measurement with no cohort pools all")
-    assert list(r["cohorts"]) == ["s5.23", "s5.24", "s5.25"]
+    assert list(r["cohorts"]) == ["s5.23", "s5.24", "s5.25", "s5.26"]
     assert (r["cohorts"]["s5.23"]["live"]["n"],
             r["cohorts"]["s5.24"]["live"]["n"]) == (101, 3)
     assert r["pooled"] is False
@@ -51,7 +52,8 @@ def test_DRIVEN_each_cohort_is_measured_ON_ITS_OWN_and_reported_SIDE_BY_SIDE():
     nums = re.findall(r"\b\d+\b", repr(r))
     assert "101" in nums, "anchor: the matcher sees the n's"
     assert "3" in nums
-    assert not {"104", "108", "111"} & set(nums), "a pooled n appears"
+    assert not {"103", "104", "106", "108", "110", "111", "112", "113"} & set(nums), (
+        "a pooled n appears")
     # each cohort's registered sample is its OWN, from its own start
     for lbl, _v, start in cb.COHORTS_REPORTED:
         sep = r["cohorts"][lbl]["separation"]
@@ -70,10 +72,10 @@ def test_no_CONCLUSION_before_the_first_full_week_closes():
     assert "first full week" in early["weekly"]["why_no_conclusion"]
     w = early["weekly"]
     # the CURRENT cohort against the one before it, never an older one
-    assert (w["s5.25_picks_per_priced_fixture"],
-            w["s5.24_picks_per_priced_fixture"]) == (0.045, 0.045)
-    assert not [k for k in w if k.startswith("s5.23")]
-    assert w["s5.25_reaches_registered_sample"], "no projected date"
+    assert (w["s5.26_picks_per_priced_fixture"],
+            w["s5.25_picks_per_priced_fixture"]) == (0.045, 0.045)
+    assert not [k for k in w if k.startswith(("s5.23", "s5.24"))]
+    assert w["s5.26_reaches_registered_sample"], "no projected date"
 
 
 def _pooled_queries(src: str):

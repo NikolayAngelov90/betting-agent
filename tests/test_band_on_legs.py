@@ -358,7 +358,10 @@ COHORTS = {
     "s5.24": {"fingerprint": "7a2a20", "min_odds": 1.50, "last": "2026-12-09"},
     # s5.25 (2026-12-09): the bundle. The same rule; the Elo and Poisson
     # inputs, the tie-break and the priced population all moved.
-    "s5.25": {"fingerprint": "c2768a", "min_odds": 1.50, "last": None},
+    "s5.25": {"fingerprint": "c2768a", "min_odds": 1.50, "last": "2026-12-11"},
+    # s5.26 (2026-12-12): the same rule and settings; API-Football's data
+    # returns, so the priced population and its feeds move.
+    "s5.26": {"fingerprint": "975cd4", "min_odds": 1.50, "last": None},
 }
 
 
@@ -379,10 +382,10 @@ def test_the_THREE_COHORTS_ARE_DISTINCT_and_may_not_be_pooled():
                                        FROZEN_MODEL_VERSION,
                                        PREVIOUS_CODE_REVISION,
                                        PREVIOUS_MODEL_VERSION)
-    assert CODE_REVISION_PIN == "s5.25"
-    assert FROZEN_MODEL_VERSION.endswith(COHORTS["s5.25"]["fingerprint"])
-    assert PREVIOUS_CODE_REVISION == "s5.24"
-    assert PREVIOUS_MODEL_VERSION.endswith(COHORTS["s5.24"]["fingerprint"])
+    assert CODE_REVISION_PIN == "s5.26"
+    assert FROZEN_MODEL_VERSION.endswith(COHORTS["s5.26"]["fingerprint"])
+    assert PREVIOUS_CODE_REVISION == "s5.25"
+    assert PREVIOUS_MODEL_VERSION.endswith(COHORTS["s5.25"]["fingerprint"])
 
 
 def test_KNOWN_WRONG_POOLING_THEM_WOULD_HIDE_THE_ROUND_TRIP():
