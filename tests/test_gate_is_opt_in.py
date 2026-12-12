@@ -290,7 +290,10 @@ from scripts.capture_critical import (
 #: RE-MEASURED 2026-12-12, BTTS / O/U 1.5 candidate measurement: files 177
 #: -> 178, not_critical 111 -> 112 (test_candidate_goals.py: a hidden
 #: measurement, never on the capture path by construction).
-CENSUS = {"files": 178, "capture_critical": 66, "not_critical": 112}
+#: RE-MEASURED 2026-12-12, late results in the settlement report: files 178
+#: -> 179, not_critical 112 -> 113 (test_settlement_late_results.py: the
+#: message's layout; its section 9 guard is gated by name in the guard file).
+CENSUS = {"files": 179, "capture_critical": 66, "not_critical": 113}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -707,8 +710,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       DATABASE_URL guard never prints the value), 1 in
     #       test_once_per_day.py (a column production lacks cannot reopen a
     #       finished day).
-    assert len(gate) == 1610, (
-        f"the gating selection is {len(gate)}, recorded 1610 — say what moved")
+    #   2026-12-12, late results in the settlement report: +1 by node id, 0
+    #       removed: test_oddspapi_client_text_guard.py::test_the_LATE_
+    #       RESULTS_section_shows_no_OddsPapi_value, gated BY NAME (the
+    #       section 9 guard over the new section of a client message).
+    assert len(gate) == 1611, (
+        f"the gating selection is {len(gate)}, recorded 1611 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -1021,8 +1028,11 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2026-12-12, the measurement's first CI run failed on a lazily imported
     #   package: +1 in test_candidate_goals.py (the workflow installs every
     #   package the measurement imports, nested ones included).
-    assert len(nong) == 1620, (
-        f"the non-gating selection is {len(nong)}, recorded 1620")
+    #   2026-12-12, late results in the settlement report: +4 by node id, 0
+    #   removed, all in test_settlement_late_results.py. Gate 1610 -> 1611
+    #   (one node in the section 9 guard, recorded above).
+    assert len(nong) == 1624, (
+        f"the non-gating selection is {len(nong)}, recorded 1624")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

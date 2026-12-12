@@ -169,6 +169,20 @@ def test_CONTROL_the_SETTLEMENT_shows_the_plant_for_a_The_Odds_API_pick(
     assert f"@ {PLANT:.2f}" in text
 
 
+def test_the_LATE_RESULTS_section_shows_no_OddsPapi_value(monkeypatch):
+    """2026-12-12: picks from before yesterday that settle late get their own
+    section. It renders through the same guarded helpers; drive it."""
+    import datetime as dt
+    late = dict(_settled("oddspapi"),
+                pick_date=dt.date.today() - dt.timedelta(days=3))
+    text = _settlement(monkeypatch, [late])
+    assert "Late results" in text and "Rapid vs Sturm" in text
+    assert "min 1.70" in text
+    _assert_clean(text, "the late-results section")
+    control = _settlement(monkeypatch, [dict(late, anchor_source="theodds")])
+    assert "Late results" in control and f"@ {PLANT:.2f}" in control
+
+
 def test_the_OVERALL_RECORD_counts_internal_picks_apart_with_no_price():
     from src.reporting.experiment_record import ExperimentRecord, client_block
     rec = ExperimentRecord(current_cohort="x")

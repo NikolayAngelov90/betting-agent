@@ -62,13 +62,14 @@ def test_every_NODE_ID_entry_names_a_REAL_test_and_carries_a_REASON():
         encoding="utf-8", errors="replace").stdout
     collected = {l.strip().split("/")[-1].split("[", 1)[0]
                  for l in out.splitlines() if "::" in l}
-    # 45 FUNCTIONS, 47 NODES: two DST tests are parametrised twice each;
+    # 46 FUNCTIONS, 48 NODES: two DST tests are parametrised twice each;
     # Stage 47 added four test_models_cache_miss.py functions, Stage 48 one,
-    # Stage 51 step 3 the twelve of test_oddspapi_client_text_guard.py.
-    assert len(cc.GATE_BY_NODE) == 45
+    # Stage 51 step 3 the twelve of test_oddspapi_client_text_guard.py, and
+    # 2026-12-12 its thirteenth (the late-results section of the settlement).
+    assert len(cc.GATE_BY_NODE) == 46
     nodes = [l for l in out.splitlines() if "::" in l
              and cc.gated_by_node(l.strip())]
-    assert len(nodes) == 47, len(nodes)
+    assert len(nodes) == 48, len(nodes)
     missing = sorted(k for k in cc.GATE_BY_NODE if k not in collected)
     assert not missing, f"registered but not collected (vacuous): {missing}"
     for k, why in cc.GATE_BY_NODE.items():

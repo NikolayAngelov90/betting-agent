@@ -179,6 +179,7 @@ GATE_BY_NODE: Dict[str, str] = {
            "test_a_RESENT_card_keeps_the_pick_s_source",
            "test_the_SETTLEMENT_shows_no_OddsPapi_value_anywhere",
            "test_CONTROL_the_SETTLEMENT_shows_the_plant_for_a_The_Odds_API_pick",
+           "test_the_LATE_RESULTS_section_shows_no_OddsPapi_value",
            "test_the_OVERALL_RECORD_counts_internal_picks_apart_with_no_price",
            "test_the_OVERALL_RECORD_query_EXCLUDES_internal_picks_from_its_prices",
            "test_the_NO_PICKS_line_carries_no_price",

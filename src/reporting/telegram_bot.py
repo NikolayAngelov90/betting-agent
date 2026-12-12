@@ -2,7 +2,7 @@
 
 import asyncio
 from dataclasses import dataclass
-from datetime import date, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from html import escape as html_escape
 import os as _os
 from pathlib import Path
@@ -104,6 +104,66 @@ def settlement_summary_line(picks) -> str:
               for p in settled) / n
     return (f"Hit rate {wins}/{n} ({wins / n:.0%}) · average odds "
             f"{avg_odds:.2f} · return {ret:+.1%} per 1-unit pick" + tail)
+
+
+def _is_late(pick: dict, yesterday: date) -> bool:
+    """A pick from before yesterday, settled now. Pure."""
+    pd = pick.get("pick_date")
+    if isinstance(pd, str):
+        try:
+            pd = date.fromisoformat(pd)
+        except ValueError:
+            return False
+    if isinstance(pd, datetime):
+        pd = pd.date()
+    return isinstance(pd, date) and pd < yesterday
+
+
+def _match_day(pick: dict) -> date:
+    """The day the match was played, in Kyiv (the message's clock); the pick
+    date when the kickoff is not carried. Pure."""
+    md = pick.get("match_date")
+    if isinstance(md, datetime):
+        from zoneinfo import ZoneInfo
+        try:
+            tz = ZoneInfo("Europe/Kyiv")
+        except Exception:                               # noqa: BLE001
+            tz = ZoneInfo("Europe/Kiev")
+        aware = md if md.tzinfo else md.replace(tzinfo=timezone.utc)
+        return aware.astimezone(tz).date()
+    pd = pick.get("pick_date")
+    if isinstance(pd, datetime):
+        return pd.date()
+    if isinstance(pd, str):
+        return date.fromisoformat(pd)
+    return pd
+
+
+def _settled_by_league(picks: list) -> list:
+    """The settled picks, grouped by league, one block per league. Pure."""
+    out = []
+    by_league: Dict[str, list] = {}
+    for pick in picks:
+        lg = pick.get("league", "Other") or "Other"
+        by_league.setdefault(lg, []).append(pick)
+    for league_key in sorted(by_league.keys()):
+        league_name = html_escape(LEAGUE_DISPLAY.get(league_key, league_key))
+        league_picks = by_league[league_key]
+        lg_wins = sum(1 for p in league_picks if p["result"] == "win")
+        out.append(f"\n<b>{league_name}</b> ({lg_wins}/{len(league_picks)})")
+        for pick in league_picks:
+            result_emoji = _result_icon(pick.get("result"))
+            score = html_escape(str(pick.get("score", "?-?")))
+            xg_str = ""
+            if pick.get("home_xg") is not None and pick.get("away_xg") is not None:
+                xg_str = f" | xG: {pick['home_xg']:.1f}-{pick['away_xg']:.1f}"
+            safe_match = html_escape(pick['match_name'])
+            safe_sel = html_escape(pick['selection'])
+            out.append(
+                f"  {result_emoji} <b>{safe_match}</b> ({score}){xg_str}\n"
+                f"      {_price_part(pick, safe_sel)}"
+            )
+    return out
 
 
 def _price_part(pick: dict, safe_sel: str) -> str:
@@ -608,9 +668,16 @@ class TelegramNotifier:
         from datetime import date, timedelta
         yesterday = date.today() - timedelta(days=1)
 
-        # Filter settled to yesterday's picks (or show all if dates vary)
-        yesterday_picks = [p for p in settled_picks if p.get("pick_date") == yesterday]
-        picks_to_show = yesterday_picks if yesterday_picks else settled_picks
+        # LATE RESULTS ARE SHOWN, SEPARATELY. 2026-12-12. A pick from before
+        # yesterday that settles today (its score arrived late: the UEFA
+        # backfill after the API-Football suspension) used to be DROPPED from
+        # this message whenever any of yesterday's picks settled, and mixed in
+        # under "Recent" otherwise. It now gets its own section, dated by its
+        # match, with its own summary line; yesterday's batch is unchanged.
+        late_picks = [p for p in settled_picks if _is_late(p, yesterday)]
+        current = [p for p in settled_picks if not _is_late(p, yesterday)]
+        yesterday_picks = [p for p in current if p.get("pick_date") == yesterday]
+        picks_to_show = yesterday_picks if yesterday_picks else current
 
         wins = sum(1 for p in picks_to_show if p["result"] == "win")
         losses = sum(1 for p in picks_to_show if p["result"] == "loss")
@@ -623,7 +690,8 @@ class TelegramNotifier:
             for p in picks_to_show
         )
 
-        label = yesterday.strftime('%d %b %Y') if yesterday_picks else "Recent"
+        label = (yesterday.strftime('%d %b %Y')
+                 if yesterday_picks or not current else "Recent")
         if picks_to_show:
             header = f"<b>📊 Settlement Report - {label}</b>\n"
             # This REPLACES "Batch: 4W-3L (57%) +x%", whose figure was a
@@ -635,6 +703,9 @@ class TelegramNotifier:
             # without the other two. Return is per 1-unit pick on the settled
             # win/loss picks; voids are left out of all three.
             header += settlement_summary_line(picks_to_show) + "\n"
+        elif late_picks:
+            header = (f"<b>📊 Settlement Report - {label}</b>\n"
+                      f"None of {label}'s picks settled in this run.\n")
         else:
             # Only pending picks to report — no settled batch header
             header = f"<b>📊 Settlement Report - {label}</b>\n"
@@ -663,31 +734,18 @@ class TelegramNotifier:
         lines.extend(client_block(experiment))
 
         # Group settled picks by league
-        by_league: Dict[str, list] = {}
-        for pick in picks_to_show:
-            lg = pick.get("league", "Other") or "Other"
-            by_league.setdefault(lg, []).append(pick)
+        lines.extend(_settled_by_league(picks_to_show))
 
-        for league_key in sorted(by_league.keys()):
-            league_name = html_escape(LEAGUE_DISPLAY.get(league_key, league_key))
-            league_picks = by_league[league_key]
-            lg_wins = sum(1 for p in league_picks if p["result"] == "win")
-            lg_total = len(league_picks)
-            lines.append(f"\n<b>{league_name}</b> ({lg_wins}/{lg_total})")
-
-            for pick in league_picks:
-                result_emoji = _result_icon(pick.get("result"))
-                score = html_escape(str(pick.get("score", "?-?")))
-                xg_str = ""
-                if pick.get("home_xg") is not None and pick.get("away_xg") is not None:
-                    xg_str = f" | xG: {pick['home_xg']:.1f}-{pick['away_xg']:.1f}"
-
-                safe_match = html_escape(pick['match_name'])
-                safe_sel = html_escape(pick['selection'])
-                lines.append(
-                    f"  {result_emoji} <b>{safe_match}</b> ({score}){xg_str}\n"
-                    f"      {_price_part(pick, safe_sel)}"
-                )
+        if late_picks:
+            lines.append("\n<b>─── Late results: earlier picks settled "
+                         "today ───</b>")
+            lines.append(settlement_summary_line(late_picks))
+            by_day: Dict[date, list] = {}
+            for p in late_picks:
+                by_day.setdefault(_match_day(p), []).append(p)
+            for day in sorted(by_day):
+                lines.append(f"\n<b>Played {day:%a %d %b %Y}</b>")
+                lines.extend(_settled_by_league(by_day[day]))
 
         # Period breakdown — the CLOSED live series, labelled as such.
         #

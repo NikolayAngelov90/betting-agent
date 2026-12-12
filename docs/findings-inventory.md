@@ -1590,3 +1590,62 @@ and O/U 1.5 in `confident_value`,** priced by OddsPapi alone, the card showing
 * **Progress** is reported weekly.
 * **The ship rule:** only at the next authorised bump, and only if all four
   pass.
+
+## 19. One-time UEFA results backfill (approved by the owner 2026-12-12)
+
+**Why.** UEFA results come from API-Football alone: the Flashscore results
+scrape skips the Champions League, Europa League and Conference League by
+config (`flashscore_skip_results_leagues`, since 2026-07-07, when the
+qualifying-round pages timed out in CI). API-Football was suspended
+2026-11-29 to 2026-12-12, and its free plan serves only yesterday to tomorrow
+(verified 2026-12-12: "try from 2026-12-11 to 2026-12-13"). So the days it
+missed are never fetched again. football-data.org covers the Champions League
+only, and it scored 7 of the 19 Champions League rows.
+
+**The gap (UEFA club matches since 2026-11-26 without a score).**
+* Champions League: 3 on 2026-12-08, 9 on 2026-12-09.
+* Europa League: 18 on 2026-12-10.
+* 30 in all. Everything before 12-08 was scored.
+
+**What was done (2026-12-12, on the operator's machine).**
+* A dry run listed the 30 matches, dates and scores first. 28 were matched by
+  competition, kickoff within 4 h and both team names. 2 were paired by hand
+  where Flashscore spells the away side differently: "Royale Union SG" for
+  St. Gilloise, and "Sparta Prague" for Sparta Praha.
+* Then the scores were written. 30 matches, and only `home_goals`,
+  `away_goals` and `is_fixture = false` were set: the fields every
+  Flashscore result write sets. No team, match, statistic or odds row was
+  touched.
+* 30 `match_score_reports` rows were written with `source = flashscore`.
+  The applied list equals the dry run.
+* The script and its outputs are in the private reports folder
+  (`s54-uefa-backfill/`).
+
+**Effect on the selection inputs**, measured before and after on the 101
+upcoming fixtures in the configured leagues (read-only fits, CI config).
+* Elo moved 10 fixtures, by at most 0.024 in a 1X2 probability.
+* Poisson moved all 101, by at most 0.0099.
+* The 1X2 blend weights Elo 0.04 and Poisson 0.02, so the blended
+  probability moved at most 0.0011, on one fixture. The goals markets are
+  100% market-weighted and are unaffected.
+* The 64 backfilled teams' Elo moved by 9.0 on average, 31.6 at most.
+* The fingerprint stays `975cd4`; no selection code changed.
+
+**Found on the way, not fixed (each needs its own decision).**
+* **The Conference League matchday of 2026-12-10 is absent entirely.** It had
+  18 matches (OddsPapi's fixture list), and not one is in `matches`. The
+  backfill writes scores only, so they were not created.
+* **Sporting CP exists as two team rows:** 147 "Sporting CP" (71 matches) and
+  764 "Sporting Clube de Portugal" (105). football-data.org creates a second
+  row for a Sporting European match. So 2026-11-25 (v Man United) and
+  2026-12-08 (v Roma, rows 54861 and 54865, both 0-0) each count twice in the
+  history.
+* **football-data.org updated 0 scores on 2026-12-10,** though it now returns
+  all nine 2026-12-09 Champions League results as finished. Its free plan
+  states "scores delayed", and the daily call looks back one day only.
+
+**The settlement message.** It dropped late picks whenever any of
+yesterday's picks settled. It now shows them in their own section, dated by
+the day the match was played, with their own summary line, after
+yesterday's batch. The section 9 guard covers the new section (gated by
+name).

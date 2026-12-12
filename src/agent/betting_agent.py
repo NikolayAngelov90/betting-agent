@@ -3172,6 +3172,8 @@ class FootballBettingAgent:
                     "score": f"{hg}-{ag}",
                     "stake": pick.kelly_stake_percentage,
                     "pick_date": pick.pick_date,
+                    # Reporting only: a late result is dated by its match.
+                    "match_date": match.match_date,
                     "league": pick.league,
                     # s5.25: an 'oddspapi' anchor marks `odds` as internal.
                     "anchor_source": getattr(pick, "anchor_source", None),
