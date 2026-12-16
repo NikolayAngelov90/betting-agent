@@ -102,3 +102,19 @@ owner's decision and a cohort bump. Nothing here changes the card by itself.
 * **It touches nothing live.** It never writes `saved_picks`, `shadow_picks`
   or the card, nor anything the selection harness hashes.
 * **No client-facing output.** Its weekly report goes to the operator only.
+
+## Addendum, 2026-12-16 (before any real verdict)
+
+Two implementation changes, made after the wiring self-test and before the
+pipeline had stored a single real verdict. The first day's only row was
+NO_SOURCES. The hypothesis, metrics, minimums and decision rule are
+unchanged.
+
+* **The search asks for dated results only.** It now sets
+  `include_published_date` and `filter_by_published_date`: the first run's
+  two results were both undated, so both were dropped. The code still checks
+  every date against the snapshot.
+* **Evidence must name one of the pick's two teams.** The self-test's
+  synthetic pick ("Home side" v "Away side") came back "contradicts" on
+  generic league news. An evidence item about another club is now dropped,
+  and the pick is flagged.

@@ -220,14 +220,24 @@ def parse_reply(text: str, fixture_id: int) -> dict:
     return obj
 
 
-def apply_rules(obj: dict, sources: List[dict], snapshot: _dt.datetime) -> dict:
-    """The rules applied in code, after the model. Pure."""
+def apply_rules(obj: dict, sources: List[dict], snapshot: _dt.datetime,
+                teams: Optional[Tuple[str, str]] = None) -> dict:
+    """The rules applied in code, after the model. Pure.
+
+    2026-12-16, before any real verdict: evidence must also name one of the
+    pick's two teams. The self-test's synthetic pick ("Home side" v "Away
+    side") came back "contradicts" on generic league news, so the model will
+    attribute other clubs' news to the pick unless the code refuses it."""
+    from src.utils.team_names import team_names_similar
     urls = {s["url"] for s in sources}
     kept, flags = [], list(obj["risk_flags"])
     for e in obj["evidence"]:
         at = parse_published(e["published_at"])
         if e["source_url"] not in urls:
             flags.append("evidence_without_a_supplied_source")
+            continue
+        if teams and not any(team_names_similar(e["team"], t) for t in teams):
+            flags.append("evidence_for_another_team_dropped")
             continue
         if at is None or at > snapshot:
             flags.append("evidence_after_snapshot_dropped")
@@ -397,7 +407,8 @@ def analyse(llm, pick: dict, sources: List[dict], snapshot: _dt.datetime):
         tokens += t
         try:
             obj = parse_reply(text, pick["match_id"])
-            return apply_rules(obj, sources, snapshot), attempt, tokens
+            return (apply_rules(obj, sources, snapshot,
+                                (pick["home"], pick["away"])), attempt, tokens)
         except SchemaError as e:
             last = e
     return {"schema_error": str(last)}, SCHEMA_ATTEMPTS, tokens

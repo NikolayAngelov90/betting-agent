@@ -239,3 +239,12 @@ def test_the_SEARCH_asks_for_DATED_results_inside_the_window():
     assert s.body["include_published_date"] is True
     assert s.body["filter_by_published_date"] is True
     assert (s.body["start_date"], s.body["end_date"]) == ("2026-12-13", "2026-12-16")
+
+
+def test_EVIDENCE_about_ANOTHER_team_never_carries_the_verdict():
+    other = dict(_ok()["evidence"][0], team="Arsenal")
+    out = ne.apply_rules(_ok(evidence=[other]), SOURCES, SNAP, ("Gent", "Genk"))
+    assert out["evidence"] == [] and out["verdict"] == "insufficient"
+    assert "evidence_for_another_team_dropped" in out["risk_flags"]
+    own = ne.apply_rules(_ok(), SOURCES, SNAP, ("Gent", "Genk"))
+    assert own["verdict"] == "contradicts", "the pick's own team still counts"
