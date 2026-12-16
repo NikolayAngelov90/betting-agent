@@ -337,6 +337,11 @@ class Tavily:
         body = {"query": query, "topic": "news", "search_depth": "basic",
                 "max_results": 6, "include_answer": False,
                 "include_raw_content": False, "include_usage": True,
+                # 2026-12-16: the first run's two results were both undated,
+                # so both were dropped. Ask for dates, and for only dated
+                # results inside the window; the code still checks each one.
+                "include_published_date": True,
+                "filter_by_published_date": True,
                 "start_date": (snapshot - LOOKBACK).date().isoformat(),
                 "end_date": snapshot.date().isoformat()}
         r = self.s.post(f"{TAVILY_URL}/search", json=body, headers=self._h(),
@@ -575,12 +580,30 @@ def progress(db) -> dict:
             "settled": ev["n"], "settled_contradicts": ev["contradicts"]}
 
 
+def selftest(tavily, llm) -> dict:
+    """One search and one analysis on a SYNTHETIC pick, to prove the wiring:
+    1 Tavily credit, 1-3 Groq calls, nothing written. Counts and states only."""
+    now = _dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)
+    res, cr = tavily.search("Premier League team news injuries", now)
+    kept, sc = filter_sources(res, now)
+    out = {"tavily_credits": cr, **sc}
+    if not kept:
+        return dict(out, analysis="SKIPPED_NO_SOURCES")
+    pick = dict(match_id=0, home="Home side", away="Away side", kickoff=now,
+                market="1X2", selection="Home Win")
+    r, attempts, tokens = analyse(llm, pick, kept[:3], now)
+    return dict(out, analysis=("SCHEMA_FAILED" if "schema_error" in r else "OK"),
+                attempts=attempts, tokens=tokens,
+                verdict=r.get("verdict"))
+
+
 def main(argv=None) -> int:
     install_log_redaction()
     ap = argparse.ArgumentParser()
     ap.add_argument("--enrich", action="store_true")
     ap.add_argument("--progress", action="store_true")
     ap.add_argument("--day", type=_dt.date.fromisoformat)
+    ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     try:
         from dotenv import load_dotenv               # reads .env
@@ -602,6 +625,9 @@ def main(argv=None) -> int:
                                         default=str))
         if a.progress:
             print("progress:", json.dumps(progress(db), default=str))
+        if a.selftest:
+            tk, gk = os.environ.get("TAVILY_API_KEY"), os.environ.get("GROQ_API_KEY")
+            print("selftest:", json.dumps(selftest(Tavily(tk), Groq(gk))))
     except Exception as e:                              # noqa: BLE001
         print(f"::error title=News enrichment::{type(e).__name__}: {redact(e)}"
               f" -- measurement only; the card is unaffected")

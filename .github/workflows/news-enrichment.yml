@@ -17,6 +17,10 @@ on:
       day:
         description: 'Pick date (YYYY-MM-DD); empty = today UTC'
         default: ''
+      selftest:
+        description: 'Only prove the wiring: one search, one analysis of a synthetic pick, nothing written'
+        type: boolean
+        default: false
 
 concurrency:
   group: news-enrichment
@@ -55,7 +59,9 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           BETTING_AGENT_ALLOW_DEFAULT_HMAC: '1'
           DAY: ${{ inputs.day }}
+          SELFTEST: ${{ inputs.selftest }}
         run: |
           ARGS="--enrich --progress"
           if [ -n "$DAY" ]; then ARGS="$ARGS --day $DAY"; fi
+          if [ "$SELFTEST" = "true" ]; then ARGS="--selftest"; fi
           python -m scripts.news_enrichment $ARGS

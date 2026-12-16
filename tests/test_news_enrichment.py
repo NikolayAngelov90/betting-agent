@@ -216,3 +216,26 @@ def test_the_WEEKLY_report_carries_the_pilot_and_never_fails():
         raise RuntimeError("x")
     r = cb.prospective_by_cohort(news=_boom, **kw)
     assert r["weekly"]["news_enrichment"] == {"state": "UNEVALUATED", "why": "RuntimeError"}
+
+
+def test_the_SEARCH_asks_for_DATED_results_inside_the_window():
+    class _S:
+        def __init__(self):
+            self.body = None
+
+        def post(self, url, json, headers, timeout):
+            self.body = json
+
+            class R:
+                status_code = 200
+
+                @staticmethod
+                def json():
+                    return {"results": [], "usage": {"credits": 1}}
+            return R()
+    s = _S()
+    ne.Tavily("k", session=s).search("q", SNAP)
+    assert s.body["topic"] == "news" and s.body["search_depth"] == "basic"
+    assert s.body["include_published_date"] is True
+    assert s.body["filter_by_published_date"] is True
+    assert (s.body["start_date"], s.body["end_date"]) == ("2026-12-13", "2026-12-16")

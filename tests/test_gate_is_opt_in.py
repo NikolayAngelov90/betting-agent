@@ -1058,8 +1058,10 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2026-12-16, Stage 55 C: +16 by node id, 0 removed: 15 in
     #   test_news_enrichment.py and 1 in test_readme_matches_config.py (the
     #   pilot workflow's row). Gate unchanged at 1616.
-    assert len(nong) == 1643, (
-        f"the non-gating selection is {len(nong)}, recorded 1643")
+    #   2026-12-16, the pilot's search asks for dated results: +1 in
+    #   test_news_enrichment.py.
+    assert len(nong) == 1644, (
+        f"the non-gating selection is {len(nong)}, recorded 1644")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 
