@@ -303,7 +303,10 @@ from scripts.capture_critical import (
 #: RE-MEASURED 2026-12-16, Stage 55 A: files 182 -> 183, capture_critical
 #: 67 -> 68 (test_merge_stage55.py: the merge runs the resolver's former-name
 #: lookup and the database's RLS statements, both on the capture path).
-CENSUS = {"files": 183, "capture_critical": 68, "not_critical": 115}
+#: RE-MEASURED 2026-12-16, the cohort freeze: files 183 -> 184,
+#: not_critical 115 -> 116 (test_cohort_freeze.py: the bump-approval guard,
+#: the freeze status and the backups' calendar reminder).
+CENSUS = {"files": 184, "capture_critical": 68, "not_critical": 116}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -1062,8 +1065,10 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   test_news_enrichment.py.
     #   2026-12-16, evidence must name one of the pick's teams: +1 in
     #   test_news_enrichment.py.
-    assert len(nong) == 1645, (
-        f"the non-gating selection is {len(nong)}, recorded 1645")
+    #   2026-12-16, the cohort freeze: +8 by node id, all in
+    #   test_cohort_freeze.py (its calendar reminder runs in Reminders).
+    assert len(nong) == 1653, (
+        f"the non-gating selection is {len(nong)}, recorded 1653")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

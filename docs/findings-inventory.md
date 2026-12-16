@@ -1831,3 +1831,42 @@ row and private summary updated.
   credit, about 1,200-1,500 tokens, and wrote nothing.
 * Weekly progress is in `confident_backtest --prospective`, under
   `news_enrichment`.
+
+## 22. The cohort freeze and the batching policy (the owner's decision, 2026-12-16)
+
+1. **s5.27 is frozen.** There is no cohort bump until it has at least 200
+   settled picks or until 2027-01-31, whichever is later.
+   * Exceptions are allowed only for a security issue, or a defect that
+     loses cards or corrupts picks.
+   * Each needs the owner's explicit approval, saying why it cannot wait.
+   * The constants are `scripts/confident_backtest.py::FREEZE`.
+2. **Everything that would change a selection output is batched** for one
+   planned bump after the freeze, listed with the evidence each still needs
+   in `docs/bundle-cohort-change.md`:
+   * the five data repairs;
+   * the BTTS / O/U 1.5 candidate, if its four checks pass;
+   * a news veto, only if the pilot meets its registered rule.
+3. **A data repair that changes no selection output may still be applied
+   during the freeze,** one at a time. It needs:
+   * a harness replay with no frozen-day pick changed;
+   * a scored-fixture check below the 0.005 threshold;
+   * a backup, a dry run, and the owner's approval.
+4. **The guard** is `tests/test_cohort_freeze.py`, pure and non-gating. It
+   fails if CODE_REVISION or any tracked key changes (both move the
+   (revision, fingerprint) pair) without a matching approval line below.
+   * A bump dated before 2027-01-31 must also say `freeze exception`.
+   * Known-wrong controls cover four cases: no entry; a tracked-key change
+     under the same revision; a bump inside the freeze without an
+     exception; an entry naming no owner decision.
+5. **Backups `backup_s55_*` are kept 30 days, until 2027-01-15.** Then the
+   operator proposes dropping them for the owner's approval; the local dump
+   stays. A calendar reminder in the same test file goes red on that date,
+   in Reminders, never on the card.
+6. **The weekly report** (`confident_backtest --prospective`) carries:
+   * `freeze`: s5.27's settled picks against 200, the days to 2027-01-31,
+     and FROZEN or BUMP_MAY_BE_PLANNED;
+   * `news_enrichment`: the pilot's progress against its minimums.
+
+The fingerprint stays `8ce3bf`.
+
+**Bump approval:** `s5.27` / `8ce3bf`, 2026-12-16, owner approval: the owner's rule of 2026-12-16 that the duplicate-team merge ships with a bump if any frozen-day pick changes or a blended probability moves by more than 0.005 (six shadow picks changed; section 21).

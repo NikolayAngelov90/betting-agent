@@ -1,4 +1,83 @@
-# The bundled cohort change: specification (Stage 50 E, 2026-12-09)
+# The batched cohort change
+
+This file holds two things:
+
+* **The current list, sections A to C:** the next planned bump, after the
+  s5.27 freeze (2026-12-16).
+* **The s5.25 bundle specification (Stage 50 E, 2026-12-09),** kept
+  unchanged below. It is implemented, and the inventory and the
+  league-strength study cite its numbered items.
+
+# Part 1: the next bundle (after the s5.27 freeze)
+
+**The freeze.** It is the owner's decision of 2026-12-16 (findings inventory
+section 22). s5.27 (`8ce3bf`) gets no bump until it has at least **200
+settled picks** and the date is **2027-01-31** or later, whichever comes
+later. The weekly report (`confident_backtest --prospective`, `freeze`)
+tracks both.
+
+**What goes here.** Everything that would change a selection output is
+batched below, for one planned bump after the freeze. An item ships only
+when its evidence is complete. It needs the owner's approval of the bundle,
+and its own `**Bump approval:**` line in the inventory
+(`tests/test_cohort_freeze.py` enforces that line).
+
+**What is not batched.** A data repair that changes no selection output may
+still be applied during the freeze, one at a time. It needs:
+* a harness replay with no frozen-day pick changed;
+* a scored-fixture check below the 0.005 blended threshold;
+* a backup;
+* a dry run;
+* the owner's approval.
+
+The status below was read on 2026-12-16.
+
+## A. Data repairs (`docs/data-repair-plans.md`)
+
+| repair | evidence still needed |
+|---|---|
+| Sporting CP / Braga, fixture by fixture (477 rows, 45 with picks) | the true club for each fixture group from API-Football fixture ids (104 rows carry one) or Flashscore match pages; a per-fixture plan; impact measured |
+| Clubs sharing fixtures (9 pairs, 2 twins with picks) | each twin's club confirmed by its competition or a provider fixture id; the rows to delete listed; impact measured |
+| USA / United States (2 World Cup twins, both with picks) | which API-Football id is the men's team (`/teams?id=` for 2384 and 10306); the owner's choice for the two picked twins |
+| Misdated Finnish rows (134 rows; 48 at 13:13, 28 at 00:00) | a true kickoff for each row from an authoritative fixture record; the twins to delete; impact measured |
+| 825 fixtures stored twice under the same team ids | the per-pair kept/removed list by the merge's rule; the owner's choice for the 2 pairs with picks on both; impact measured |
+
+Each repair is first tested for the freeze path above. Any repair that
+changes no selection output may go early. The rest wait here.
+
+## B. The BTTS / O/U 1.5 candidate (registered 36595ce)
+
+All four checks must pass:
+
+| check | target | now | state |
+|---|---|---|---|
+| 1. validation, BTTS | 400 settled fixtures | 185 | COLLECTING |
+| 1. validation, O/U 1.5 | 400 settled fixtures | 137 | COLLECTING |
+| 2. hidden shadow, calibrated | 100 would-be picks | 27 | COLLECTING |
+| 3. timing vs Pinnacle's close, median Δp at most 0.03 | 100 | 27 | COLLECTING |
+| 4. section 9 client-text guard, planted price | written with the code that ships it | — | AT IMPLEMENTATION |
+
+No check is read below its n. The slope interval is not yet narrow enough
+on either market.
+
+## C. A news veto (pilot registered 0205d5c), only if its rule is met
+
+| condition | target | now |
+|---|---|---|
+| enriched picks (live and shadow) | 150 | 1 |
+| of them, "contradicts" | 40 | 0 |
+| contradicts' hit rate below the others', Newcombe 95% interval excluding zero | at the minimums | not evaluable |
+| dropping them raises the remaining picks' return | at the minimums | not evaluable |
+
+Below the minimums the pilot stays in shadow. If the rule fails at the
+minimums, the pilot stays in shadow or is removed, and no veto enters the
+bundle.
+
+---
+
+# Part 2 (history): the s5.25 bundle specification, unchanged
+
+## The bundled cohort change: specification (Stage 50 E, 2026-12-09)
 
 **STATUS: APPROVED 2026-12-09 WITH AMENDMENTS, AND IMPLEMENTED AS s5.25
 (Stage 51).** What shipped, with the amendments, is in

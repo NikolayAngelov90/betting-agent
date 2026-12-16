@@ -1365,6 +1365,29 @@ COHORTS_REPORTED = (
 #: the same first full week. s5.27 (from 12-17): Monday 12-21 to Sunday 12-27.
 FIRST_FULL_WEEK_ENDS = _dt.date(2026, 12, 28)
 
+#: THE COHORT FREEZE, the owner's decision of 2026-12-16 (findings inventory
+#: section 22): no bump until s5.27 has at least 200 settled picks AND the
+#: date is 2027-01-31 or later, whichever comes later. Exceptions: a security
+#: issue, or a defect that loses cards or corrupts picks, each with the
+#: owner's explicit approval saying why it cannot wait
+#: (tests/test_cohort_freeze.py enforces the approval entry).
+FREEZE = {"revision": "s5.27", "fingerprint": "8ce3bf",
+          "min_settled": 200, "until": _dt.date(2027, 1, 31)}
+
+
+def freeze_status(label: str, settled: int, today: _dt.date) -> dict:
+    """Progress toward the end of the freeze. Pure."""
+    if label != FREEZE["revision"]:
+        return {"cohort": label, "state": "NOT_THE_FROZEN_COHORT",
+                "frozen": FREEZE["revision"]}
+    done = settled >= FREEZE["min_settled"] and today >= FREEZE["until"]
+    return {"cohort": label, "settled": settled,
+            "target_settled": FREEZE["min_settled"],
+            "remaining_settled": max(0, FREEZE["min_settled"] - settled),
+            "until": str(FREEZE["until"]),
+            "days_left": max(0, (FREEZE["until"] - today).days),
+            "state": "BUMP_MAY_BE_PLANNED" if done else "FROZEN"}
+
 
 def _score_disagreements(since: _dt.date) -> dict:
     """Stage 39 D: fixtures whose sources reported different scores."""
@@ -1409,6 +1432,10 @@ def prospective_by_cohort(today: Optional[_dt.date] = None,
         r = c.get("picks_per_priced_fixture")
         return r["rate"] if r else None
 
+    try:
+        _freeze = freeze_status(ln, int((new.get("live") or {})["n"]), today)
+    except Exception as e:                              # noqa: BLE001
+        _freeze = {"state": "UNEVALUATED", "why": type(e).__name__}
     sep_new = (new.get("separation") or {}).get("targets") or {}
     out["weekly"] = {
         f"{ln}_picks_per_day": _ppd(new), f"{lo}_picks_per_day": _ppd(old),
@@ -1423,6 +1450,9 @@ def prospective_by_cohort(today: Optional[_dt.date] = None,
                               f"{FIRST_FULL_WEEK_ENDS}"
                               if today <= FIRST_FULL_WEEK_ENDS else None),
     }
+    # The cohort freeze (2026-12-16): progress toward 200 settled picks and
+    # 2027-01-31, whichever is later.
+    out["weekly"]["freeze"] = _freeze
     # Stage 51 step 4: the current cohort, split by which providers anchored
     # and priced each pick. Never fails the report.
     try:
