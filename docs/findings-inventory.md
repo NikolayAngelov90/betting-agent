@@ -1821,5 +1821,13 @@ row and private summary updated.
 * **First day (2026-12-16):** 1 candidate (no live picks; 1 shadow pick),
   1 Tavily credit, 0 Groq calls. Both search results were undated, so both
   were dropped, and the pick was recorded as NO_SOURCES / insufficient.
+* **Two changes the same day, before any real verdict** (the registration's
+  addendum):
+  * the search now asks Tavily for dated results inside the window;
+  * evidence must name one of the pick's two teams.
+* **Wiring self-tests:** 49761701318 (Groq in schema first time; verdict
+  "contradicts" on a SYNTHETIC pick, which exposed the second hole) and
+  49762690344 after the fix (verdict "insufficient"). Each used 1 Tavily
+  credit, about 1,200-1,500 tokens, and wrote nothing.
 * Weekly progress is in `confident_backtest --prospective`, under
   `news_enrichment`.
