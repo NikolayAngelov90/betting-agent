@@ -1457,7 +1457,24 @@ TRACKED_KEYS: List[str] = [
 #:
 #:       RULE 8 EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS here because
 #:       the owner ordered the bump (2026-12-12); the argument is this entry.
-CODE_REVISION = "s5.26"
+#:
+#: s5.27 -- 2026-12-17. A DATA CHANGE: the duplicate-team merge (findings
+#:       inventory section 21). 47 clubs stored under two or three team rows
+#:       became one row each (50 rows removed, 113 duplicate match rows
+#:       removed, about 2,240 match references re-pointed), so Elo and
+#:       Poisson see each club's whole history once. The owner's rule
+#:       (2026-12-16): if any frozen-day pick changes, or the final blended
+#:       probability moves by more than 0.005 on any fixture, the merge ships
+#:       with a bump. MEASURED on the four frozen days: the live picks are
+#:       identical (largest probability move 0.0016), but 6 shadow picks
+#:       changed (two per day on three days), so the bump applies.
+#:
+#:       No line of the live path and no tracked setting changes; s5.26
+#:       closes with the 2026-12-16 card.
+#:
+#:       RULE 8 EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS here because
+#:       the owner's rule requires the bump; the argument is this entry.
+CODE_REVISION = "s5.27"
 
 
 def _stable(value: Any) -> Any:

@@ -1356,12 +1356,14 @@ COHORTS_REPORTED = (
     ("s5.25", "stage5_baseline_20260807.c2768a", _dt.date(2026, 12, 10)),
     # closed 2026-12-11; API-Football's data returns from the 12-12 card
     ("s5.26", "stage5_baseline_20260807.975cd4", _dt.date(2026, 12, 12)),
+    # closed 2026-12-16; the duplicate-team merge, from the 12-17 card
+    ("s5.27", "stage5_baseline_20260807.8ce3bf", _dt.date(2026, 12, 17)),
 )
 #: The weekly comparison is the CURRENT cohort against the one before it. It
 #: starts with the current cohort's first full week (Monday 12-14 to Sunday
 #: 12-20); before that closes, nothing is concluded. s5.26 (from 12-12) has
-#: the same first full week.
-FIRST_FULL_WEEK_ENDS = _dt.date(2026, 12, 21)
+#: the same first full week. s5.27 (from 12-17): Monday 12-21 to Sunday 12-27.
+FIRST_FULL_WEEK_ENDS = _dt.date(2026, 12, 28)
 
 
 def _score_disagreements(since: _dt.date) -> dict:

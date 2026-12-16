@@ -361,7 +361,10 @@ COHORTS = {
     "s5.25": {"fingerprint": "c2768a", "min_odds": 1.50, "last": "2026-12-11"},
     # s5.26 (2026-12-12): the same rule and settings; API-Football's data
     # returns, so the priced population and its feeds move.
-    "s5.26": {"fingerprint": "975cd4", "min_odds": 1.50, "last": None},
+    "s5.26": {"fingerprint": "975cd4", "min_odds": 1.50, "last": "2026-12-16"},
+    # s5.27 (2026-12-17): the same rule and settings; the duplicate-team
+    # merge changes Elo and Poisson's history.
+    "s5.27": {"fingerprint": "8ce3bf", "min_odds": 1.50, "last": None},
 }
 
 
@@ -382,10 +385,10 @@ def test_the_THREE_COHORTS_ARE_DISTINCT_and_may_not_be_pooled():
                                        FROZEN_MODEL_VERSION,
                                        PREVIOUS_CODE_REVISION,
                                        PREVIOUS_MODEL_VERSION)
-    assert CODE_REVISION_PIN == "s5.26"
-    assert FROZEN_MODEL_VERSION.endswith(COHORTS["s5.26"]["fingerprint"])
-    assert PREVIOUS_CODE_REVISION == "s5.25"
-    assert PREVIOUS_MODEL_VERSION.endswith(COHORTS["s5.25"]["fingerprint"])
+    assert CODE_REVISION_PIN == "s5.27"
+    assert FROZEN_MODEL_VERSION.endswith(COHORTS["s5.27"]["fingerprint"])
+    assert PREVIOUS_CODE_REVISION == "s5.26"
+    assert PREVIOUS_MODEL_VERSION.endswith(COHORTS["s5.26"]["fingerprint"])
 
 
 def test_KNOWN_WRONG_POOLING_THEM_WOULD_HIDE_THE_ROUND_TRIP():

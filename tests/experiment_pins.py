@@ -396,6 +396,13 @@ History:
                     `c2768a -> 975cd4`, by the bump alone. RULE 8 EXEMPTS
                     INVARIANT 6b AND THE FOUR REVISION PINS; the owner ordered
                     the bump (findings inventory section 18).
+
+    s5.27 2026-12-17  A DATA CHANGE: the duplicate-team merge (47 clubs, 50
+                    team rows, 113 duplicate match rows; inventory section
+                    21). Six frozen-day shadow picks changed, so by the
+                    owner's rule of 2026-12-16 the merge ships with a bump.
+                    THE RULE AND EVERY TRACKED SETTING ARE s5.26's. RULE 8
+                    EXEMPTS INVARIANT 6b AND THE FOUR REVISION PINS.
 """
 
 #: Must equal src.models.model_version.CODE_REVISION.
@@ -411,7 +418,9 @@ History:
 #: The argument is the s5.25 entry.
 #: MOVED s5.25 -> s5.26 on 2026-12-12: API-Football's data returns. The
 #: argument is the s5.26 entry.
-CODE_REVISION_PIN = "s5.26"
+#: MOVED s5.26 -> s5.27 on 2026-12-17: the duplicate-team merge. The
+#: argument is the s5.27 entry.
+CODE_REVISION_PIN = "s5.27"
 
 #: Must equal model_version(config.example.yaml).
 #:
@@ -422,13 +431,14 @@ CODE_REVISION_PIN = "s5.26"
 #: MOVED on 2026-12-09: `7a2a20 -> c2768a`, by the s5.25 bump AND the four
 #: keys it adds to TRACKED_KEYS.
 #: MOVED on 2026-12-12: `c2768a -> 975cd4`, by the s5.26 bump alone.
-FROZEN_MODEL_VERSION = "stage5_baseline_20260807.975cd4"
+#: MOVED on 2026-12-17: `975cd4 -> 8ce3bf`, by the s5.27 bump alone.
+FROZEN_MODEL_VERSION = "stage5_baseline_20260807.8ce3bf"
 
 #: The previous cohort, kept so a reader can see what moved and when.
 #: NOTE: ee60cd labels TWO configurations — 16 picks made by 098a368 on 09-16
 #: and 12 by 889f8ba on 09-17. That is the defect the always-bump rule closes.
-PREVIOUS_CODE_REVISION = "s5.25"
-PREVIOUS_MODEL_VERSION = "stage5_baseline_20260807.c2768a"
+PREVIOUS_CODE_REVISION = "s5.26"
+PREVIOUS_MODEL_VERSION = "stage5_baseline_20260807.975cd4"
 
 
 #: How many completed-match queries are exempt from the training-exclusion
