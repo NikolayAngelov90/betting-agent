@@ -146,6 +146,12 @@ def _code_lines(text: str) -> str:
 #: REASON, because this list is the whole content of the successor contract
 #: below.
 _SNAPSHOT_READERS = {
+    # the Stage 55 duplicate-team merge, 2026-12-16: it MOVES or deletes the
+    # snapshot rows of a duplicate match row it removes (the kept row keeps
+    # its own), after backing them up. It reads no price path and feeds no
+    # prediction.
+    "merge_stage55_duplicates.py": (
+        "re-points or deletes a removed duplicate match's snapshot rows"),
     # the table and the writer
     "models.py": "defines OddsSnapshot",
     "price_history.py": "the only writer",
