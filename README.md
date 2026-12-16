@@ -320,7 +320,7 @@ were measured 2026-11-15, the s5.23 row 2026-12-03 and the s5.24 row
 | standard, review removed, paper | 2026-11-13 to 2026-11-14 | 20 | 55.0% | 61.2% | 1.58 | −13.8% — two days, no conclusion |
 | `confident_value`, cohort s5.23, paper | 2026-11-15 to 2026-11-29 | 105 | 55.2% (45.7–64.8) | 55.6% | 1.73 | −4.2% (−20.7 to +12.3) |
 | `confident_value`, cohort s5.24, paper | 2026-11-30 to 2026-12-09 | 12 | 50.0% (25.0–75.0) | 54.6% | 1.74 | −14.3% (−57.3 to +29.1) |
-| `confident_value`, cohort s5.25, paper | 2026-12-10 to 2026-12-11 | 4 picks, 0 settled at closing | — | — | — | — |
+| `confident_value`, cohort s5.25, paper | 2026-12-10 to 2026-12-11 | 4 | 25.0% | 55.3% | 1.74 | −56.3% — four picks, no conclusion |
 | `confident_value`, cohort s5.26 (current), paper | from 2026-12-12 | 0 settled | — | — | — | — |
 
 "Predicted" is the mean probability the system gave its own picks. The
@@ -351,7 +351,8 @@ Each starts from zero and is never added to the one before it. s5.24 closed
 on 2026-12-09 with 12 settled picks, far too few for any conclusion. s5.26
 (2026-12-12) changed nothing but the data: API-Football's prices and
 statistics returned on a new account, so the priced fixtures and their feeds
-moved again. s5.25 closed on 2026-12-11 with four picks, none settled yet.
+moved again. s5.25 closed on 2026-12-11 with four picks; all four have
+since settled (one win, three losses), far too few for any conclusion.
 
 **5. What the current rule is expected to do.** *Simulated: a backtest on the
 held-out fixtures, kickoffs 2026-09-01 to 2026-11-09, registered 2026-11-13.*
