@@ -64,6 +64,22 @@ def create_tables_with_rls(engine, tables=None) -> list:
     return created
 
 
+def create_table_as_with_rls(conn, name: str, select_sql: str) -> None:
+    """`CREATE TABLE <name> AS <select_sql>`, then RLS on it and the API
+    roles revoked (PostgreSQL), in the caller's transaction. The ONE place a
+    table may be created from a query (the Stage 55 backups); like
+    `create_tables_with_rls`, a table never exists without RLS.
+    Refuses a name that is not a plain lower-case identifier."""
+    import re
+    if not re.fullmatch(_SAFE_TABLE_NAME, name or ""):
+        raise ValueError(f"refusing to build DDL for table name {name!r}")
+    conn.execute(text(f"CREATE TABLE {name} AS {select_sql}"))
+    if conn.dialect.name == "postgresql":
+        for stmt in rls_statements([name]):
+            conn.execute(text(stmt))
+        conn.execute(text(f'REVOKE ALL ON public."{name}" FROM anon, authenticated'))
+
+
 def _register_numpy_psycopg2_adapters():
     """Teach psycopg2 how to serialize numpy scalar types.
 

@@ -123,3 +123,10 @@ def test_a_REFUSED_plan_writes_nothing(db):
             raise m55.MergeRefused("refused clubs are skipped, not merged")
         tx.rollback()
     assert _snap(db.engine) == before
+
+
+def test_a_BACKUP_table_is_created_only_through_the_RLS_step():
+    import pathlib
+    src = pathlib.Path("scripts/merge_stage55_duplicates.py").read_text("utf-8")
+    assert "create_table_as_with_rls(conn" in src
+    assert "CREATE TABLE" not in src.split("def backup", 1)[1].split("def restore", 1)[0]

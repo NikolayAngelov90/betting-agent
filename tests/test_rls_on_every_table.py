@@ -73,6 +73,9 @@ def migration_mismatches(files: dict) -> list:
 #: The one function allowed to call `create_all` against a database that can
 #: be production.
 RLS_STEP = ("src/data/database.py", "def create_tables_with_rls(")
+#: The second sanctioned step (2026-12-16): a table created FROM A QUERY
+#: (the Stage 55 backups) gets RLS and loses the API roles in the same place.
+RLS_STEP_AS = ("src/data/database.py", "def create_table_as_with_rls(")
 #: Table creation that can never reach PostgreSQL, each with its reason.
 SQLITE_ONLY = {
     "scripts/selection_harness.py": (
@@ -92,13 +95,14 @@ def runtime_mismatches(sources: dict) -> list:
         if rel in SQLITE_ONLY:
             continue
         lines = text.splitlines()
-        step_body = None
-        if rel == step_path and step_def in text:
-            start = next(i for i, l in enumerate(lines) if step_def in l)
-            end = next((i for i in range(start + 1, len(lines))
-                        if re.match(r"(def |class |\S)", lines[i])),
-                       len(lines))
-            step_body = range(start, end)
+        step_body = set()
+        for sp, sd in (RLS_STEP, RLS_STEP_AS):
+            if rel == sp and sd in text:
+                start = next(i for i, l in enumerate(lines) if sd in l)
+                end = next((i for i in range(start + 1, len(lines))
+                            if re.match(r"(def |class |\S)", lines[i])),
+                           len(lines))
+                step_body |= set(range(start, end))
         for i, line in enumerate(lines):
             code = line.split("#", 1)[0]
             if not _RUNTIME_CREATE.search(code):
@@ -106,7 +110,7 @@ def runtime_mismatches(sources: dict) -> list:
             if code.lstrip().startswith(('"', "'", "`")) \
                     or '"""' in line or "`" in code:
                 continue                       # prose in a docstring
-            if step_body is not None and i in step_body:
+            if i in step_body:
                 continue
             out.append(f"{rel}:{i + 1}: {line.strip()[:80]}")
     return out
@@ -137,6 +141,8 @@ def test_every_RUNTIME_table_creation_goes_through_the_RLS_STEP():
     step_path, step_def = RLS_STEP
     # the anchors: the step exists, and both production callers use it
     assert step_def in sources[step_path]
+    assert RLS_STEP_AS[1] in sources[RLS_STEP_AS[0]]
+    assert "ENABLE ROW LEVEL SECURITY" in sources[step_path]
     assert "create_tables_with_rls(self.engine)" in sources[step_path]
     assert "create_tables_with_rls(db.engine" in \
         sources["scripts/oddspapi_probe.py"]

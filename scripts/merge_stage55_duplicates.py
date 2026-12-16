@@ -300,30 +300,24 @@ def backup(conn, dump_dir: Optional[str], components=COMPONENTS) -> dict:
     matches' rows of MATCH_REF_TABLES. RLS on (PostgreSQL also revokes the
     API roles). Refuses if a backup table already exists."""
     from sqlalchemy import text
-    from src.data.database import rls_statements
+    from src.data.database import create_table_as_with_rls
     present = _tables(conn)
     if any(t.startswith("backup_s55_") for t in present):
         raise MergeRefused("backup_s55_* already exists: not overwritten")
     mids = affected_match_ids(conn, components)
+    ids = ",".join(str(int(i)) for i in mids) or "-1"
     made, counts = [], {}
     for t in FULL_BACKUP:
         if t in present:
-            conn.execute(text(f"CREATE TABLE backup_s55_{t} AS SELECT * FROM {t}"))
+            create_table_as_with_rls(conn, f"backup_s55_{t}", f"SELECT * FROM {t}")
             made.append(f"backup_s55_{t}")
     for t in MATCH_REF_TABLES:
         if t in present:
-            conn.execute(text(f"CREATE TABLE backup_s55_{t} AS SELECT * FROM {t} "
-                              f"WHERE 1 = 0"))
-            _in(conn, f"INSERT INTO backup_s55_{t} SELECT * FROM {t} "
-                      f"WHERE match_id IN :ids", mids)
+            create_table_as_with_rls(conn, f"backup_s55_{t}",
+                                     f"SELECT * FROM {t} WHERE match_id IN ({ids})")
             made.append(f"backup_s55_{t}")
     for b in made:
         counts[b] = conn.execute(text(f"SELECT count(*) FROM {b}")).scalar()
-    if conn.dialect.name == "postgresql":
-        for stmt in rls_statements(made):
-            conn.execute(text(stmt))
-        for b in made:
-            conn.execute(text(f'REVOKE ALL ON public."{b}" FROM anon, authenticated'))
     if dump_dir:
         import os
         os.makedirs(dump_dir, exist_ok=True)

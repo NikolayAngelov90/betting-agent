@@ -300,7 +300,10 @@ from scripts.capture_critical import (
 #: RE-MEASURED 2026-12-16, Stage 55 C: files 181 -> 182, not_critical 114 ->
 #: 115 (test_news_enrichment.py: the shadow pilot, after the card, never on
 #: the capture path by construction).
-CENSUS = {"files": 182, "capture_critical": 67, "not_critical": 115}
+#: RE-MEASURED 2026-12-16, Stage 55 A: files 182 -> 183, capture_critical
+#: 67 -> 68 (test_merge_stage55.py: the merge runs the resolver's former-name
+#: lookup and the database's RLS statements, both on the capture path).
+CENSUS = {"files": 183, "capture_critical": 68, "not_critical": 115}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -725,8 +728,12 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       test_fdo_team_resolution.py (the importer resolves to an existing
     #       team by full name or shortName before creating one; the prefix
     #       guess is gone; the results pass looks back three days).
-    assert len(gate) == 1616, (
-        f"the gating selection is {len(gate)}, recorded 1616 — say what moved")
+    #   2026-12-16, Stage 55 A: +6 by node id, 0 removed, all in
+    #       test_merge_stage55.py (the survivor and kept-fixture rules, the
+    #       four checks, the restore proven by a round trip, the backup only
+    #       through the RLS step).
+    assert len(gate) == 1622, (
+        f"the gating selection is {len(gate)}, recorded 1622 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
