@@ -856,3 +856,40 @@ class CandidateGoalsPick(Base):
     closing_probability = Column(Float, nullable=True)  # Shin, same selection
     recorded_at = Column(DateTime, nullable=False, default=utcnow)
 
+
+
+class NewsEnrichment(Base):
+    """One pick's shadow news enrichment. Stage 55 C, 2026-12-16.
+
+    MEASUREMENT ONLY (docs/news-enrichment-registration.md): written by
+    scripts/news_enrichment.py after the card is sent; nothing on the picks
+    path, the card or the selection harness reads it. Sources keep URL,
+    title, published time and a snippet of at most 300 characters, never the
+    article text. JSON fields are stored as text.
+    """
+
+    __tablename__ = 'news_enrichments'
+    __table_args__ = (UniqueConstraint('pick_kind', 'pick_id',
+                                       name='uq_news_enrichment_pick'),)
+
+    id = Column(Integer, primary_key=True)
+    pick_date = Column(Date, nullable=False, index=True)
+    pick_kind = Column(String(8), nullable=False)        # 'live' | 'shadow'
+    pick_id = Column(Integer, nullable=False)
+    match_id = Column(Integer, ForeignKey('matches.id'), index=True)
+    market = Column(String(50))
+    selection = Column(String(100))
+    snapshot_at = Column(DateTime, nullable=False)       # the pick run's time
+    run_at = Column(DateTime, nullable=False, default=utcnow)
+    status = Column(String(24), nullable=False)          # OK | NO_SOURCES | ...
+    verdict = Column(String(16), nullable=True)
+    confidence = Column(String(8), nullable=True)
+    evidence = Column(Text, nullable=True)               # JSON list
+    risk_flags = Column(Text, nullable=True)             # JSON list
+    unknowns = Column(Text, nullable=True)               # JSON list
+    sources = Column(Text, nullable=True)                # JSON list, snippets
+    source_counts = Column(Text, nullable=True)          # JSON: kept/dropped
+    model = Column(String(64), nullable=True)
+    attempts = Column(Integer, nullable=False, default=0)
+    tavily_credits = Column(Integer, nullable=False, default=0)
+    llm_tokens = Column(Integer, nullable=False, default=0)

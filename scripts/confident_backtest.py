@@ -1383,7 +1383,8 @@ def _composition(version: str) -> dict:
 
 def prospective_by_cohort(today: Optional[_dt.date] = None,
                           measure=None, disagreements=None,
-                          composition=None, candidate=None) -> dict:
+                          composition=None, candidate=None,
+                          news=None) -> dict:
     """Each cohort measured on its own, side by side, and the weekly
     comparison of the current cohort's yield against the one before it.
     `measure` is the seam. The weekly block splits the CURRENT cohort by
@@ -1447,7 +1448,21 @@ def prospective_by_cohort(today: Optional[_dt.date] = None,
     except Exception as e:                              # noqa: BLE001
         out["weekly"]["candidate_btts_ou15"] = {
             "state": "UNEVALUATED", "why": type(e).__name__}
+    # The shadow news-enrichment pilot (registered 0205d5c, 2026-12-16):
+    # progress toward its minimums, the verdict distribution, cost per day.
+    # Operator-only, decides nothing here. Never fails the report.
+    try:
+        out["weekly"]["news_enrichment"] = (news or _news_progress)()
+    except Exception as e:                              # noqa: BLE001
+        out["weekly"]["news_enrichment"] = {
+            "state": "UNEVALUATED", "why": type(e).__name__}
     return out
+
+
+def _news_progress() -> dict:
+    from scripts.news_enrichment import progress
+    from src.data.database import get_db
+    return progress(get_db())
 
 
 def _candidate_progress() -> dict:

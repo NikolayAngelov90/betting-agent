@@ -99,7 +99,7 @@ def test_the_WEEKLY_report_carries_the_candidate_s_progress_and_never_fails():
         return {"cohort": cohort}
 
     kw = dict(today=_d.date(2026, 12, 14), measure=_m,
-              disagreements=lambda since: {}, composition=lambda v: {})
+              disagreements=lambda since: {}, composition=lambda v: {}, news=lambda: {})
     r = cb.prospective_by_cohort(candidate=lambda: {"state": "COLLECTING"}, **kw)
     assert r["weekly"]["candidate_btts_ou15"] == {"state": "COLLECTING"}
 

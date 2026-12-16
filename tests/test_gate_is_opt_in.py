@@ -297,7 +297,10 @@ from scripts.capture_critical import (
 #: capture_critical 66 -> 67 (test_fdo_team_resolution.py: football-data.org's
 #: team resolution and results lookback run in `--update`, before the card),
 #: not_critical 113 -> 114 (test_flashscore_uefa_probe.py: a manual probe).
-CENSUS = {"files": 181, "capture_critical": 67, "not_critical": 114}
+#: RE-MEASURED 2026-12-16, Stage 55 C: files 181 -> 182, not_critical 114 ->
+#: 115 (test_news_enrichment.py: the shadow pilot, after the card, never on
+#: the capture path by construction).
+CENSUS = {"files": 182, "capture_critical": 67, "not_critical": 115}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -1045,8 +1048,11 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2026-12-12, the UEFA results un-skip: +1 in
     #   test_flashscore_uefa_probe.py (the three pages are scraped again,
     #   after the card, by a step that cannot redden the run).
-    assert len(nong) == 1627, (
-        f"the non-gating selection is {len(nong)}, recorded 1627")
+    #   2026-12-16, Stage 55 C: +16 by node id, 0 removed: 15 in
+    #   test_news_enrichment.py and 1 in test_readme_matches_config.py (the
+    #   pilot workflow's row). Gate unchanged at 1616.
+    assert len(nong) == 1643, (
+        f"the non-gating selection is {len(nong)}, recorded 1643")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

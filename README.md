@@ -210,6 +210,7 @@ scheduled runs late.
 | [`gate-clock-purity.yml`](.github/workflows/gate-clock-purity.yml) | push to main touching src, scripts, tests or config; schedule `17 3 * * 1`; manual | runs the gate at six clock settings and fails if any outcome moves |
 | [`secret-scan.yml`](.github/workflows/secret-scan.yml) | every push, every branch; manual | scans the whole history for secrets with gitleaks, values never printed; a finding reddens this workflow, never the card |
 | [`candidate-goals.yml`](.github/workflows/candidate-goals.yml) | after Daily Betting Picks; manual | the BTTS / O/U 1.5 candidate's hidden measurement: records the would-be picks in a private table, reads their closing prices, prints progress toward the four registered checks as counts only; never touches the card |
+| [`news-enrichment.yml`](.github/workflows/news-enrichment.yml) | after Daily Betting Picks; manual | the shadow news-enrichment pilot: searches the news for the day's picks and classifies each into a private table, counts only in the log; never touches the card |
 | [`flashscore-uefa-probe.yml`](.github/workflows/flashscore-uefa-probe.yml) | manual | loads Flashscore's Champions, Europa and Conference League results pages several times and prints whether they load (read-only, writes nothing) |
 | [`fixture-horizon-probe.yml`](.github/workflows/fixture-horizon-probe.yml) | manual | a read-only probe of tomorrow's fixtures for the schedule margin; persists nothing |
 
@@ -402,6 +403,8 @@ repository secrets, never in a file in this repository:
 | `FOOTBALL_DATA_ORG_KEY` | football-data.org: discovery, results and the empty-day reference |
 | `ODDS_API_KEY` | The Odds API, the live price source |
 | `ODDS_PAPI_KEY` | OddsPapi, the daily pull before the picks; without it nine leagues are unpriced |
+| `TAVILY_API_KEY` | the shadow news-enrichment pilot's search, after the card; without it the pilot's workflow goes red and the card is unaffected |
+| `GROQ_API_KEY` | the shadow news-enrichment pilot's classification, after the card; without it the pilot's workflow goes red and the card is unaffected |
 | `TELEGRAM_BOT_TOKEN` | the Telegram bot |
 | `TELEGRAM_CHAT_ID` | the client chat, which receives the card and the settlement |
 | `TELEGRAM_OPERATOR_CHAT_ID` | read by the alert path; intentionally unset, so alerts become GitHub annotations |

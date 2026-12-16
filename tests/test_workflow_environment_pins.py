@@ -43,6 +43,9 @@ RECORDED_CACHE_VERSIONS = {
 SECRETS_BY_STEP = {
     "candidate-goals.yml::measure::Collect, close and report progress":
         ["DATABASE_URL<-DATABASE_URL", "ODDS_PAPI_KEY<-ODDS_PAPI_KEY"],
+    "news-enrichment.yml::enrich::Enrich the day's picks and report progress":
+        ["DATABASE_URL<-DATABASE_URL", "GROQ_API_KEY<-GROQ_API_KEY",
+         "TAVILY_API_KEY<-TAVILY_API_KEY"],
     "ci-audit.yml::audit::Audit unaudited runs":
         ["FOOTBALL_DATA_ORG_KEY<-FOOTBALL_DATA_ORG_KEY",
          "GITHUB_TOKEN<-GITHUB_TOKEN"],

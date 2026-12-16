@@ -130,7 +130,10 @@ WORKFLOWS = ("daily-picks.yml", "closing-lines.yml", "paper-trading-report.yml",
              "candidate-goals.yml",
              # ADDED 2026-12-12 WITH THE WORKFLOW ITSELF. Manual, read-only:
              # its red means the probe itself broke, never the card.
-             "flashscore-uefa-probe.yml")
+             "flashscore-uefa-probe.yml",
+             # ADDED 2026-12-16 WITH THE WORKFLOW ITSELF (Stage 55 C). Its red
+             # means "the shadow news pilot failed", never the card.
+             "news-enrichment.yml")
 
 #: Workflow files deliberately outside the audit, each with its reason. Empty
 #: today: every workflow is audited. An entry here is a decision, not an
