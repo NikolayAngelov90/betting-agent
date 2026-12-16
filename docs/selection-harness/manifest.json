@@ -30,7 +30,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.975cd4"
+        "stage5_baseline_20260807.8ce3bf"
        ]
       ]
      },
@@ -56,7 +56,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.975cd4"
+        "stage5_baseline_20260807.8ce3bf"
        ]
       ]
      },
@@ -129,7 +129,7 @@
       "live_model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.975cd4"
+        "stage5_baseline_20260807.8ce3bf"
        ]
       ]
      },
@@ -331,7 +331,7 @@
     "retrain_provenance.json": "404f75e0595caf6a",
     "theodds_credits.json": "72fe857d13e02f9c"
    },
-   "output_hash": "b486450deee5c7bee647e392ae23280ce0054655c58c7eb486e875cddc6f2607",
+   "output_hash": "5c369650ac0d118795db7a01285750ba3cdec7435f9a762904c669435618059a",
    "overlay_files": [
     "ml_models.pkl",
     "ml_models.sig",
@@ -358,7 +358,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.975cd4"
+        "stage5_baseline_20260807.8ce3bf"
        ]
       ]
      },
@@ -384,7 +384,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.975cd4"
+        "stage5_baseline_20260807.8ce3bf"
        ]
       ]
      },
@@ -445,7 +445,7 @@
       "live_model_version": [
        [
         "stage5_baseline_20260807.5bca73",
-        "stage5_baseline_20260807.975cd4"
+        "stage5_baseline_20260807.8ce3bf"
        ]
       ]
      },
@@ -647,7 +647,7 @@
     "retrain_provenance.json": "404f75e0595caf6a",
     "theodds_credits.json": "c0c291bfaadd08cd"
    },
-   "output_hash": "406b2d6bb3219dd81ea27c998dd774d926cca63fa7262107dc84b93b599c36a0",
+   "output_hash": "4c2404eefaff34a04499ac19caa885f15eaf72aabbc0624d7a1f5542e10147a8",
    "overlay_files": [],
    "picks_start": "2026-11-29T12:19:36",
    "production_code_hash": "cf4d5d25fab3ac959ff780afb4dfcf58688f7f671a4d93ebe15862c8ea802bf5",
@@ -666,7 +666,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.7a2a20",
-        "stage5_baseline_20260807.975cd4"
+        "stage5_baseline_20260807.8ce3bf"
        ]
       ]
      },
@@ -702,7 +702,7 @@
       "live_model_version": [
        [
         "stage5_baseline_20260807.7a2a20",
-        "stage5_baseline_20260807.975cd4"
+        "stage5_baseline_20260807.8ce3bf"
        ]
       ]
      },
@@ -845,7 +845,7 @@
     "retrain_provenance.json": "03b2667b61976ae5",
     "theodds_credits.json": "371c99dd6c8e4f69"
    },
-   "output_hash": "7cf1fe5435c1198272b43c9275732a7cd59b51e64405dd8c3f85a2b7319340d6",
+   "output_hash": "1614feac64289d3e1a856a8ee99b22a943a6ee03f9d02008e1c71d4ca769b4a9",
    "overlay_files": [
     "ml_models.pkl",
     "ml_models.sig",
@@ -871,7 +871,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.7a2a20",
-        "stage5_baseline_20260807.975cd4"
+        "stage5_baseline_20260807.8ce3bf"
        ]
       ]
      },
@@ -904,7 +904,7 @@
       "model_version": [
        [
         "stage5_baseline_20260807.7a2a20",
-        "stage5_baseline_20260807.975cd4"
+        "stage5_baseline_20260807.8ce3bf"
        ]
       ]
      },
@@ -970,7 +970,7 @@
       "live_model_version": [
        [
         "stage5_baseline_20260807.7a2a20",
-        "stage5_baseline_20260807.975cd4"
+        "stage5_baseline_20260807.8ce3bf"
        ]
       ]
      },
@@ -1161,7 +1161,7 @@
     "retrain_provenance.json": "06a637acdc724afa",
     "theodds_credits.json": "2824c375438b7c60"
    },
-   "output_hash": "8a8c4dcf4aa7c5d50c0ee8b6fa9378b5e1ccd372caeddc6bc87ad1c6d91de552",
+   "output_hash": "3cd415e2fe93ccd02e673cc76a602f5d42d10e92a44c1a30e0901ea7eaccbca5",
    "overlay_files": [
     "ml_models.pkl",
     "ml_models.sig",
@@ -1234,6 +1234,17 @@
    },
    "reason": "The bump alone, c2768a -> 975cd4. The ONLY differences from the s5.25 outputs, field by field: model_version / live_model_version on every row. No pick, probability, price, card line or pick_runs field moved. The frozen days hold no API-Football row from after its return, so they cannot show the data change itself.",
    "step": "s5.26 bump (2026-12-12)"
+  },
+  {
+   "date": "2026-12-16",
+   "output_hashes": {
+    "2026-11-28": "5c369650ac0d",
+    "2026-11-29": "4c2404eefaff",
+    "2026-12-02": "1614feac6428",
+    "2026-12-06": "3cd415e2fe93"
+   },
+   "reason": "the version stamp only: on the frozen days the outputs equal s5.26's apart from model_version (the merge is a production data change; the frozen snapshots predate it)",
+   "step": "s5.27 bump"
   }
  ]
 }
