@@ -13,7 +13,7 @@ is larger than what it costs to bet. The details, with their numbers, are in
 [What was measured](#what-was-measured).
 
 This README was checked against the code, the deployed configuration and the
-workflow files as of: 2026-12-12.
+workflow files as of: 2026-12-16.
 
 ## How picks are made now
 
@@ -322,7 +322,8 @@ were measured 2026-11-15, the s5.23 row 2026-12-03 and the s5.24 row
 | `confident_value`, cohort s5.23, paper | 2026-11-15 to 2026-11-29 | 105 | 55.2% (45.7–64.8) | 55.6% | 1.73 | −4.2% (−20.7 to +12.3) |
 | `confident_value`, cohort s5.24, paper | 2026-11-30 to 2026-12-09 | 12 | 50.0% (25.0–75.0) | 54.6% | 1.74 | −14.3% (−57.3 to +29.1) |
 | `confident_value`, cohort s5.25, paper | 2026-12-10 to 2026-12-11 | 4 | 25.0% | 55.3% | 1.74 | −56.3% — four picks, no conclusion |
-| `confident_value`, cohort s5.26 (current), paper | from 2026-12-12 | 0 settled | — | — | — | — |
+| `confident_value`, cohort s5.26, paper | 2026-12-12 to 2026-12-16 | 61 | 59.0% (46.5–70.5) | 55.5% | 1.73 | +2.4% (−18.0 to +24.3) |
+| `confident_value`, cohort s5.27 (current), paper | from the card after 2026-12-16 | 0 settled | — | — | — | — |
 
 "Predicted" is the mean probability the system gave its own picks. The
 review (removed 2026-11-12) could replace a pick; it reviewed 232 of the
@@ -354,6 +355,10 @@ on 2026-12-09 with 12 settled picks, far too few for any conclusion. s5.26
 statistics returned on a new account, so the priced fixtures and their feeds
 moved again. s5.25 closed on 2026-12-11 with four picks; all four have
 since settled (one win, three losses), far too few for any conclusion.
+s5.26 closed with the 2026-12-16 card: 61 picks from three cards, all
+settled, an interval that includes both a loss and a gain. s5.27 (from the
+next card) changed only the data: 47 clubs stored under two or three team
+rows were merged, so Elo and Poisson read each club's history once.
 
 **5. What the current rule is expected to do.** *Simulated: a backtest on the
 held-out fixtures, kickoffs 2026-09-01 to 2026-11-09, registered 2026-11-13.*

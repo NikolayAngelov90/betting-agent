@@ -1736,3 +1736,90 @@ full names are mapped. The historical path's 12-character prefix guess
 
 **4. The s5.25 closing summary** waits for the 2026-12-13 card to settle the
 three 2026-12-10 picks.
+
+## 21. Stage 55: the duplicate-team merge (s5.27), repair plans, the news pilot (2026-12-16)
+
+The owner approved the 47-club plan with conditions; the decisions are the
+owner's, recorded 2026-12-16.
+
+**A1. Backup, before any write.**
+* 14 tables were copied to `backup_s55_*`: full copies of teams, matches,
+  team_former_names, players, injuries and injury_observations, and the rows
+  of the 5,443 matches the merge can touch in every match-referencing table
+  (picks, odds, snapshots, OddsPapi, score reports).
+* RLS is on for 14 of 14, and `anon` can read none. They were created through
+  the new `create_table_as_with_rls` step.
+* A gzipped JSON dump of the same tables is in the private reports folder.
+* **To restore:** `python -m scripts.merge_stage55_duplicates --restore`, in
+  one transaction. It does the following:
+  * re-inserts the removed teams and matches;
+  * returns match, player and injury team ids to their backed-up values;
+  * removes the former names the merge wrote;
+  * puts every backed-up reference row back by id.
+  * A SQLite round trip (back up, merge, restore, equal to the original)
+    proves it in `tests/test_merge_stage55.py`.
+
+**A2. Impact, measured first; the rule fixed before the measurement.** The
+rule: if any frozen-day pick changes, or the final blended probability moves
+by more than 0.005 on any fixture, the merge ships with a bump.
+* **The four frozen days, merged copies replayed:**
+  * The live picks are identical on every day (15, 3, 0, 4), with the same
+    odds; the largest move in a live pick's probability is 0.0016.
+  * **6 shadow picks changed** (two per day on three days; for example
+    fixture 54471 moved from Over 2.5 to Under 3.5).
+  * The card's displayed xG and EV moved, and survivor names replaced
+    removed ones.
+* **Upcoming fixtures (rolled-back transaction on production):** 2
+  fixtures, largest blended move 0.0003.
+* **A wider stand-in (the last 14 days and the next 4, 508 matches):**
+  largest blended move 0.0052, above 0.005 on one leg (H. Beer Sheva v
+  Juventus, a merged club); 61 legs moved more than 0.001.
+* **So the merge shipped with the bump to s5.27** (`975cd4 -> 8ce3bf`).
+  CODE_REVISION, invariant 6b and the four revision pins moved together.
+  s5.26 closed with the 2026-12-16 card.
+
+**A3. Applied 2026-12-16 ~09:00 UTC, after that day's card (NONE_QUALIFIED,
+recorded 08:50) and before the next 10:30.** It ran in one transaction, and
+every check held inside it before the commit.
+* **What it did:**
+  * 47 clubs; 50 team rows removed (teams 1,505 -> 1,455).
+  * 103 duplicate fixtures, 113 match rows removed (matches 44,453 ->
+    44,340).
+  * 2,237 match references re-pointed, plus 7 players and 20 injury
+    observations.
+  * 50 former names written.
+  * A removed row's references were moved to the kept row when it had none
+    in that table (15 OddsPapi probe rows, 1 score report), else deleted
+    with it (348 odds and 343 snapshot rows; their copies are in the
+    backup).
+* **Verification, again from a fresh connection:**
+  * no match references a removed team;
+  * all 47 clubs have one survivor;
+  * every removed name resolves to its survivor through the live resolver;
+  * no saved, shadow or candidate pick points to a missing match;
+  * the counts equal the dry run's.
+
+**A4. Plans, no writes** (`docs/data-repair-plans.md`), each with its
+evidence, fix, confirming source and pick impact:
+* the Sporting CP / Braga rows, fixture by fixture (477 rows, 45 with
+  picks);
+* distinct clubs sharing fixtures (9 pairs, 2 twins with a pick);
+* USA / United States (2 World Cup twins, both with picks);
+* the misdated Finnish rows (134 rows; 48 at 13:13 and 28 at 00:00, the
+  scrape-time fallback);
+* the 825 fixtures stored twice under the same team ids (71 with a pick on
+  one row, 2 with picks on both, no score disagreeing).
+
+**B. s5.25 closed out:** 4 picks, 1 win and 3 losses, return -56.3%; README
+row and private summary updated.
+
+**C. The shadow news-enrichment pilot.**
+* Registered at `0205d5c` before any result
+  (`docs/news-enrichment-registration.md`).
+* Pipeline: `scripts/news_enrichment.py` and `news-enrichment.yml`, after the
+  card, into the private `news_enrichments` (RLS on).
+* **First day (2026-12-16):** 1 candidate (no live picks; 1 shadow pick),
+  1 Tavily credit, 0 Groq calls. Both search results were undated, so both
+  were dropped, and the pick was recorded as NO_SOURCES / insufficient.
+* Weekly progress is in `confident_backtest --prospective`, under
+  `news_enrichment`.
