@@ -530,6 +530,14 @@ EXTERNAL_HOSTS = {
     # its own startTime is stored -- the tournamentIds and the day asked for
     # decide nothing. Measurement only; it never feeds the card.
     "api.oddspapi.io",
+    # ADDED 2026-12-16 (Stage 55 C), REQUEST TARGETS, SWEPT: the shadow
+    # news-enrichment pilot (`scripts/news_enrichment.py`), after the card,
+    # never feeding it. Tavily: the request's start/end dates attribute
+    # nothing; each result is kept or dropped on its OWN published_date
+    # against the snapshot. Groq: the reply must echo the requested
+    # fixture_id, and a reply that differs is rejected (parse_reply).
+    "api.tavily.com",
+    "api.groq.com",
 }
 
 #: SHRANK 2026-10-20, and that is a measurement rather than housekeeping:
