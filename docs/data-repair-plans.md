@@ -108,3 +108,36 @@ than 0.005, it ships with a cohort bump.
 * **Pick impact.** 71 pairs have a pick on one row (kept); 2 have picks on
   both, which is the owner's decision. 73 involve a settled live pick, and
   grading is unchanged. Each pair today counts twice in Elo and Poisson.
+
+## 6. Unscored rows whose fixture is stored and scored in another row
+
+Added 2027-01-01 on the owner's decision (Stage 57). 15 past rows have no
+score because the same fixture sits, scored, in a second row. They were left
+as they are.
+
+* **Evidence.**
+  * **11 rows under the same team ids.** Two have the same kickoff: 51629
+    (twin 51627, Slavia Praha v Lens) and 52159 (52151, Getafe v Dep. La
+    Coruna). Nine are the original date of a match played later: 49383
+    (52941), 52632 (54654), 52679 (52708), 52694 (54747), 53853 (54912),
+    53951 (54887), 54041 (54886), 54073 (54745), 54517 (54611).
+  * **4 rows on the duplicate "Sporting Clube de Portugal" team (764),** each
+    with its scored twin under Sporting CP (147) at the same kickoff: 52477
+    (52478), 53212 (53215), 54661 (54662), 54969 (54970). These belong with
+    repair 1.
+* **Fix.** Keep the scored row and remove the unscored one, after its odds
+  and picks move to the kept row, or are deleted where the kept row has its
+  own. A postponed fixture's old odds belong to the original date, so they
+  are dropped with the row, never moved to the replay.
+* **Confirming source.** Flashscore's results page (read 2027-01-01) and the
+  scored twin itself.
+* **Pick impact.**
+  * Two saved picks, both already VOID: 2077 on 52679 and 2795 on 53853. They
+    stay void. Their matches were played later, on a new date, so they are not
+    regraded.
+  * Two shadow picks: 449 on 54661, which moves to 54662, and 697 on 54969.
+    Its twin 54970 already carries shadow pick 698 for the same day, so one
+    fixture holds two shadow picks: the owner's decision.
+* **Expected selection impact: none,** because Elo and Poisson read scored
+  matches only and these rows have no score. To be confirmed by the usual
+  replay and scored-fixture check.

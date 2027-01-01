@@ -41,6 +41,7 @@ The status below was read on 2026-12-16.
 | USA / United States (2 World Cup twins, both with picks) | which API-Football id is the men's team (`/teams?id=` for 2384 and 10306); the owner's choice for the two picked twins |
 | Misdated Finnish rows (134 rows; 48 at 13:13, 28 at 00:00) | a true kickoff for each row from an authoritative fixture record; the twins to delete; impact measured |
 | 825 fixtures stored twice under the same team ids | the per-pair kept/removed list by the merge's rule; the owner's choice for the 2 pairs with picks on both; impact measured |
+| 15 unscored rows whose fixture is stored and scored elsewhere (11 under the same team ids, 4 on the duplicate Sporting row; added 2027-01-01) | the owner's choice for fixture 54969 / 54970, which holds two shadow picks; the 4 Sporting rows wait for the first repair; impact measured (none expected) |
 
 Each repair is first tested for the freeze path above. Any repair that
 changes no selection output may go early. The rest wait here.
