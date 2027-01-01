@@ -1376,8 +1376,8 @@ hash. **History is not rewritten: rotation is what ends an exposure.**
 |---|---|---|---|
 | Supabase password **A** | `efd539e`, `a651f8b` (deleted from the tree by `bf53294`) | 2026-05-05 | rotated 2026-11-05 10:28 UTC: **184 days** |
 | Supabase password **B**, A's replacement | never in the repository; printed into one LOCAL session by the test suite's own guard, 2026-12-09 17:44 UTC | never public | rotated 2026-12-10, confirmed dead 08:05 UTC |
-| Neon password, project `ep-bold-field-al1me8dx` | `efd539e` | 2026-05-05 | **open: the operator resets or deletes the project** |
-| Neon password, project `ep-raspy-bonus-agqqv1pl` | `a651f8b` | 2026-05-06 | **open, same** |
+| Neon password, project `ep-bold-field-al1me8dx` | `efd539e` | 2026-05-05 | project deleted by the owner, 2027-01-01: **241 days** |
+| Neon password, project `ep-raspy-bonus-agqqv1pl` | `a651f8b` | 2026-05-06 | project deleted by the owner, 2027-01-01: **240 days** |
 | Telegram bot token, an old one of the same bot | `5109ed6`, `scripts/settle_feb15.py` | 2026-02-16 | not the current token (last rotated 2026-11-05) |
 | `ODDS_API_KEY` and `API_FOOTBALL_KEY`, old values | `02de2b0`, `.mcp.json` | 2026-02-16 | rotated 2026-08-23 |
 | `TELEGRAM_CHAT_ID`, the current one | the commit MESSAGE of `d89e4d2` | 2026-06-11 | cannot be rotated; useless without the bot token |
@@ -1986,7 +1986,22 @@ s5.27 stays frozen at `8ce3bf`; no selection or pricing change.
   the ignored file held three credentials; it held the fourteen above.
 * **Cleaned:** 251 entries removed, 242 kept unchanged and in order; the other
   settings untouched. The old API-Football line is gone from `.env`.
-* **The two Neon projects of section 17 are still open** for the owner.
+* **The two Neon projects of section 17** were deleted by the owner the same
+  day.
+
+**THE CREDENTIAL INCIDENT IS CLOSED, 2027-01-01** (sections 17 and 24).
+
+| what | how it ended | basis |
+|---|---|---|
+| GitHub classic tokens (`ghp_`, three, and the shorter value) | none exists: the classic list is empty | the owner's statement |
+| GitHub `gho_` token in the file | the GitHub CLI app was revoked; the machine's own login answered 401, then was renewed | the owner's statement; the 401 was observed |
+| GitHub `github_pat_` value | **not checked; cancelled by regeneration.** The only fine-grained token is the regenerated one | the owner's statement |
+| Two Neon projects | deleted | the owner's statement; no code or local setting names Neon |
+| Supabase passwords A and B, the old `ODDS_API_KEY`, `API_FOOTBALL_KEY` and bot token | rotated earlier | section 17 |
+| The settings-file backup | deleted | the folder is empty |
+
+After the new login, `gh` and `git push` both work. Nothing is left open.
+Not provable, as section 17 says: that nobody used a value while it was public.
 
 **The guard, so it cannot recur:**
 * `scripts/search_guard.py`, a PreToolUse hook in `.claude/settings.json`,

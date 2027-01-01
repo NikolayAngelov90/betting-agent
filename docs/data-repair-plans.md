@@ -137,7 +137,9 @@ as they are.
     regraded.
   * Two shadow picks: 449 on 54661, which moves to 54662, and 697 on 54969.
     Its twin 54970 already carries shadow pick 698 for the same day, so one
-    fixture holds two shadow picks: the owner's decision.
+    fixture holds two shadow picks. NO DECISION NOW (the owner, 2027-01-01):
+    when this is repaired after the freeze, propose which copy to keep, with
+    evidence.
 * **Expected selection impact: none,** because Elo and Poisson read scored
   matches only and these rows have no score. To be confirmed by the usual
   replay and scored-fixture check.
