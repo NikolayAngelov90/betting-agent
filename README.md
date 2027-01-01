@@ -13,7 +13,7 @@ is larger than what it costs to bet. The details, with their numbers, are in
 [What was measured](#what-was-measured).
 
 This README was checked against the code, the deployed configuration and the
-workflow files as of: 2026-12-16.
+workflow files as of: 2027-01-01.
 
 ## How picks are made now
 
@@ -163,10 +163,11 @@ nothing met the rule or there was nothing to evaluate) or `PIPELINE FAILED`
 
 * **Discovery** (fixtures and results): Flashscore (scraped),
   football-data.org, and API-Football.
-* **API-Football is back since 2026-12-12** (s5.26), on a new FREE-plan
-  account: 100 requests a day, today's fixtures and their odds. It was
-  suspended from 2026-11-29 to 2026-12-11. If it answers as unavailable, the
-  run makes no further calls to it for the rest of that run.
+* **API-Football is active**, on a FREE-plan account (100 requests a day):
+  fixtures, their odds and match statistics. It was suspended from 2026-11-29
+  to 2026-12-11 and from 2026-12-28 to 2027-01-01, when the provider restored
+  the account. If it answers as unavailable, the run makes no further calls to
+  it, and the run summary and the daily audit say so with the reason.
 * **The Odds API is the main live price source.** It is spent within a
   monthly credit budget (`odds_api.monthly_credit_budget`, less
   `odds_api.safety_margin_credits`). The leagues in
@@ -451,7 +452,7 @@ migration, or through `create_tables_with_rls` in
 | [football-data.org](https://www.football-data.org/) | fixtures and results for 9 of the 30 configured leagues, and the reference that confirms an empty day | attribution required (below); no clause restricts commercial use | 2026-12-03 |
 | [The Odds API](https://the-odds-api.com/) | the prices the picks are taken at | values derived from its data may be calculated and displayed; reselling or redistributing the data as a standalone product is not allowed; attribution not required | 2026-12-03 |
 | [Flashscore](https://www.flashscore.com/) | fixtures, results, match statistics (scraped) | forbids commercial use, automated access and making its content public | 2026-12-03 |
-| [API-Football](https://www.api-football.com/) | fixtures, odds and expected goals; suspended 2026-11-29 to 2026-12-11, back on a free-plan account from 2026-12-12 | does not license publication of its data; the terms page refused a direct fetch, so it was read via search | 2026-11-11 |
+| [API-Football](https://www.api-football.com/) | fixtures, odds and expected goals; active on a free-plan account; suspended 2026-11-29 to 2026-12-11 and 2026-12-28 to 2027-01-01 | does not license publication of its data; the terms page refused a direct fetch, so it was read via search | 2026-11-11 |
 | [OddsPapi](https://oddspapi.io/) | Pinnacle's home/draw/away prices for the nine leagues The Odds API does not price; never shown | its terms forbid reselling or redistributing its data as a standalone product. The provider confirmed in writing (2026-12-03) that private storage, comparison, publication of aggregate statistics, and use as an input to our selections are permitted, provided its prices are never shown or passed on. Nothing from it is published | 2026-12-03 |
 | [football-data.co.uk](https://www.football-data.co.uk/) | not used | "private individuals only, NOT commercial or data training products using automated bots/scrapers/AI" | 2026-12-02 |
 | [ClubElo](http://clubelo.com/) | not used | terms not obtainable | 2026-12-02 |

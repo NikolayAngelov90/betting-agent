@@ -1870,3 +1870,91 @@ row and private summary updated.
 The fingerprint stays `8ce3bf`.
 
 **Bump approval:** `s5.27` / `8ce3bf`, 2026-12-16, owner approval: the owner's rule of 2026-12-16 that the duplicate-team merge ships with a bump if any frozen-day pick changes or a blended probability moves by more than 0.005 (six shadow picks changed; section 21).
+
+## 23. Stage 56: results matching, closing prices, the second API-Football outage (2027-01-01)
+
+s5.27 stays frozen at `8ce3bf`; nothing in selection or pricing changed (the
+four frozen days replay byte-identical).
+
+**1. Results that were available and not stored.**
+* **Cause A, football-data.org.** The results pass matched names by a string
+  ratio of at least 0.80. "Man City" v "Manchester City" is 0.70. Of the 192
+  club entries in the nine covered competitions, **25 failed** (23 distinct
+  clubs), and every match of theirs depended on another source: Man City,
+  Bolton, Charlton, Lincoln, Celta Vigo, Dep. La Coruna, Racing Santander,
+  Hoffenheim, Leverkusen, Paderborn, Elversberg, AC Milan, FC Porto,
+  Fenerbahce, AEK Athens, LASK, Willem II, Ajax, Cambuur, Telstar, Nijmegen,
+  Maritimo, Estrela. API-Football hid it until it stopped.
+* **Cause B, the Flashscore results step.** It skipped a whole league for 60
+  minutes once ANY source had scored one of its matches. From 12-29 to 12-31
+  football-data.org scored other matches in the Premier League and Primeira
+  Liga first, so those two leagues were skipped, without a line in the log.
+* **Cause C, the turn of the year.** Flashscore prints a date without a time
+  when the year is not the current one ("30.12.2026"). On 2027-01-01 the
+  parser therefore refused all 696 result rows, as designed (a guessed time
+  never enters). It affects late-December results read in January only.
+  NOT FIXED: proposed for a later stage, matching such rows by teams and day
+  to a stored fixture.
+* **Fixed:** A (team id, league and day; never creates a team; a count of
+  unmatched FINISHED matches is warned) and B (the step trusts its own
+  marker). A test holds all 192 current club names.
+* **Backfilled,** source football-data.org, each agreeing with Flashscore's
+  page: 55451 Maritimo 0-2 Braga, 55453 FC Porto 3-1 Nacional, 55468 Everton
+  0-0 Man City. Nothing else on 12-12, 12-13 or 12-27 to 12-30 was missing
+  there, and no stored score disagreed.
+* **Four rows stay unscored, rightly:** 54969 duplicates 54970 (Gil Vicente v
+  Sporting CP, part of the Portuguese repair); 55125, 55126 and 55127 (St
+  Johnstone v Rangers, Celtic v Hibernian, Twente v Sparta, 12-13) are not
+  among the finished matches.
+
+**2. Closing prices.** `oddspapi_closing --collect` had no caller from
+2026-12-09. `closing-prices.yml` now runs it after the card, sharing one
+concurrency group with the candidate measurement (same provider endpoint).
+Reminders goes red if a settled pick older than three days kicked off after
+the last collected price. 339 prices were backfilled.
+
+CLV of the taken price against Pinnacle's closing price, margin included,
+aggregates only:
+
+| cohort, anchor | live picks with a close | mean CLV (95%) | beat the close |
+|---|---|---|---|
+| s5.25, The Odds API | 4 of 4 | -0.2% (-7.4 to +7.1) | 75% |
+| s5.26, API-Football | 43 of 58 | +0.1% (-1.3 to +1.5) | 51% |
+| s5.26, The Odds API | 2 of 3 | -1.2% (-7.1 to +4.7) | 50% |
+| s5.27, API-Football | 53 of 71 | +0.9% (-0.5 to +2.3) | 55% |
+| s5.27, The Odds API | 17 of 18 | -1.6% (-4.8 to +1.5) | 35% |
+
+Shadow picks: s5.25 -1.6% (-3.9 to +0.6, 35 of 35), s5.26 -1.6% (-3.1 to
+-0.1, 58 of 187), s5.27 -2.5% (-3.4 to -1.6, 103 of 306). Uncovered picks are
+in markets OddsPapi's mapping does not hold, or on fixtures it did not match.
+
+**3. API-Football, the second outage.**
+* **Category: account suspended** (`errors.access`). It began during the
+  2026-12-28 run, at 08:46 UTC after 34 requests, not on 12-29: that day's
+  prices had already arrived. Each later run sent one request and stopped.
+  Every card ran; every run and every daily audit stayed green, so nothing
+  raised it.
+* **Restored:** by the provider, on the owner's statement of 2027-01-01.
+  Verified from CI the same day: active, Free plan, 0 of 100 requests used;
+  the key in GitHub and the local one are the same.
+* **Raised from now on:** the run summary and the daily audit carry the
+  outage with its category on the day it happens; the audit goes red. A
+  refused key, which used to keep asking, now stops at the first answer.
+* **Requests per normal day,** 2026-12-17 to 12-27: 52 to 72 of 100, with 9
+  held in reserve and 6 s between requests (10 a minute).
+* **The statistics gap, not imputed:** 58 matches in our leagues have no
+  match statistics: 3 on 2026-12-28, 41 on 12-29, 14 on 12-30. The free plan
+  serves only yesterday to tomorrow, so 12-29 and 12-30 are gone. The two
+  12-28 rows with an API-Football id may still be filled by the daily
+  statistics backfill, which asks by fixture id. 12-31 had no fixture of
+  ours, and 2027-01-01 is inside the next run's window, so nothing needed a
+  manual request.
+* **Composition of s5.27.** The guard recorded API-Football stopped on
+  2026-12-29 and OddsPapi started on 2027-01-01. The return appears with the
+  first card that uses it. Settled live picks: API-Football anchored 71, hit
+  rate 60.6%, return +4.8%; The Odds API anchored 18, 38.9%, -33.0%. Small
+  samples, and the second group mixes normal days with outage days.
+
+**4. Registered for the bundle, not shipped:** The Odds API names that never
+match (`docs/bundle-cohort-change.md`, A2): five clubs in the priced leagues,
+11 fixtures with no price at all since 2026-11-15, 4 of them in s5.27.
