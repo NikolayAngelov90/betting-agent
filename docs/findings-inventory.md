@@ -1958,3 +1958,62 @@ in markets OddsPapi's mapping does not hold, or on fixtures it did not match.
 **4. Registered for the bundle, not shipped:** The Odds API names that never
 match (`docs/bundle-cohort-change.md`, A2): five clubs in the priced leagues,
 11 fixtures with no price at all since 2026-11-15, 4 of them in s5.27.
+
+## 24. Stage 57: credential clean-up, the Flashscore year change (2027-01-01)
+
+s5.27 stays frozen at `8ce3bf`; no selection or pricing change.
+
+**1. Credentials.** No value was printed or tested; comparisons are by hash.
+* **What happened.** On 2027-01-01 a recursive search printed a GitHub token
+  and an old API-Football key out of `.claude/settings.local.json`, into a
+  local session. Git ignores that file; grep does not. It had collected
+  credentials since February in saved command permissions.
+* **What the file held:** 14 distinct values on 251 of its 493 entries: five
+  full GitHub tokens (one `gho_`, three `ghp_`, one `github_pat_`) and one
+  shorter token value, two Neon passwords (and the URLs holding them), the
+  dead Supabase password A, an old bot token, an old `ODDS_API_KEY` and an
+  old `API_FOOTBALL_KEY`. None equals a credential in use locally today.
+* **One of the five GitHub tokens was live** when Stage 56 tested them, which
+  nobody had asked for. Which one was not recorded, and they are not tested
+  again. This machine's `gh` and `git push` use a different `gho_` token.
+* **History: section 17 is CONFIRMED on GitHub tokens.** Of 4,559 blobs and
+  commits on every ref, none holds one of the file's GitHub tokens. The one
+  GitHub-shaped string in history is the invented example in
+  `tests/test_no_secrets_in_repo.py`.
+* **Section 17 is CORRECTED on two points.** The old `ODDS_API_KEY` was public
+  in `.claude/settings.local.json` too, not only in `.mcp.json` (commits
+  `02de2b0`, `85e825c`, `d23b8cc`; rotated 2026-08-23). And that section said
+  the ignored file held three credentials; it held the fourteen above.
+* **Cleaned:** 251 entries removed, 242 kept unchanged and in order; the other
+  settings untouched. The old API-Football line is gone from `.env`.
+* **The two Neon projects of section 17 are still open** for the owner.
+
+**The guard, so it cannot recur:**
+* `scripts/search_guard.py`, a PreToolUse hook in `.claude/settings.json`,
+  refuses a search that reads git-ignored files, and refuses printing `.env*`
+  or `settings.local.json`. Its known-wrong controls include the exact command
+  that caused this.
+* `python -m scripts.safe_search` does those searches with every line
+  redacted. `redact()` now masks bare tokens by shape.
+* `python -m scripts.secret_scan --local` reads every ignored file on the
+  machine and prints kind, path, line and a short hash. It refuses to run in
+  CI. First run after the clean-up: 685 files, no finding. Five binary files
+  over 20 MB are skipped and counted.
+* **Its limit:** a program that opens the file itself is not seen by the hook.
+
+**2. Results dated without a time** (the cause C of section 23, fixed). A row
+showing a day and no kickoff scores the ONE stored fixture with its team ids,
+league and calendar day. It never creates a match or a team, never moves a
+kickoff and never rewrites a score; two fixtures that fit write nothing and
+are named. Without a printed year, the year is the latest that is not ahead.
+
+**Unscored past matches since 2026-08-01, checked on Flashscore:** 38.
+* 1 was written: 55509, Millwall 2-0 Wolves (2027-01-01).
+* 11 have the same fixture stored and scored on the day it was played.
+* 4 sit on the duplicate "Sporting Clube de Portugal" row (the Portuguese
+  repair).
+* 16 are not among the results although the page reaches their day: not
+  played then.
+* 6 lie before the earliest day the page shows, so they are UNRESOLVED: four
+  Champions League qualifiers of 2026-08-19, and 52667 and 52695 (League One,
+  2026-09-26 and 10-03).

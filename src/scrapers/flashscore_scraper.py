@@ -39,8 +39,8 @@ Note: Flashscore uses Cloudflare anti-bot. Selenium is often blocked.
 
 import re
 import time
-from datetime import datetime, timedelta
-from typing import List, Optional
+from datetime import date, datetime, timedelta, timezone
+from typing import Dict, List, Optional
 from urllib.parse import urlparse, parse_qs
 
 from bs4 import BeautifulSoup
@@ -596,7 +596,12 @@ class FlashscoreScraper(BaseScraper):
         # matches that have a detail URL so we can enrich them below.
         saved_with_urls = []
         with db.get_session() as session:
+            by_day: Dict[str, int] = {}
             for match_data in matches:
+                if match_data.get("match_date") is None:
+                    state = self._score_by_day(session, match_data, league)
+                    by_day[state] = by_day.get(state, 0) + 1
+                    continue
                 saved = self._save_match(session, match_data, league, is_fixture=False)
                 if saved and match_data.get("match_url"):
                     session.flush()  # ensure PK is assigned before we exit
@@ -606,6 +611,9 @@ class FlashscoreScraper(BaseScraper):
                         match_data.get("match_date", datetime.now()),
                     ))
         # session committed here
+        if by_day:
+            logger.info(f"[Flashscore] {league}: {sum(by_day.values())} result(s) "
+                        f"dated without a time: {by_day}")
 
         if skip_stats:
             logger.info(f"Scraped {len(matches)} results from {league} (stats skipped)")
@@ -1090,6 +1098,32 @@ class FlashscoreScraper(BaseScraper):
         return default
 
     @staticmethod
+    def _parse_result_day(text: str, today: date) -> Optional[date]:
+        """The calendar day of a FINISHED row that shows a date and no time.
+
+        2027-01-01. Flashscore prints "30.12.2026" -- no kickoff time -- for a
+        row whose year is not the current one, so on 1 January all 696
+        December results were refused. The day is enough to find a stored
+        fixture; it is never enough to be a kickoff (see `_score_by_day`).
+        Without a printed year it is the latest such day not after today.
+        """
+        m = re.search(r"(?<!\d)(\d{2})\.(\d{2})\.(\d{4})?(?!\s*\d{2}:\d{2})"
+                      r"(?!\d)", text or "")
+        if not m:
+            return None
+        day, month, year = int(m.group(1)), int(m.group(2)), m.group(3)
+        # one day of slack: the page shows the browser's local date
+        latest = today + timedelta(days=1)
+        for y in ([int(year)] if year else [today.year, today.year - 1]):
+            try:
+                d = date(y, month, day)
+            except ValueError:
+                continue
+            if d <= latest:
+                return d
+        return None
+
+    @staticmethod
     def _raw_time_text(element) -> str:
         """The unparsed time text, for the refusal log.
 
@@ -1121,7 +1155,10 @@ class FlashscoreScraper(BaseScraper):
                 return None  # not a completed result (e.g. header row)
 
             match_date = self._parse_match_date(element, is_result=True)
+            match_day = None
             if match_date is None:
+                match_day = self._parse_result_day(element.text, date.today())
+            if match_date is None and match_day is None:
                 self._unparseable_dates += 1
                 logger.warning(
                     f"[Flashscore] REFUSING result row {home_team} vs "
@@ -1144,6 +1181,9 @@ class FlashscoreScraper(BaseScraper):
                 "home_goals": home_goals,
                 "away_goals": away_goals,
                 "match_date": match_date,
+                # set ONLY when the row shows a day without a time; such a
+                # row can score a stored fixture and can never create one
+                "match_day": match_day,
                 "match_url": match_url,
             }
         except Exception:
@@ -1872,6 +1912,60 @@ class FlashscoreScraper(BaseScraper):
         """Backward-compatible alias for src.utils.team_names.team_names_similar."""
         from src.utils.team_names import team_names_similar
         return team_names_similar(name_a, name_b)
+
+    def _score_by_day(self, session, match_data: dict, league: str) -> str:
+        """Score ONE stored fixture from a result that carries a day and no
+        time. Returns what happened: scored / already_scored / no_fixture /
+        ambiguous / score_differs.
+
+        By team ids, league and calendar day. It never creates a match or a
+        team, never touches a kickoff, and never rewrites a stored score. Two
+        stored fixtures that fit are a question, not an answer: nothing is
+        written and the rows are named.
+        """
+        from src.data.team_resolution import resolve_team
+        teams = []
+        for side in ("home_team", "away_team"):
+            name = self._TEAM_NAME_MAP.get(match_data[side], match_data[side])
+            teams.append(resolve_team(session, name, league=league, create=False))
+        label = (f"{match_data['home_team']} vs {match_data['away_team']} "
+                 f"({league}, {match_data['match_day']})")
+        if None in teams:
+            return "no_fixture"
+        day = datetime.combine(match_data["match_day"], datetime.min.time())
+        near = (session.query(Match)
+                .filter(Match.league == league,
+                        Match.home_team_id == teams[0].id,
+                        Match.away_team_id == teams[1].id,
+                        Match.match_date >= day - timedelta(days=1),
+                        Match.match_date < day + timedelta(days=2))
+                .order_by(Match.id).all())
+        # Kickoffs are stored in UTC and the page shows local dates: compare
+        # local with local (the same thing on a CI runner).
+        fits = [m for m in near
+                if m.match_date.replace(tzinfo=timezone.utc).astimezone().date()
+                == match_data["match_day"]]
+        if not fits:
+            return "no_fixture"
+        if len(fits) > 1:
+            if any(m.home_goals is None for m in fits):
+                logger.warning(f"[Flashscore] {label}: {len(fits)} stored "
+                               f"fixtures fit (ids {[m.id for m in fits]}); "
+                               f"nothing written")
+            return "ambiguous"
+        m = fits[0]
+        new = (match_data["home_goals"], match_data["away_goals"])
+        if m.home_goals is None:
+            m.home_goals, m.away_goals = new
+            m.is_fixture = False
+            return "scored"
+        if (m.home_goals, m.away_goals) != new:
+            logger.warning(f"[Flashscore] {label}: shows {new[0]}-{new[1]}, "
+                           f"stored {m.home_goals}-{m.away_goals} (id {m.id}); "
+                           f"a stored score is never rewritten from a row "
+                           f"without a time")
+            return "score_differs"
+        return "already_scored"
 
     def _save_match(self, session, match_data: dict, league: str, is_fixture: bool):
         """Save a match to the database, avoiding duplicates.

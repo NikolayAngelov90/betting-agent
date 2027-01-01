@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Monitor|Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f \"$CLAUDE_PROJECT_DIR/scripts/search_guard.py\" || exit 0; python \"$CLAUDE_PROJECT_DIR/scripts/search_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

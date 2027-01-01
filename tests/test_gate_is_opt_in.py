@@ -310,7 +310,11 @@ from scripts.capture_critical import (
 #: 69 (test_fdo_results_matching.py: results matching runs in `--update`),
 #: not_critical 116 -> 117 (test_closing_collection.py: measurement, audit and
 #: the status check, all after or outside the card).
-CENSUS = {"files": 186, "capture_critical": 69, "not_critical": 117}
+#: RE-MEASURED 2027-01-01, Stage 57: files 186 -> 188, capture_critical 69 ->
+#: 70 (test_flashscore_year_change.py: a result scraper on the write path),
+#: not_critical 117 -> 118 (test_search_guard.py: the search guard, the
+#: redacted search and the local secret scan).
+CENSUS = {"files": 188, "capture_critical": 70, "not_critical": 118}
 
 #: `measured` 2026-10-28 by pytest collection, node ids enumerated.
 #: IMPORTED, NOT REBUILT. These were defined in `capture_critical.py` and
@@ -744,8 +748,11 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #       unmatched warning, the results step's own marker) and 11 in
     #       test_apifootball_unavailable.py (the outage's category, the run
     #       summary, a refused key, the free plan's rate and cap).
-    assert len(gate) == 1641, (
-        f"the gating selection is {len(gate)}, recorded 1641 — say what moved")
+    #   2027-01-01, Stage 57: +9 by node id, 0 removed, all in
+    #       test_flashscore_year_change.py (a result with a day and no time
+    #       scores one stored fixture and creates nothing).
+    assert len(gate) == 1650, (
+        f"the gating selection is {len(gate)}, recorded 1650 — say what moved")
     #   +7  test_client_channel.py: the sender census, the operator-channel
     #       routing pair, and the three known-wrong controls (failed run sends
     #       nothing / pick run sends the card / settlement sends the
@@ -1079,8 +1086,10 @@ def test_THE_GATE_SHRANK_AND_THE_FIGURES_ARE_RECORDED():
     #   2027-01-01, Stage 56: +8 by node id, 0 removed: 6 in
     #   test_closing_collection.py (its `live` check runs in Reminders) and 2
     #   in test_readme_matches_config.py (the two new workflows' rows).
-    assert len(nong) == 1661, (
-        f"the non-gating selection is {len(nong)}, recorded 1661")
+    #   2027-01-01, Stage 57: +39 by node id, 0 removed, all in
+    #   test_search_guard.py.
+    assert len(nong) == 1700, (
+        f"the non-gating selection is {len(nong)}, recorded 1700")
     # and the gate must never grow back to everything
     assert len(gate) < len(gate) + len(nong), "the inversion is undone"
 

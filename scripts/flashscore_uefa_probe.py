@@ -57,6 +57,8 @@ def main(argv=None) -> int:
                 results[page].append((n, secs))
                 # The newest row proves the page is the competition's own
                 # results, not a landing page that happens to hold rows.
+                # a row of another year carries a day and no time
+                rows = [r for r in rows if r["match_date"]]
                 top = max(rows, key=lambda r: r["match_date"]) if rows else None
                 newest = (f"; newest {top['match_date']:%Y-%m-%d} "
                           f"{top['home_team']} vs {top['away_team']}"

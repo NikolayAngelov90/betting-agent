@@ -49,6 +49,22 @@ _PATTERNS = (
     re.compile(r"(?i)((?:host name|server at|host) \")[^\"\s]*(?=@)"),
 )
 
+#: Credentials recognisable by SHAPE ALONE, wherever they stand. Stage 57,
+#: 2027-01-01: a search printed a GitHub token out of a git-ignored file, as
+#: a bare value no rule above looks for. Also what the local secret scan
+#: looks for (scripts/secret_scan.py --local).
+TOKEN_SHAPES = {
+    "github-token": re.compile(
+        r"github_pat_\w{20,}|\bgh[pousr]_[A-Za-z0-9]{20,}"),
+    "telegram-bot-token": re.compile(
+        r"(?<!\d)\d{8,10}:[A-Za-z0-9_-]{35}(?![\w-])"),
+    "provider-key": re.compile(
+        r"(?<![\w-])(?:sk-[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}"
+        r"|tvly-[A-Za-z0-9_-]{16,}|sbp_[a-f0-9]{30,}|AIza[\w-]{30,}"
+        r"|npg_\w{8,})"),
+    "jwt": re.compile(r"eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}"),
+}
+
 
 def _url_secrets(url: str) -> list:
     """Every form the password of a database URL can surface in: raw, percent-
@@ -78,6 +94,8 @@ def redact(text) -> str:
             s = s.replace(v, MASK)
     for p in _PATTERNS:
         s = p.sub(lambda m: m.group(1) + MASK, s)
+    for p in TOKEN_SHAPES.values():
+        s = p.sub(MASK, s)
     return s
 
 
