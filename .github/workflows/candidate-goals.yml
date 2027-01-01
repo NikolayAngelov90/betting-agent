@@ -26,8 +26,10 @@ on:
         description: 'Pick date to collect (YYYY-MM-DD); empty = today UTC'
         default: ''
 
+# SHARED with closing-prices.yml: one caller of OddsPapi's historical endpoint
+# at a time.
 concurrency:
-  group: candidate-goals
+  group: oddspapi-after-card
   cancel-in-progress: false
 
 permissions:

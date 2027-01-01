@@ -45,7 +45,8 @@ def _scraper(db, payload):
 
 def _seed_match(db, home="Argentina", away="Switzerland", scored=None):
     with db.get_session() as s:
-        h, a = Team(name=home), Team(name=away)
+        # a national team's league puts it in the resolver's national partition
+        h, a = (Team(name=n, league="world/fifa-world-cup") for n in (home, away))
         s.add_all([h, a]); s.flush()
         m = Match(home_team_id=h.id, away_team_id=a.id,
                   match_date=datetime.combine(date.today(), datetime.min.time()).replace(hour=20),

@@ -44,7 +44,9 @@ def test_the_SELF_TEST_PASSES_for_every_registered_pattern():
     # consumed. It carries an example, so 36 of 36 still pass. The run that
     # prints it concludes GREEN, which is why no marker or red-classification
     # path could have caught it.
-    assert len(r["passed"]) == len(ci.PATTERNS) == 36, (
+    # 36 -> 37 ON 2027-01-01: `af_unavailable`, the API-Football outage and
+    # its category. It ran five cards from 2026-12-28 with every audit green.
+    assert len(r["passed"]) == len(ci.PATTERNS) == 37, (
         f"{len(r['passed'])} of {len(ci.PATTERNS)} patterns pass; the count "
         f"moved, so say what was added and whether it carries an example")
 

@@ -184,6 +184,9 @@ SURFACE_CENSUS = {
     "3  per-run verdict":              (103, 2, 2),
     "4  model integrity failure":        (0, 0, 0),
     "5  model signature missing":        (0, 0, 0),
+    # added 2027-01-01; proved able to fire on the scraper's own line in
+    # tests/test_apifootball_unavailable.py
+    "14 API-Football unavailable":       (0, 0, 0),
     "6  scheduled run NEVER started":    (0, 0, 0),
     "7  diagnosed finding UNTRIAGED":    (0, 0, 0),
     "8  unparseable push on main":       (0, 0, 0),
@@ -210,7 +213,8 @@ def test_the_CENSUS_is_recorded_with_its_window_and_arithmetic():
     assert findings == 6
     assert changes == 5
     # 12 -> 13 on 2026-11-21: the dispatch-margin UNEVALUATED surface.
-    assert len(SURFACE_CENSUS) == 13, (
+    # 13 -> 14 on 2027-01-01: API-Football unavailable.
+    assert len(SURFACE_CENSUS) == 14, (
         f"{len(SURFACE_CENSUS)} surfaces recorded; the audit has "
         f"{len(SURFACE_CENSUS)} append sites and the two must agree")
     # the ratio is the finding: 163 firings bought 5 changes

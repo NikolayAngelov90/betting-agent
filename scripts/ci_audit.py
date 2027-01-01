@@ -133,7 +133,11 @@ WORKFLOWS = ("daily-picks.yml", "closing-lines.yml", "paper-trading-report.yml",
              "flashscore-uefa-probe.yml",
              # ADDED 2026-12-16 WITH THE WORKFLOW ITSELF (Stage 55 C). Its red
              # means "the shadow news pilot failed", never the card.
-             "news-enrichment.yml")
+             "news-enrichment.yml",
+             # ADDED 2027-01-01 WITH THE WORKFLOWS THEMSELVES (Stage 56).
+             # closing-prices: its red means "no closing price was collected";
+             # apifootball-status: manual, red means "not active".
+             "closing-prices.yml", "apifootball-status.yml")
 
 #: Workflow files deliberately outside the audit, each with its reason. Empty
 #: today: every workflow is audited. An entry here is a decision, not an
@@ -794,6 +798,8 @@ PATTERN_EXAMPLES = {
     "picks_saved_live": "Saved 7 new picks to the database",
     "observations": "pick_observations: 14 written for today",
     "af_requests": "API-Football update complete (51 requests used)",
+    "af_unavailable": ("API-Football UNAVAILABLE for this run: "
+                       "[account_suspended] account or key refused: {...}"),
     "injuries_saved": "Injury update: saved 86 injuries from 30 fixtures",
     "odds_rows": "TheOddsAPI update complete: 240 odds rows",
     "credits": "theoddsapi used = 334 credits this month",
@@ -958,6 +964,10 @@ PATTERNS = {
     "picks_saved_live": r"Saved (\d+) new pick",
     "observations": r"pick_observations.*?(\d+) written",
     "af_requests": r"API-Football update complete \((\d+) requests used",
+    # THE OUTAGE OF 2026-12-28 RAN FIVE CARDS AND NOTHING RAISED IT: the run
+    # stayed green (rightly, the card was sent) and no pattern here read the
+    # error line. The captured word is `unavailable_category`'s.
+    "af_unavailable": r"API-Football UNAVAILABLE for this run: \[([a-z_]+)\]",
     "injuries_saved": r"Injury update: saved (\d+) injuries from (\d+) fixtures",
     "odds_rows": r"TheOddsAPI update complete: (\d+) odds rows",
     "credits": r"= (\d+) credits",
@@ -1248,6 +1258,8 @@ def extract(log: str) -> Dict[str, object]:
                    # this list was extended for once already.
                    "model_integrity_failures", "model_unsigned_loads"):
             f[key] = len(ms)
+        elif key == "af_unavailable":
+            f[key] = ms[-1]                 # a word, not a count
         elif key == "injuries_saved":
             f["injuries_saved"] = int(ms[-1][0])
             f["injury_fixtures"] = int(ms[-1][1])
@@ -4961,6 +4973,20 @@ def main() -> int:
         #
         # CLR-2: the clearing action is in the alert text and it is an action
         # a person takes. The emitter carries `action=` for both markers too.
+        # A PRICE AND STATISTICS SOURCE THAT STOPPED, on a run that is green.
+        # Red until it is recorded in KNOWN_FINDINGS under this key with a
+        # `review` date, which quiets it until that date.
+        if facts.get("af_unavailable"):
+            _st, _why = classify_finding("apifootball.unavailable", None)
+            _line = (f"{rid} {r['workflow']} API-FOOTBALL UNAVAILABLE "
+                     f"[{facts['af_unavailable']}] - the card runs without its "
+                     f"prices and no match statistics arrive. CLEARING ACTION: "
+                     f"check the account at dashboard.api-football.com, then "
+                     f"run apifootball-status.yml. ({_st}: {_why})")
+            if _st in FINDING_STATES_THAT_REDDEN:
+                alarmed.append(_line)
+            else:
+                print("  " + _line)
         if facts.get("model_integrity_failures"):
             alarmed.append(
                 f"{rid} {r['workflow']} MODEL INTEGRITY FAILURE x"

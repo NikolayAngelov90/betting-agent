@@ -72,6 +72,25 @@ def mark_unavailable(reason: str) -> None:
         logger.warning(f"API-Football unavailability marker not written: {e}")
 
 
+def unavailable_category(errors=None) -> str:
+    """One word for WHY API-Football refused. Pure. 2027-01-01.
+
+    `errors` is the provider's `errors` object; None means the answer was not
+    a usable answer at all. The daily audit reads this word from the log, so
+    an outage is raised the same day with its cause (the one that began
+    2026-12-28 ran five cards with every run and every audit green)."""
+    if not errors:
+        return "no_usable_answer"
+    text = str(errors).lower()
+    if "suspend" in text:
+        return "account_suspended"
+    if "token" in errors or "application key" in text:
+        return "invalid_key"
+    if "requests" in errors:
+        return "daily_quota"
+    return "access_refused" if "access" in errors else "other"
+
+
 def unavailable_this_run() -> Optional[dict]:
     """The marker, if an earlier step of THIS run wrote it; else None."""
     import json as _json
@@ -692,7 +711,7 @@ class APIFootballScraper(BaseScraper):
         store = self._shared_budget()
         return store.used() if store is not None else self._requests_today
 
-    def _source_unavailable(self, reason: str) -> None:
+    def _source_unavailable(self, reason: str, errors=None) -> None:
         """The source is UNAVAILABLE FOR THE RUN. Stage 37, 2026-11-29.
 
         Sets the in-process stop (every later `_api_get` returns None without
@@ -707,8 +726,23 @@ class APIFootballScraper(BaseScraper):
         self._quota_exhausted = True
         if not first:
             return
-        logger.error(f"API-Football UNAVAILABLE for this run: {reason}")
+        category = unavailable_category(errors)
+        self._unavailable_category = category
+        # `scripts/ci_audit.py` alarms on this line; the [category] is its
+        # contract (PATTERNS["af_unavailable"]).
+        logger.error(f"API-Football UNAVAILABLE for this run: [{category}] "
+                     f"{reason}")
         mark_unavailable(reason)
+        path = os.environ.get("GITHUB_STEP_SUMMARY")
+        if path:
+            try:
+                with open(path, "a", encoding="utf-8") as fh:
+                    fh.write(f"\n**API-Football UNAVAILABLE: {category}** -- "
+                             f"no further request is sent in this run. Prices "
+                             f"come from The Odds API and OddsPapi only, and "
+                             f"no match statistics arrive.\n")
+            except OSError:
+                pass
         print(f"::error title=API-Football unavailable::{reason}. The source "
               f"is SKIPPED for the rest of this run: no further request is "
               f"sent. Prices come from The Odds API only, and a fixture with "
@@ -796,7 +830,9 @@ class APIFootballScraper(BaseScraper):
                         logger.warning("API-Football rate limited — all retries exhausted")
                     elif "requests" in errors:
                         logger.warning("API-Football daily quota exhausted — skipping all further API calls")
-                        self._quota_exhausted = True
+                        self._source_unavailable(
+                            f"the provider's daily quota is used: {errors}",
+                            errors)
                     elif "plan" in str(errors).lower():
                         # Free-tier season restriction (expected on free plan — not an error).
                         # Logs once at INFO level so it's visible but not alarming.
@@ -807,12 +843,12 @@ class APIFootballScraper(BaseScraper):
                                 "Skipping restricted endpoints for this run."
                             )
                             self._plan_restricted = True
-                    elif "access" in errors:
-                        # Account suspended or access revoked — stop all further requests
-                        if not self._account_suspended:
-                            logger.error(f"API-Football account suspended: {errors}")
+                    elif "access" in errors or "token" in errors:
+                        # Account suspended, access revoked or the key refused —
+                        # stop all further requests. `token` (a wrong key) fell
+                        # to the branch below until 2027-01-01 and kept asking.
                         self._source_unavailable(
-                            f"account suspended or access revoked: {errors}")
+                            f"account or key refused: {errors}", errors)
                     else:
                         logger.error(f"API-Football errors: {errors}")
                     return None

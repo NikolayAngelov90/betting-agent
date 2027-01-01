@@ -1,0 +1,2296 @@
+{
+"_about": "football-data.org's current-season clubs in the covered competitions (names only) and the stored team row each one is, read 2027-01-01.",
+"clubs": [
+[
+"england/premier-league",
+"Arsenal FC",
+"Arsenal",
+37
+],
+[
+"england/premier-league",
+"Aston Villa FC",
+"Aston Villa",
+14
+],
+[
+"england/premier-league",
+"Chelsea FC",
+"Chelsea",
+17
+],
+[
+"england/premier-league",
+"Everton FC",
+"Everton",
+24
+],
+[
+"england/premier-league",
+"Fulham FC",
+"Fulham",
+2
+],
+[
+"england/premier-league",
+"Liverpool FC",
+"Liverpool",
+21
+],
+[
+"england/premier-league",
+"Manchester City FC",
+"Man City",
+34
+],
+[
+"england/premier-league",
+"Manchester United FC",
+"Man United",
+1
+],
+[
+"england/premier-league",
+"Newcastle United FC",
+"Newcastle",
+39
+],
+[
+"england/premier-league",
+"Sunderland AFC",
+"Sunderland",
+29
+],
+[
+"england/premier-league",
+"Tottenham Hotspur FC",
+"Tottenham",
+20
+],
+[
+"england/premier-league",
+"Hull City AFC",
+"Hull City",
+218
+],
+[
+"england/premier-league",
+"Leeds United FC",
+"Leeds United",
+32
+],
+[
+"england/premier-league",
+"Ipswich Town FC",
+"Ipswich Town",
+3
+],
+[
+"england/premier-league",
+"Nottingham Forest FC",
+"Nottingham",
+30
+],
+[
+"england/premier-league",
+"Crystal Palace FC",
+"Crystal Palace",
+22
+],
+[
+"england/premier-league",
+"Brighton & Hove Albion FC",
+"Brighton Hove",
+35
+],
+[
+"england/premier-league",
+"Brentford FC",
+"Brentford",
+40
+],
+[
+"england/premier-league",
+"AFC Bournemouth",
+"Bournemouth",
+12
+],
+[
+"england/premier-league",
+"Coventry City FC",
+"Coventry City",
+224
+],
+[
+"england/championship",
+"Blackburn Rovers FC",
+"Blackburn",
+223
+],
+[
+"england/championship",
+"Bolton Wanderers FC",
+"Bolton",
+229
+],
+[
+"england/championship",
+"Norwich City FC",
+"Norwich",
+207
+],
+[
+"england/championship",
+"Queens Park Rangers FC",
+"QPR",
+211
+],
+[
+"england/championship",
+"Stoke City FC",
+"Stoke",
+215
+],
+[
+"england/championship",
+"Swansea City AFC",
+"Swansea",
+208
+],
+[
+"england/championship",
+"West Bromwich Albion FC",
+"West Brom",
+221
+],
+[
+"england/championship",
+"Wolverhampton Wanderers FC",
+"Wolverhampton",
+25
+],
+[
+"england/championship",
+"Portsmouth FC",
+"Portsmouth",
+216
+],
+[
+"england/championship",
+"Burnley FC",
+"Burnley",
+33
+],
+[
+"england/championship",
+"Birmingham City FC",
+"Birmingham",
+205
+],
+[
+"england/championship",
+"Southampton FC",
+"Southampton",
+10
+],
+[
+"england/championship",
+"Derby County FC",
+"Derby County",
+212
+],
+[
+"england/championship",
+"Middlesbrough FC",
+"Middlesbrough",
+219
+],
+[
+"england/championship",
+"Watford FC",
+"Watford",
+220
+],
+[
+"england/championship",
+"Charlton Athletic FC",
+"Charlton",
+217
+],
+[
+"england/championship",
+"Sheffield United FC",
+"Sheffield Utd",
+213
+],
+[
+"england/championship",
+"Millwall FC",
+"Millwall",
+222
+],
+[
+"england/championship",
+"Bristol City FC",
+"Bristol City",
+206
+],
+[
+"england/championship",
+"Wrexham AFC",
+"Wrexham",
+225
+],
+[
+"england/championship",
+"West Ham United FC",
+"West Ham",
+23
+],
+[
+"england/championship",
+"Cardiff City FC",
+"Cardiff",
+232
+],
+[
+"england/championship",
+"Preston North End FC",
+"Preston NE",
+214
+],
+[
+"england/championship",
+"Lincoln City FC",
+"Lincoln City",
+236
+],
+[
+"spain/laliga",
+"Athletic Club",
+"Athletic",
+58
+],
+[
+"spain/laliga",
+"Club Atlético de Madrid",
+"Atleti",
+56
+],
+[
+"spain/laliga",
+"CA Osasuna",
+"Osasuna",
+59
+],
+[
+"spain/laliga",
+"RCD Espanyol de Barcelona",
+"Espanyol",
+50
+],
+[
+"spain/laliga",
+"FC Barcelona",
+"Barça",
+42
+],
+[
+"spain/laliga",
+"Getafe CF",
+"Getafe",
+41
+],
+[
+"spain/laliga",
+"Málaga CF",
+"Málaga",
+281
+],
+[
+"spain/laliga",
+"Real Madrid CF",
+"Real Madrid",
+46
+],
+[
+"spain/laliga",
+"Rayo Vallecano de Madrid",
+"Rayo Vallecano",
+480
+],
+[
+"spain/laliga",
+"Levante UD",
+"Levante",
+513
+],
+[
+"spain/laliga",
+"Real Betis Balompié",
+"Real Betis",
+45
+],
+[
+"spain/laliga",
+"Real Sociedad de Fútbol",
+"Real Sociedad",
+481
+],
+[
+"spain/laliga",
+"Villarreal CF",
+"Villarreal",
+48
+],
+[
+"spain/laliga",
+"Valencia CF",
+"Valencia",
+60
+],
+[
+"spain/laliga",
+"Deportivo Alavés",
+"Alavés",
+43
+],
+[
+"spain/laliga",
+"Elche CF",
+"Elche",
+484
+],
+[
+"spain/laliga",
+"RC Celta de Vigo",
+"Celta",
+53
+],
+[
+"spain/laliga",
+"Sevilla FC",
+"Sevilla FC",
+52
+],
+[
+"spain/laliga",
+"RC Deportivo La Coruña",
+"Deportivo",
+278
+],
+[
+"spain/laliga",
+"Real Racing Club de Santander",
+"Santander",
+295
+],
+[
+"germany/bundesliga",
+"1. FC Köln",
+"1. FC Köln",
+498
+],
+[
+"germany/bundesliga",
+"TSG 1899 Hoffenheim",
+"Hoffenheim",
+75
+],
+[
+"germany/bundesliga",
+"Bayer 04 Leverkusen",
+"Leverkusen",
+64
+],
+[
+"germany/bundesliga",
+"Borussia Dortmund",
+"Dortmund",
+76
+],
+[
+"germany/bundesliga",
+"FC Bayern München",
+"Bayern",
+68
+],
+[
+"germany/bundesliga",
+"FC Schalke 04",
+"Schalke",
+308
+],
+[
+"germany/bundesliga",
+"Hamburger SV",
+"HSV",
+78
+],
+[
+"germany/bundesliga",
+"VfB Stuttgart",
+"Stuttgart",
+73
+],
+[
+"germany/bundesliga",
+"SV Werder Bremen",
+"Bremen",
+77
+],
+[
+"germany/bundesliga",
+"1. FSV Mainz 05",
+"Mainz",
+67
+],
+[
+"germany/bundesliga",
+"FC Augsburg",
+"Augsburg",
+61
+],
+[
+"germany/bundesliga",
+"SC Freiburg",
+"Freiburg",
+74
+],
+[
+"germany/bundesliga",
+"Borussia Mönchengladbach",
+"M'gladbach",
+587
+],
+[
+"germany/bundesliga",
+"Eintracht Frankfurt",
+"Frankfurt",
+62
+],
+[
+"germany/bundesliga",
+"1. FC Union Berlin",
+"Union Berlin",
+72
+],
+[
+"germany/bundesliga",
+"SC Paderborn 07",
+"SC Paderborn",
+309
+],
+[
+"germany/bundesliga",
+"SV 07 Elversberg",
+"Elversberg",
+313
+],
+[
+"germany/bundesliga",
+"RB Leipzig",
+"RB Leipzig",
+71
+],
+[
+"italy/serie-a",
+"AC Milan",
+"Milan",
+89
+],
+[
+"italy/serie-a",
+"ACF Fiorentina",
+"Fiorentina",
+84
+],
+[
+"italy/serie-a",
+"AS Roma",
+"Roma",
+600
+],
+[
+"italy/serie-a",
+"Atalanta BC",
+"Atalanta",
+92
+],
+[
+"italy/serie-a",
+"Bologna FC 1909",
+"Bologna",
+86
+],
+[
+"italy/serie-a",
+"Cagliari Calcio",
+"Cagliari",
+96
+],
+[
+"italy/serie-a",
+"Genoa CFC",
+"Genoa",
+87
+],
+[
+"italy/serie-a",
+"FC Internazionale Milano",
+"Inter",
+95
+],
+[
+"italy/serie-a",
+"Juventus FC",
+"Juventus",
+85
+],
+[
+"italy/serie-a",
+"SS Lazio",
+"Lazio",
+93
+],
+[
+"italy/serie-a",
+"Parma Calcio 1913",
+"Parma",
+588
+],
+[
+"italy/serie-a",
+"SSC Napoli",
+"Napoli",
+81
+],
+[
+"italy/serie-a",
+"Udinese Calcio",
+"Udinese",
+94
+],
+[
+"italy/serie-a",
+"Venezia FC",
+"Venezia FC",
+314
+],
+[
+"italy/serie-a",
+"Frosinone Calcio",
+"Frosinone",
+318
+],
+[
+"italy/serie-a",
+"US Sassuolo Calcio",
+"Sassuolo",
+97
+],
+[
+"italy/serie-a",
+"Torino FC",
+"Torino",
+90
+],
+[
+"italy/serie-a",
+"US Lecce",
+"Lecce",
+551
+],
+[
+"italy/serie-a",
+"AC Monza",
+"Monza",
+330
+],
+[
+"italy/serie-a",
+"Como 1907",
+"Como 1907",
+98
+],
+[
+"france/ligue-1",
+"Toulouse FC",
+"Toulouse",
+116
+],
+[
+"france/ligue-1",
+"Stade Brestois 29",
+"Brest",
+101
+],
+[
+"france/ligue-1",
+"Olympique de Marseille",
+"Marseille",
+115
+],
+[
+"france/ligue-1",
+"AJ Auxerre",
+"Auxerre",
+100
+],
+[
+"france/ligue-1",
+"Lille OSC",
+"Lille",
+488
+],
+[
+"france/ligue-1",
+"OGC Nice",
+"Nice",
+111
+],
+[
+"france/ligue-1",
+"Olympique Lyonnais",
+"Olympique Lyon",
+99
+],
+[
+"france/ligue-1",
+"Paris Saint-Germain FC",
+"PSG",
+569
+],
+[
+"france/ligue-1",
+"FC Lorient",
+"Lorient",
+114
+],
+[
+"france/ligue-1",
+"Stade Rennais FC 1901",
+"Stade Rennais",
+108
+],
+[
+"france/ligue-1",
+"ES Troyes AC",
+"Troyes",
+350
+],
+[
+"france/ligue-1",
+"Angers SCO",
+"Angers SCO",
+112
+],
+[
+"france/ligue-1",
+"Le Havre AC",
+"Le Havre",
+113
+],
+[
+"france/ligue-1",
+"Le Mans FC",
+"Le Mans",
+335
+],
+[
+"france/ligue-1",
+"Racing Club de Lens",
+"RC Lens",
+576
+],
+[
+"france/ligue-1",
+"AS Monaco FC",
+"Monaco",
+109
+],
+[
+"france/ligue-1",
+"RC Strasbourg Alsace",
+"Strasbourg",
+107
+],
+[
+"france/ligue-1",
+"Paris FC",
+"Paris FC",
+106
+],
+[
+"europe/champions-league",
+"Borussia Dortmund",
+"Dortmund",
+76
+],
+[
+"europe/champions-league",
+"FC Bayern München",
+"Bayern",
+68
+],
+[
+"europe/champions-league",
+"VfB Stuttgart",
+"Stuttgart",
+73
+],
+[
+"europe/champions-league",
+"Arsenal FC",
+"Arsenal",
+37
+],
+[
+"europe/champions-league",
+"Aston Villa FC",
+"Aston Villa",
+14
+],
+[
+"europe/champions-league",
+"Liverpool FC",
+"Liverpool",
+21
+],
+[
+"europe/champions-league",
+"Manchester City FC",
+"Man City",
+34
+],
+[
+"europe/champions-league",
+"Manchester United FC",
+"Man United",
+1
+],
+[
+"europe/champions-league",
+"Club Atlético de Madrid",
+"Atleti",
+56
+],
+[
+"europe/champions-league",
+"FC Barcelona",
+"Barça",
+42
+],
+[
+"europe/champions-league",
+"Real Madrid CF",
+"Real Madrid",
+46
+],
+[
+"europe/champions-league",
+"Real Betis Balompié",
+"Real Betis",
+45
+],
+[
+"europe/champions-league",
+"Villarreal CF",
+"Villarreal",
+48
+],
+[
+"europe/champions-league",
+"AS Roma",
+"Roma",
+600
+],
+[
+"europe/champions-league",
+"FC Internazionale Milano",
+"Inter",
+95
+],
+[
+"europe/champions-league",
+"SSC Napoli",
+"Napoli",
+81
+],
+[
+"europe/champions-league",
+"Sporting Clube de Portugal",
+"Sporting CP",
+147
+],
+[
+"europe/champions-league",
+"FC Porto",
+"Porto",
+146
+],
+[
+"europe/champions-league",
+"Lille OSC",
+"Lille",
+488
+],
+[
+"europe/champions-league",
+"Paris Saint-Germain FC",
+"PSG",
+569
+],
+[
+"europe/champions-league",
+"Racing Club de Lens",
+"RC Lens",
+576
+],
+[
+"europe/champions-league",
+"Galatasaray SK",
+"Galatasaray",
+186
+],
+[
+"europe/champions-league",
+"Fenerbahçe SK",
+"Fenerbahçe",
+192
+],
+[
+"europe/champions-league",
+"PSV",
+"PSV",
+120
+],
+[
+"europe/champions-league",
+"Feyenoord Rotterdam",
+"Feyenoord",
+118
+],
+[
+"europe/champions-league",
+"RB Leipzig",
+"RB Leipzig",
+71
+],
+[
+"europe/champions-league",
+"Club Brugge KV",
+"Club Brugge",
+165
+],
+[
+"europe/champions-league",
+"SK Slavia Praha",
+"Slavia Praha",
+604
+],
+[
+"europe/champions-league",
+"FK Shakhtar Donetsk",
+"Shaktar",
+450
+],
+[
+"europe/champions-league",
+"PAE AEK",
+"PAE AEK",
+372
+],
+[
+"europe/champions-league",
+"LASK Linz",
+"LASK",
+464
+],
+[
+"europe/champions-league",
+"Viking FK",
+"Viking",
+381
+],
+[
+"europe/champions-league",
+"FK Bodø/Glimt",
+"Bodø/Glimt",
+725
+],
+[
+"europe/champions-league",
+"Como 1907",
+"Como 1907",
+98
+],
+[
+"europe/champions-league",
+"ŠK Slovan Bratislava",
+"Sl. Bratislava",
+745
+],
+[
+"europe/champions-league",
+"Sabah FK",
+"Sabah FK",
+1204
+],
+[
+"netherlands/eredivisie",
+"FC Twente '65",
+"Twente",
+586
+],
+[
+"netherlands/eredivisie",
+"SBV Excelsior",
+"Excelsior",
+129
+],
+[
+"netherlands/eredivisie",
+"Willem II Tilburg",
+"Willem II",
+544
+],
+[
+"netherlands/eredivisie",
+"SC Heerenveen",
+"Heerenveen",
+126
+],
+[
+"netherlands/eredivisie",
+"PSV",
+"PSV",
+120
+],
+[
+"netherlands/eredivisie",
+"Feyenoord Rotterdam",
+"Feyenoord",
+118
+],
+[
+"netherlands/eredivisie",
+"FC Utrecht",
+"Utrecht",
+134
+],
+[
+"netherlands/eredivisie",
+"FC Groningen",
+"Groningen",
+119
+],
+[
+"netherlands/eredivisie",
+"AFC Ajax",
+"Ajax",
+133
+],
+[
+"netherlands/eredivisie",
+"ADO Den Haag",
+"Den Haag",
+759
+],
+[
+"netherlands/eredivisie",
+"AZ",
+"AZ",
+585
+],
+[
+"netherlands/eredivisie",
+"PEC Zwolle",
+"Zwolle",
+582
+],
+[
+"netherlands/eredivisie",
+"Go Ahead Eagles",
+"Go Ahead",
+122
+],
+[
+"netherlands/eredivisie",
+"SC Cambuur-Leeuwarden",
+"Cambuur",
+542
+],
+[
+"netherlands/eredivisie",
+"Telstar 1963",
+"Telstar",
+1528
+],
+[
+"netherlands/eredivisie",
+"NEC",
+"NEC",
+127
+],
+[
+"netherlands/eredivisie",
+"Fortuna Sittard",
+"Sittard",
+583
+],
+[
+"netherlands/eredivisie",
+"Sparta Rotterdam",
+"Sparta",
+125
+],
+[
+"portugal/primeira-liga",
+"Rio Ave FC",
+"Rio Ave",
+153
+],
+[
+"portugal/primeira-liga",
+"Sporting Clube de Portugal",
+"Sporting CP",
+147
+],
+[
+"portugal/primeira-liga",
+"FC Porto",
+"Porto",
+146
+],
+[
+"portugal/primeira-liga",
+"GD Estoril Praia",
+"Estoril Praia",
+485
+],
+[
+"portugal/primeira-liga",
+"Moreirense FC",
+"Moreirense",
+143
+],
+[
+"portugal/primeira-liga",
+"FC Arouca",
+"Arouca",
+140
+],
+[
+"portugal/primeira-liga",
+"Sport Lisboa e Benfica",
+"SL Benfica",
+148
+],
+[
+"portugal/primeira-liga",
+"Académico de Viseu FC",
+"Acad. Viseu",
+1543
+],
+[
+"portugal/primeira-liga",
+"CD Nacional",
+"CD Nacional",
+138
+],
+[
+"portugal/primeira-liga",
+"CD Santa Clara",
+"Santa Clara",
+152
+],
+[
+"portugal/primeira-liga",
+"FC Famalicão",
+"Famalicão",
+486
+],
+[
+"portugal/primeira-liga",
+"Gil Vicente FC",
+"Gil Vicente",
+150
+],
+[
+"portugal/primeira-liga",
+"Vitória SC",
+"Vitória SC",
+601
+],
+[
+"portugal/primeira-liga",
+"CS Marítimo",
+"Marítimo",
+610
+],
+[
+"portugal/primeira-liga",
+"Sporting Clube de Braga",
+"Braga",
+142
+],
+[
+"portugal/primeira-liga",
+"Casa Pia AC",
+"Casa Pia",
+141
+],
+[
+"portugal/primeira-liga",
+"FC Alverca",
+"Alverca",
+139
+],
+[
+"portugal/primeira-liga",
+"CF Estrela da Amadora",
+"Amadora",
+149
+]
+],
+"stored": [
+[
+1,
+"Man United",
+"england/premier-league"
+],
+[
+2,
+"Fulham",
+"england/premier-league"
+],
+[
+3,
+"Ipswich",
+"england/premier-league"
+],
+[
+10,
+"Southampton",
+"england/premier-league"
+],
+[
+12,
+"Bournemouth",
+"england/premier-league"
+],
+[
+14,
+"Aston Villa",
+"england/premier-league"
+],
+[
+17,
+"Chelsea",
+"england/premier-league"
+],
+[
+20,
+"Tottenham",
+"england/premier-league"
+],
+[
+21,
+"Liverpool",
+"england/premier-league"
+],
+[
+22,
+"Crystal Palace",
+"england/premier-league"
+],
+[
+23,
+"West Ham",
+"england/premier-league"
+],
+[
+24,
+"Everton",
+"england/premier-league"
+],
+[
+25,
+"Wolves",
+"england/premier-league"
+],
+[
+29,
+"Sunderland",
+"england/premier-league"
+],
+[
+30,
+"Nott'm Forest",
+"england/premier-league"
+],
+[
+32,
+"Leeds",
+"england/premier-league"
+],
+[
+33,
+"Burnley",
+"england/premier-league"
+],
+[
+34,
+"Manchester City",
+"england/premier-league"
+],
+[
+35,
+"Brighton",
+"england/premier-league"
+],
+[
+37,
+"Arsenal",
+"england/premier-league"
+],
+[
+39,
+"Newcastle",
+"england/premier-league"
+],
+[
+40,
+"Brentford",
+"england/premier-league"
+],
+[
+41,
+"Getafe",
+"spain/laliga"
+],
+[
+42,
+"Barcelona",
+"spain/laliga"
+],
+[
+43,
+"Alaves",
+"spain/laliga"
+],
+[
+45,
+"Betis",
+"spain/laliga"
+],
+[
+46,
+"Real Madrid",
+"spain/laliga"
+],
+[
+48,
+"Villarreal",
+"spain/laliga"
+],
+[
+50,
+"Espanyol",
+"spain/laliga"
+],
+[
+52,
+"Sevilla",
+"spain/laliga"
+],
+[
+53,
+"Celta Vigo",
+"spain/laliga"
+],
+[
+56,
+"Ath Madrid",
+"spain/laliga"
+],
+[
+58,
+"Ath Bilbao",
+"spain/laliga"
+],
+[
+59,
+"Osasuna",
+"spain/laliga"
+],
+[
+60,
+"Valencia",
+"spain/laliga"
+],
+[
+61,
+"Augsburg",
+"germany/bundesliga"
+],
+[
+62,
+"Eintracht Frankfurt",
+"germany/bundesliga"
+],
+[
+64,
+"Bayer Leverkusen",
+"germany/bundesliga"
+],
+[
+67,
+"Mainz",
+"germany/bundesliga"
+],
+[
+68,
+"Bayern Munich",
+"germany/bundesliga"
+],
+[
+71,
+"RB Leipzig",
+"germany/bundesliga"
+],
+[
+72,
+"Union Berlin",
+"germany/bundesliga"
+],
+[
+73,
+"Stuttgart",
+"germany/bundesliga"
+],
+[
+74,
+"Freiburg",
+"germany/bundesliga"
+],
+[
+75,
+"Hoffenheim",
+"germany/bundesliga"
+],
+[
+76,
+"Dortmund",
+"germany/bundesliga"
+],
+[
+77,
+"Werder Bremen",
+"germany/bundesliga"
+],
+[
+78,
+"Hamburger SV",
+"germany/bundesliga"
+],
+[
+81,
+"Napoli",
+"italy/serie-a"
+],
+[
+84,
+"Fiorentina",
+"italy/serie-a"
+],
+[
+85,
+"Juventus",
+"italy/serie-a"
+],
+[
+86,
+"Bologna",
+"italy/serie-a"
+],
+[
+87,
+"Genoa",
+"italy/serie-a"
+],
+[
+89,
+"AC Milan",
+"italy/serie-a"
+],
+[
+90,
+"Torino",
+"italy/serie-a"
+],
+[
+92,
+"Atalanta",
+"italy/serie-a"
+],
+[
+93,
+"Lazio",
+"italy/serie-a"
+],
+[
+94,
+"Udinese",
+"italy/serie-a"
+],
+[
+95,
+"Inter",
+"italy/serie-a"
+],
+[
+96,
+"Cagliari",
+"italy/serie-a"
+],
+[
+97,
+"Sassuolo",
+"italy/serie-a"
+],
+[
+98,
+"Como",
+"italy/serie-a"
+],
+[
+99,
+"Lyon",
+"france/ligue-1"
+],
+[
+100,
+"Auxerre",
+"france/ligue-1"
+],
+[
+101,
+"Brest",
+"france/ligue-1"
+],
+[
+106,
+"Paris FC",
+"france/ligue-1"
+],
+[
+107,
+"Strasbourg",
+"france/ligue-1"
+],
+[
+108,
+"Rennes",
+"france/ligue-1"
+],
+[
+109,
+"Monaco",
+"france/ligue-1"
+],
+[
+111,
+"Nice",
+"france/ligue-1"
+],
+[
+112,
+"Angers",
+"france/ligue-1"
+],
+[
+113,
+"Le Havre",
+"france/ligue-1"
+],
+[
+114,
+"Lorient",
+"france/ligue-1"
+],
+[
+115,
+"Marseille",
+"france/ligue-1"
+],
+[
+116,
+"Toulouse",
+"france/ligue-1"
+],
+[
+118,
+"Feyenoord",
+"netherlands/eredivisie"
+],
+[
+119,
+"Groningen",
+"netherlands/eredivisie"
+],
+[
+120,
+"PSV",
+"netherlands/eredivisie"
+],
+[
+122,
+"Go Ahead Eagles",
+"netherlands/eredivisie"
+],
+[
+125,
+"Sparta Rotterdam",
+"netherlands/eredivisie"
+],
+[
+126,
+"Heerenveen",
+"netherlands/eredivisie"
+],
+[
+127,
+"Nijmegen",
+"netherlands/eredivisie"
+],
+[
+129,
+"Excelsior",
+"netherlands/eredivisie"
+],
+[
+133,
+"Ajax",
+"netherlands/eredivisie"
+],
+[
+134,
+"Utrecht",
+"netherlands/eredivisie"
+],
+[
+138,
+"Nacional",
+"portugal/primeira-liga"
+],
+[
+139,
+"Alverca",
+"portugal/primeira-liga"
+],
+[
+140,
+"Arouca",
+"portugal/primeira-liga"
+],
+[
+141,
+"Casa Pia",
+"portugal/primeira-liga"
+],
+[
+142,
+"Braga",
+"portugal/primeira-liga"
+],
+[
+143,
+"Moreirense",
+"portugal/primeira-liga"
+],
+[
+146,
+"FC Porto",
+"portugal/primeira-liga"
+],
+[
+147,
+"Sporting CP",
+"portugal/primeira-liga"
+],
+[
+148,
+"Benfica",
+"portugal/primeira-liga"
+],
+[
+149,
+"Estrela",
+"portugal/primeira-liga"
+],
+[
+150,
+"Gil Vicente",
+"portugal/primeira-liga"
+],
+[
+152,
+"Santa Clara",
+"portugal/primeira-liga"
+],
+[
+153,
+"Rio Ave",
+"portugal/primeira-liga"
+],
+[
+165,
+"Club Brugge KV",
+"belgium/jupiler-pro-league"
+],
+[
+186,
+"Galatasaray",
+"turkey/super-lig"
+],
+[
+192,
+"Fenerbahce",
+"turkey/super-lig"
+],
+[
+205,
+"Birmingham",
+"england/championship"
+],
+[
+206,
+"Bristol City",
+"england/championship"
+],
+[
+207,
+"Norwich",
+"england/championship"
+],
+[
+208,
+"Swansea",
+"england/championship"
+],
+[
+211,
+"QPR",
+"england/championship"
+],
+[
+212,
+"Derby",
+"england/championship"
+],
+[
+213,
+"Sheffield Utd",
+"england/championship"
+],
+[
+214,
+"Preston",
+"england/championship"
+],
+[
+215,
+"Stoke",
+"england/championship"
+],
+[
+216,
+"Portsmouth",
+"england/championship"
+],
+[
+217,
+"Charlton",
+"england/championship"
+],
+[
+218,
+"Hull",
+"england/championship"
+],
+[
+219,
+"Middlesbrough",
+"england/championship"
+],
+[
+220,
+"Watford",
+"england/championship"
+],
+[
+221,
+"West Brom",
+"england/championship"
+],
+[
+222,
+"Millwall",
+"england/championship"
+],
+[
+223,
+"Blackburn",
+"england/championship"
+],
+[
+224,
+"Coventry",
+"england/championship"
+],
+[
+225,
+"Wrexham",
+"england/championship"
+],
+[
+229,
+"Bolton",
+"england/league-one"
+],
+[
+232,
+"Cardiff",
+"england/league-one"
+],
+[
+236,
+"Lincoln",
+"england/league-one"
+],
+[
+278,
+"Dep. La Coruna",
+"spain/laliga2"
+],
+[
+281,
+"Malaga",
+"spain/laliga2"
+],
+[
+295,
+"Racing Santander",
+"spain/laliga2"
+],
+[
+308,
+"Schalke",
+"germany/2-bundesliga"
+],
+[
+309,
+"Paderborn",
+"germany/2-bundesliga"
+],
+[
+313,
+"Elversberg",
+"germany/2-bundesliga"
+],
+[
+314,
+"Venezia",
+"italy/serie-b"
+],
+[
+318,
+"Frosinone",
+"italy/serie-b"
+],
+[
+330,
+"Monza",
+"italy/serie-b"
+],
+[
+335,
+"Le Mans",
+"france/ligue-2"
+],
+[
+350,
+"Troyes",
+"france/ligue-2"
+],
+[
+372,
+"AEK Athens",
+"greece/super-league"
+],
+[
+381,
+"Viking",
+"norway/eliteserien"
+],
+[
+450,
+"Shakhtar Donetsk",
+"europe/europa-conference-league"
+],
+[
+464,
+"LASK",
+"austria/bundesliga"
+],
+[
+480,
+"Vallecano",
+null
+],
+[
+481,
+"Sociedad",
+null
+],
+[
+484,
+"Elche CF",
+null
+],
+[
+485,
+"GD Estoril Praia",
+null
+],
+[
+486,
+"FC Famalicão",
+null
+],
+[
+488,
+"Lille OSC",
+null
+],
+[
+498,
+"1. FC Köln",
+"germany/bundesliga"
+],
+[
+513,
+"Levante UD",
+null
+],
+[
+542,
+"Cambuur",
+"netherlands/eredivisie"
+],
+[
+544,
+"Willem II",
+"netherlands/eredivisie"
+],
+[
+551,
+"US Lecce",
+null
+],
+[
+569,
+"Paris SG",
+null
+],
+[
+576,
+"Racing Club de Lens",
+null
+],
+[
+582,
+"PEC Zwolle",
+null
+],
+[
+583,
+"Fortuna Sittard",
+null
+],
+[
+585,
+"AZ",
+null
+],
+[
+586,
+"FC Twente '65",
+null
+],
+[
+587,
+"M'gladbach",
+null
+],
+[
+588,
+"Parma Calcio 1913",
+null
+],
+[
+600,
+"Roma",
+null
+],
+[
+601,
+"Guimaraes",
+null
+],
+[
+604,
+"Slavia Praha",
+"europe/europa-league"
+],
+[
+610,
+"Maritimo",
+"portugal/primeira-liga"
+],
+[
+725,
+"FK Bodø/Glimt",
+null
+],
+[
+745,
+"Slovan Bratislava",
+"europe/europa-conference-league"
+],
+[
+759,
+"ADO Den Haag",
+"netherlands/eredivisie"
+],
+[
+1204,
+"Sabah FA",
+"europe/champions-league"
+],
+[
+1528,
+"Telstar",
+"other/netherlands"
+],
+[
+1543,
+"Academico Viseu",
+"portugal/primeira-liga"
+]
+],
+"former_names": [
+[
+"Académico de Viseu FC",
+1543
+],
+[
+"AEK",
+372
+],
+[
+"AFC Ajax",
+133
+],
+[
+"AS Roma",
+600
+],
+[
+"AZ Alkmaar",
+585
+],
+[
+"B. Monchengladbach",
+587
+],
+[
+"Bolton Wanderers FC",
+229
+],
+[
+"Borussia Mönchengladbach",
+587
+],
+[
+"CD Santa Clara",
+152
+],
+[
+"Celta",
+53
+],
+[
+"CF Estrela da Amadora",
+149
+],
+[
+"Charlton Athletic FC",
+217
+],
+[
+"Club Brugge",
+165
+],
+[
+"CS Marítimo",
+610
+],
+[
+"Den Haag",
+759
+],
+[
+"Dep. A Coruna",
+278
+],
+[
+"Ein Frankfurt",
+62
+],
+[
+"Elche",
+484
+],
+[
+"ES Troyes AC",
+350
+],
+[
+"Estoril",
+485
+],
+[
+"Famalicao",
+486
+],
+[
+"FC Alverca",
+139
+],
+[
+"FC Arouca",
+140
+],
+[
+"FC Koln",
+498
+],
+[
+"FC Schalke 04",
+308
+],
+[
+"Fenerbahçe SK",
+192
+],
+[
+"FK Shakhtar Donetsk",
+450
+],
+[
+"Galatasaray SK",
+186
+],
+[
+"LASK Linz",
+464
+],
+[
+"Le Mans FC",
+335
+],
+[
+"Lecce",
+551
+],
+[
+"Lens",
+576
+],
+[
+"Levante",
+513
+],
+[
+"Leverkusen",
+64
+],
+[
+"Lille",
+488
+],
+[
+"Lincoln City FC",
+236
+],
+[
+"Málaga CF",
+281
+],
+[
+"Man City",
+34
+],
+[
+"Manchester Utd",
+1
+],
+[
+"Milan",
+89
+],
+[
+"NEC",
+127
+],
+[
+"PAE AEK",
+372
+],
+[
+"Paris Saint Germain",
+569
+],
+[
+"Parma",
+588
+],
+[
+"Porto",
+146
+],
+[
+"PSG",
+569
+],
+[
+"Rayo Vallecano",
+480
+],
+[
+"RC Deportivo La Coruña",
+278
+],
+[
+"Real Racing Club de Santander",
+295
+],
+[
+"Real Sociedad",
+481
+],
+[
+"Sabah Baku",
+1204
+],
+[
+"Sabah FC",
+1204
+],
+[
+"Sabah FK",
+1204
+],
+[
+"Santander",
+295
+],
+[
+"SBV Excelsior",
+129
+],
+[
+"SC Cambuur-Leeuwarden",
+542
+],
+[
+"SC Paderborn 07",
+309
+],
+[
+"Schalke 04",
+308
+],
+[
+"Sheffield United",
+213
+],
+[
+"Sittard",
+583
+],
+[
+"SK Slavia Praha",
+604
+],
+[
+"ŠK Slovan Bratislava",
+745
+],
+[
+"Slavia Prague",
+604
+],
+[
+"Sp Rotterdam",
+125
+],
+[
+"Sport Lisboa e Benfica",
+148
+],
+[
+"SV 07 Elversberg",
+313
+],
+[
+"Telstar 1963",
+1528
+],
+[
+"TSG 1899 Hoffenheim",
+75
+],
+[
+"Twente",
+586
+],
+[
+"Viking FK",
+381
+],
+[
+"Vitoria Guimaraes",
+601
+],
+[
+"Vitória SC",
+601
+],
+[
+"Willem II Tilburg",
+544
+],
+[
+"Wrexham AFC",
+225
+],
+[
+"Zwolle",
+582
+]
+]
+}

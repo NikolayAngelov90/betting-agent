@@ -387,8 +387,13 @@ class FootballBettingAgent:
 
     _SCRAPED_LEAGUES_FILE = Path("data/scraped_leagues.json")
 
-    def _get_recently_scraped_leagues(self, minutes: int = 30) -> set:
+    def _get_recently_scraped_leagues(self, minutes: int = 30,
+                                      db_fallback: bool = True) -> set:
         """Return leagues scraped within the last N minutes.
+
+        `db_fallback=False` trusts the marker file alone. The results step
+        passes it: the fallback calls a league "scraped" when ANY of its
+        scored rows was updated recently, by any source.
 
         Marker file format (per-league timestamps so a single global timestamp
         no longer treats all leagues as fresh whenever ANY league is scraped):
@@ -425,6 +430,9 @@ class FootballBettingAgent:
                             pass
         except Exception:
             pass
+
+        if not db_fallback:
+            return result
 
         # 2. DB timestamp fallback
         cutoff = utcnow() - timedelta(minutes=minutes)
@@ -728,7 +736,10 @@ class FootballBettingAgent:
         if getattr(self.apifootball, "_account_suspended", False):
             try:
                 await self.telegram.send_alert(
-                    "🚨 API-Football account suspended — fixtures, xG, odds, and injury "
+                    "🚨 API-Football unavailable ("
+                    + getattr(self.apifootball, "_unavailable_category",
+                              "found earlier in this run")
+                    + ") — fixtures, xG, odds, and injury "
                     "data are unavailable. Check account at dashboard.api-football.com"
                 )
             except Exception as _tg_err:
@@ -2700,7 +2711,16 @@ class FootballBettingAgent:
 
         logger.info("Starting Flashscore results scrape (all leagues)")
         leagues = self.config.get("scraping.flashscore_leagues", [])
-        _recently_scraped = self._scraped_leagues | self._get_recently_scraped_leagues(minutes=60)
+        # THE MARKER ONLY, 2027-01-01. With the DB fallback, one score written
+        # by football-data.org in `--update` made this step skip the WHOLE
+        # league for 60 minutes, in silence: england/premier-league and
+        # portugal/primeira-liga were skipped on 12-29..12-31, exactly the
+        # leagues whose other matches were still unscored.
+        _recently_scraped = self._scraped_leagues | self._get_recently_scraped_leagues(
+            minutes=60, db_fallback=False)
+        if _recently_scraped:
+            logger.info(f"scrape_results: {len(_recently_scraped)} league(s) already "
+                        f"scraped in this run: {', '.join(sorted(_recently_scraped))}")
 
         # Priority: leagues with pending picks first (important for settlement)
         _pending_leagues: set = set()

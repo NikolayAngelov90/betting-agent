@@ -46,6 +46,10 @@ SECRETS_BY_STEP = {
     "news-enrichment.yml::enrich::Enrich the day's picks and report progress":
         ["DATABASE_URL<-DATABASE_URL", "GROQ_API_KEY<-GROQ_API_KEY",
          "TAVILY_API_KEY<-TAVILY_API_KEY"],
+    "apifootball-status.yml::status::Ask for the account status":
+        ["API_FOOTBALL_KEY<-API_FOOTBALL_KEY"],
+    "closing-prices.yml::closing::Collect closing prices and report CLV":
+        ["DATABASE_URL<-DATABASE_URL", "ODDS_PAPI_KEY<-ODDS_PAPI_KEY"],
     "ci-audit.yml::audit::Audit unaudited runs":
         ["FOOTBALL_DATA_ORG_KEY<-FOOTBALL_DATA_ORG_KEY",
          "GITHUB_TOKEN<-GITHUB_TOKEN"],

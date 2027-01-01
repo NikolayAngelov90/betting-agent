@@ -3,6 +3,10 @@
     python -m scripts.oddspapi_closing --collect    # store what is missing
     python -m scripts.oddspapi_closing --report     # CLV by cohort, aggregates
 
+SCHEDULED SINCE 2027-01-01 (`closing-prices.yml`, after the card). Nothing
+called it from 2026-12-09 until then, and nothing said so; the Reminders check
+`collection_gap` now does.
+
 MEASUREMENT ONLY. It never feeds the card, and `odds_api.closing_line_capture`
 stays retired. For every settled pick and shadow pick whose fixture the probe
 matched to an OddsPapi fixture (`oddspapi_probe.op_fixture_id`), it reads
@@ -77,7 +81,7 @@ def clv(taken: float, closing: float) -> Optional[float]:
     return taken / closing - 1.0
 
 
-def _candidates(s):
+def _candidates(s, since: Optional[_dt.date] = None):
     from sqlalchemy import text
     q = """
         SELECT '{kind}' AS kind, x.id, x.match_id, {mv} AS mv, x.market,
@@ -87,6 +91,7 @@ def _candidates(s):
                  LIMIT 1) AS fid
         FROM {table} x JOIN matches m ON m.id = x.match_id
         WHERE m.home_goals IS NOT NULL AND m.away_goals IS NOT NULL
+          AND m.match_date >= :since
           AND NOT EXISTS (SELECT 1 FROM oddspapi_closing c
                           WHERE c.pick_kind = '{kind}' AND c.pick_id = x.id)
     """
@@ -94,12 +99,13 @@ def _candidates(s):
     for kind, table, mv in (("pick", "saved_picks", "x.model_version"),
                             ("shadow", "shadow_picks",
                              "x.live_model_version")):
-        rows.extend(s.execute(text(q.format(kind=kind, table=table,
-                                            mv=mv))).fetchall())
+        rows.extend(s.execute(
+            text(q.format(kind=kind, table=table, mv=mv)),
+            {"since": since or _dt.date(2000, 1, 1)}).fetchall())
     return rows
 
 
-def collect(db, client) -> dict:
+def collect(db, client, since: Optional[_dt.date] = None) -> dict:
     from src.data.database import create_tables_with_rls
     from src.data.models import OddsPapiClosing
     create_tables_with_rls(db.engine, tables=[OddsPapiClosing.__table__])
@@ -108,7 +114,7 @@ def collect(db, client) -> dict:
     def bump(k):
         counts[k] = counts.get(k, 0) + 1
     with db.get_session() as s:
-        cand = _candidates(s)
+        cand = _candidates(s, since)
     by_fixture: Dict[str, list] = {}
     for r in cand:
         if r[8] is None:
@@ -162,6 +168,91 @@ def collect(db, client) -> dict:
     return counts
 
 
+def summarise(vals: List[float]) -> dict:
+    """Pure. n, mean CLV, its 95% interval (normal, None below 2) and the
+    share of prices that beat the close."""
+    n = len(vals)
+    mean = sum(vals) / n
+    ci = None
+    if n > 1:
+        sd = (sum((v - mean) ** 2 for v in vals) / (n - 1)) ** 0.5
+        h = 1.96 * sd / n ** 0.5
+        ci = [mean - h, mean + h]
+    return {"n": n, "mean_clv": mean, "ci95": ci,
+            "share_beating_close": sum(v > 0 for v in vals) / n}
+
+
+def report_by_anchor(db) -> dict:
+    """CLV by kind, cohort and ANCHOR SOURCE, aggregates only. `coverage` is
+    (picks with a closing price) / (settled picks) for the same key."""
+    from sqlalchemy import text
+    vals: Dict[str, list] = {}
+    cov: Dict[str, int] = {}
+    with db.get_session() as s:
+        for kind, table, mv in (("pick", "saved_picks", "model_version"),
+                                ("shadow", "shadow_picks",
+                                 "live_model_version")):
+            for v, src, taken, closing in s.execute(text(f"""
+                    SELECT x.{mv}, x.anchor_source, c.taken_odds,
+                           c.closing_price
+                    FROM {table} x JOIN matches m ON m.id = x.match_id
+                    LEFT JOIN oddspapi_closing c
+                      ON c.pick_kind = '{kind}' AND c.pick_id = x.id
+                    WHERE m.home_goals IS NOT NULL
+                      AND x.pick_date >= '2026-12-10'""")):
+                for anchor in (src or "none", "ALL"):
+                    key = f"{kind} {(v or '')[-6:]} {anchor}"
+                    cov[key] = cov.get(key, 0) + 1
+                    d = clv(taken, closing)
+                    if d is not None:
+                        vals.setdefault(key, []).append(d)
+    return {k: dict(summarise(vals[k]) if k in vals else {"n": 0},
+                    settled=cov[k]) for k in sorted(cov)}
+
+
+GAP_DAYS = 3
+
+
+def collection_gap(last_collected: Optional[_dt.datetime],
+                   settled_kickoffs: List[_dt.datetime],
+                   now: _dt.datetime) -> Optional[str]:
+    """Why the collection looks stopped, or None. Pure.
+
+    `settled_kickoffs`: settled picks with a mapped market and a matched
+    OddsPapi fixture. Stopped means one of them kicked off AFTER the last
+    collected price and at least GAP_DAYS ago: every daily pass since has
+    missed it. Days with no such pick are quiet, not a gap."""
+    edge = now - _dt.timedelta(days=GAP_DAYS)
+    missed = [k for k in settled_kickoffs
+              if k <= edge and (last_collected is None or k > last_collected)]
+    if not missed:
+        return None
+    return (f"{len(missed)} settled pick(s) older than {GAP_DAYS} days have no "
+            f"closing price, and none has been collected since "
+            f"{last_collected:%Y-%m-%d %H:%M}" if last_collected else
+            f"{len(missed)} settled pick(s) and no closing price was ever "
+            f"collected")
+
+
+def live_gap(engine, now: _dt.datetime) -> Optional[str]:
+    """`collection_gap` on the database, read-only."""
+    from sqlalchemy import text
+    with engine.connect() as c:
+        last = c.execute(text(
+            "SELECT max(fetched_at) FROM oddspapi_closing")).scalar()
+        rows = []
+        for table in ("saved_picks", "shadow_picks"):
+            rows += c.execute(text(f"""
+                SELECT x.market, x.selection, m.match_date
+                FROM {table} x JOIN matches m ON m.id = x.match_id
+                WHERE m.home_goals IS NOT NULL AND m.match_date >= :s
+                  AND EXISTS (SELECT 1 FROM oddspapi_probe p
+                              WHERE p.match_id = x.match_id)"""),
+                {"s": now - _dt.timedelta(days=30)}).fetchall()
+    return collection_gap(last, [k for m, sel, k in rows
+                                 if op_market_for(m, sel)], now)
+
+
 def report(db) -> dict:
     """CLV by cohort and kind, aggregates only."""
     from sqlalchemy import text
@@ -189,6 +280,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--collect", action="store_true")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--by-anchor", action="store_true")
+    ap.add_argument("--since-days", type=int, default=None,
+                    help="only matches of the last N days")
     a = ap.parse_args(argv)
     try:
         from dotenv import load_dotenv                  # reads .env
@@ -199,12 +293,20 @@ def main(argv=None) -> int:
     db = get_db()
     if a.collect:
         from scripts.oddspapi_probe import Client
-        print(redact(f"closing: {collect(db, Client(os.environ.get('ODDS_PAPI_KEY', '')))}"))
+        since = (None if a.since_days is None else
+                 _dt.date.today() - _dt.timedelta(days=a.since_days))
+        res = collect(db, Client(os.environ.get("ODDS_PAPI_KEY", "")), since)
+        print(redact(f"closing: {res}"))
+        now = _dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)
+        print("closing gap:", live_gap(db.engine, now) or "none")
     if a.report:
         import json
         print(json.dumps(report(db), indent=1))
-    if not (a.collect or a.report):
-        ap.error("choose --collect and/or --report")
+    if a.by_anchor:
+        import json
+        print("clv by anchor:", json.dumps(report_by_anchor(db)))
+    if not (a.collect or a.report or a.by_anchor):
+        ap.error("choose --collect, --report and/or --by-anchor")
     return 0
 
 

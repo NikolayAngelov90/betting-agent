@@ -240,35 +240,28 @@ TEAM_NAME_MAP: Dict[str, str] = {
     "Pendikspor": "Pendikspor",
 }
 
-# Suffixes to strip when doing fuzzy name matching
-_STRIP_SUFFIXES = (
-    " fc", " afc", " sc", " cf", " ac", " bc", " bsc", " kv",
-    " 1846", " 1909", " 1901", " 1848", " 05", " 04",
-)
 
 
-def _normalize(name: str) -> str:
-    """Lower-case, strip common suffixes for fuzzy comparison."""
-    n = name.lower().strip()
-    for s in _STRIP_SUFFIXES:
-        if n.endswith(s):
-            n = n[: -len(s)].strip()
-    return n
+def _fdo_names(team: Optional[dict]) -> List[str]:
+    """football-data.org's full and short name, mapped, in that order."""
+    names = []
+    for key in ("name", "shortName"):
+        raw = ((team or {}).get(key) or "").strip()
+        n = TEAM_NAME_MAP.get(raw, raw)
+        if n and n not in names:
+            names.append(n)
+    return names
 
 
-def _names_match(a: str, b: str) -> bool:
-    """Return True if two team names refer to the same team.
-
-    Uses SequenceMatcher instead of substring containment to avoid
-    false positives (e.g. 'Ham' matching 'West Ham').
-    """
-    if not a or not b:
-        return False
-    na, nb = _normalize(a), _normalize(b)
-    if na == nb:
-        return True
-    from difflib import SequenceMatcher
-    return SequenceMatcher(None, na, nb).ratio() >= 0.80
+def find_fdo_team(session, team: Optional[dict], league: str = None):
+    """The EXISTING row for a football-data.org team object, or None. Never
+    creates one: the results path must not invent a club."""
+    from src.data.team_resolution import resolve_team
+    for n in _fdo_names(team):
+        t = resolve_team(session, n, league=league, create=False)
+        if t is not None:
+            return t
+    return None
 
 
 def resolve_fdo_team(session, team: Optional[dict], league: str = None):
@@ -283,16 +276,10 @@ def resolve_fdo_team(session, team: Optional[dict], league: str = None):
     under the mapped full name.
     """
     from src.data.team_resolution import resolve_team
-    names = []
-    for key in ("name", "shortName"):
-        raw = ((team or {}).get(key) or "").strip()
-        n = TEAM_NAME_MAP.get(raw, raw)
-        if n and n not in names:
-            names.append(n)
-    for n in names:
-        t = resolve_team(session, n, league=league, create=False)
-        if t is not None:
-            return t
+    t = find_fdo_team(session, team, league)
+    if t is not None:
+        return t
+    names = _fdo_names(team)
     return resolve_team(session, names[0], league=league) if names else None
 
 
@@ -367,18 +354,28 @@ class FootballDataOrgScraper:
     # Settlement enrichment
     # ------------------------------------------------------------------
 
-    async def update_results(self, days_back: int = 2) -> int:
+    async def update_results(self, days_back: int = 2,
+                             dates: Optional[List[date]] = None) -> int:
         """Fetch finished match scores and update any unscored DB matches.
 
-        Calls the API once per day (days_back+1 total calls).
+        Calls the API once per day (days_back+1 calls, or one per entry of
+        `dates`, which a backfill names explicitly).
         Returns total number of match records updated.
+
+        A FINISHED match in a covered league that matches no stored fixture is
+        COUNTED AND WARNED. Until 2027-01-01 it was dropped in silence, which
+        is how Everton v Man City and two Primeira Liga matches stayed
+        unscored while this source held their scores.
         """
         if not self.enabled:
             return 0
 
         total = 0
-        for i in range(days_back + 1):
-            target = date.today() - timedelta(days=i)
+        unmatched: List[str] = []
+        self._team_cache = {}
+        for target in (dates if dates is not None else
+                       [date.today() - timedelta(days=i)
+                        for i in range(days_back + 1)]):
             matches = await self.fetch_matches(target)
             for m in matches:
                 if m.get("status") != "FINISHED":
@@ -440,27 +437,71 @@ class FootballDataOrgScraper:
                             f"need the regulation score from API-Football)"
                         )
                 updated = self._apply_score(
-                    league, home_name, away_name, target, home_goals, away_goals,
+                    league, m.get("homeTeam"), m.get("awayTeam"), target,
+                    home_goals, away_goals,
                     reg_home=reg_home, reg_away=reg_away,
                 )
-                total += updated
+                if updated is None:
+                    unmatched.append(f"{home_raw_r} vs {away_raw_r} "
+                                     f"({league}, {target})")
+                else:
+                    total += updated
 
         if total:
             logger.info(f"football-data.org: updated {total} match scores")
+        if unmatched:
+            logger.warning(
+                f"football-data.org: {len(unmatched)} FINISHED match(es) in "
+                f"covered leagues match no stored fixture: "
+                + "; ".join(unmatched[:12])
+                + (" ..." if len(unmatched) > 12 else ""))
         return total
+
+    def _team_id(self, session, team: Optional[dict], league: str
+                 ) -> Optional[int]:
+        """`find_fdo_team`'s id, cached for one results pass: a club appears
+        once per day queried and each resolution costs database round trips."""
+        cache = self.__dict__.setdefault("_team_cache", {})
+        key = (league, tuple(_fdo_names(team)))
+        if key not in cache:
+            t = find_fdo_team(session, team, league)
+            cache[key] = t.id if t is not None else None
+        return cache[key]
+
+    def _stored_matches(self, session, league: str, home: Optional[dict],
+                        away: Optional[dict], match_date: date) -> List[Match]:
+        """Stored rows for this fixture: both TEAM IDS, the league, the day."""
+        home_id = self._team_id(session, home, league)
+        away_id = self._team_id(session, away, league)
+        if home_id is None or away_id is None:
+            return []
+        start = datetime.combine(match_date, datetime.min.time())
+        return (session.query(Match)
+                .filter(Match.league == league,
+                        Match.home_team_id == home_id,
+                        Match.away_team_id == away_id,
+                        Match.match_date >= start,
+                        Match.match_date < start + timedelta(days=1))
+                .order_by(Match.id).all())
 
     def _apply_score(
         self,
         league: str,
-        home_name: str,
-        away_name: str,
+        home: Optional[dict],
+        away: Optional[dict],
         match_date: date,
         home_goals: int,
         away_goals: int,
         reg_home: int = None,
         reg_away: int = None,
-    ) -> int:
-        """Write a result to the matching DB match. Returns 1 if updated.
+    ) -> Optional[int]:
+        """Write a result to the matching DB match. Returns 1 if updated, 0 if
+        the stored match already holds its score, None if no stored fixture
+        matches. `home`/`away` are football-data.org team objects.
+
+        BY TEAM ID, LEAGUE AND DAY, 2027-01-01. It compared names with a
+        string ratio (>= 0.80), which "Man City" v "Manchester City" (0.70)
+        fails: 25 club entries of the 192 in the covered competitions did.
 
         Unscored match → final score (+ regulation score for AET/pens matches,
         so 90-minute settlement never falls back to the ET-inclusive final).
@@ -468,26 +509,13 @@ class FootballDataOrgScraper:
         only (idempotent; covers scores first written by a source without a
         90-minute breakdown).
         """
-        date_start = datetime.combine(match_date, datetime.min.time())
-        date_end = date_start + timedelta(days=1)
-
         with self.db.get_session() as session:
-            candidates = (
-                session.query(Match)
-                .filter(
-                    Match.league == league,
-                    Match.match_date >= date_start,
-                    Match.match_date < date_end,
-                    Match.home_goals.is_(None),
-                )
-                .all()
-            )
-            for match in candidates:
-                ht = session.get(Team, match.home_team_id)
-                at = session.get(Team, match.away_team_id)
-                if not ht or not at:
-                    continue
-                if _names_match(home_name, ht.name) and _names_match(away_name, at.name):
+            stored = self._stored_matches(session, league, home, away,
+                                          match_date)
+            if not stored:
+                return None
+            for match in stored:
+                if match.home_goals is None:
                     match.home_goals = home_goals
                     match.away_goals = away_goals
                     match.is_fixture = False
@@ -495,42 +523,16 @@ class FootballDataOrgScraper:
                         match.regulation_home_goals = reg_home
                         match.regulation_away_goals = reg_away
                     session.commit()
-                    logger.debug(
-                        f"FDO score: {ht.name} {home_goals}-{away_goals} {at.name} "
-                        f"({league})"
-                    )
                     return 1
-
-            # Regulation backfill: the final score is already stored (usually by
-            # API-Football) but the 90-minute score is missing for an AET/pens
-            # match — write regulation only, never touch the stored final.
-            if reg_home is not None:
-                scored = (
-                    session.query(Match)
-                    .filter(
-                        Match.league == league,
-                        Match.match_date >= date_start,
-                        Match.match_date < date_end,
-                        Match.home_goals.isnot(None),
-                        Match.regulation_home_goals.is_(None),
-                    )
-                    .all()
-                )
-                for match in scored:
-                    ht = session.get(Team, match.home_team_id)
-                    at = session.get(Team, match.away_team_id)
-                    if not ht or not at:
-                        continue
-                    if _names_match(home_name, ht.name) and _names_match(away_name, at.name):
-                        match.regulation_home_goals = reg_home
-                        match.regulation_away_goals = reg_away
-                        session.commit()
-                        logger.info(
-                            f"FDO: backfilled regulation score {reg_home}-{reg_away} "
-                            f"for {ht.name} vs {at.name} ({league})"
-                        )
-                        return 1
-        return 0
+            # The final score is stored but the 90-minute one is missing for an
+            # AET/pens match: write regulation only, never the stored final.
+            for match in stored:
+                if reg_home is not None and match.regulation_home_goals is None:
+                    match.regulation_home_goals = reg_home
+                    match.regulation_away_goals = reg_away
+                    session.commit()
+                    return 1
+            return 0
 
     # ------------------------------------------------------------------
     # Fixture sync

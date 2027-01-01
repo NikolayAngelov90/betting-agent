@@ -1,0 +1,40 @@
+name: API-Football Status
+
+# MANUAL, READ-ONLY. 2027-01-01 (Stage 56). One account-status request, which
+# does not count against the daily quota: active or not, the plan, requests
+# used, the daily limit. Never the key or an account detail. Red means the
+# account is not active or could not be read; it never touches the card.
+
+on:
+  workflow_dispatch:
+    inputs:
+      key_check:
+        description: 'Optional <nonce>:<hmac> of a key; the run answers only same or different'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt -c constraints.txt
+
+      - name: Ask for the account status
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          BETTING_AGENT_ALLOW_DEFAULT_HMAC: '1'
+          KEY_CHECK: ${{ inputs.key_check }}
+        run: python -m scripts.apifootball_status

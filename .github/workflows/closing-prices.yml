@@ -1,0 +1,58 @@
+name: Closing Prices (OddsPapi)
+
+# MEASUREMENT ONLY, AFTER THE CARD. 2027-01-01 (Stage 56). For every settled
+# live and shadow pick it stores Pinnacle's last pre-kickoff price from
+# OddsPapi's free historical endpoint, in the private table oddspapi_closing,
+# and prints CLV as aggregates. The collector existed from 2026-12-09 and no
+# workflow called it, so nothing was collected for three weeks.
+#
+# It is never on the capture path. Calls are 5.5 s apart and the first
+# quota or rate refusal stops the run. Its red means "the closing-price
+# collection failed", never the card. Reminders goes red if settled picks
+# exist and nothing has been collected for three days.
+
+on:
+  workflow_run:
+    workflows:
+      - Daily Betting Picks
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      since_days:
+        description: 'Only matches of the last N days'
+        default: '10'
+
+# SHARED with candidate-goals.yml: both call the same OddsPapi endpoint after
+# the card, and two callers at 5.5 s each are one caller at 2.75 s.
+concurrency:
+  group: oddspapi-after-card
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  closing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        # By name, like candidate-goals.yml, with the same sqlalchemy bound.
+        run: |
+          python -m pip install --upgrade pip
+          pip install -c constraints.txt "sqlalchemy>=2.0.0,<2.1" psycopg2-binary pyyaml python-dotenv loguru numpy requests
+
+      - name: Collect closing prices and report CLV
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ODDS_PAPI_KEY: ${{ secrets.ODDS_PAPI_KEY }}
+          BETTING_AGENT_ALLOW_DEFAULT_HMAC: '1'
+          SINCE_DAYS: ${{ inputs.since_days }}
+        run: python -m scripts.oddspapi_closing --collect --since-days "${SINCE_DAYS:-10}" --by-anchor

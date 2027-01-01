@@ -149,7 +149,8 @@ def test_a_CLEAN_pattern_registry_prints_zero_marks_and_still_REPORTS():
     assert _marks(out) == [], out
     # 36 since 2026-10-28: `reminder_collect_errors`. See
     # test_patterns_self_tested for what was added and why.
-    assert "36 pass" in out, "the quiet state stopped reporting the count"
+    # 37 since 2027-01-01: `af_unavailable`.
+    assert "37 pass" in out, "the quiet state stopped reporting the count"
 
 
 # ── KNOWN-WRONG CONTROL ────────────────────────────────────────────────────
@@ -289,7 +290,9 @@ def test_the_ACKNOWLEDGEMENT_compares_the_REAL_figure_not_the_DISPLAY():
     _saved = ci.ACKNOWLEDGED_MARGIN_BREACH
     ci.ACKNOWLEDGED_MARGIN_BREACH = {
         "weekday": {"since": "2026-10-21", "binding": displayed,
-                    "why": "x" * 40, "action": "y", "review": "2026-12-31"}}
+                    "why": "x" * 40, "action": "y",
+                    # far ahead on purpose: 2026-12-31 expired with the year
+                    "review": "2099-12-31"}}
     try:
         assert ci.margin_breach_is_acknowledged("weekday", real) == {}, (
             "an acknowledgement at the ROUNDED figure absorbed a worse real "

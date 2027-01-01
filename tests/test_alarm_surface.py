@@ -26,6 +26,7 @@ MEASURED 2026-10-11 by driving each one:
 | exit 2 `CRASH` | process | reds the job, **not** in `alarmed` | machinery, announced as such |
 | series census `DEGRADED` (unreadable shas) | margin | no | **machinery**: guarded by a TEST on `fetch-depth`, not by a runtime alarm |
 | `MODEL INTEGRITY FAILURE` | model artefact | **YES** | added 2026-10-12; baseline 0 in 1,400 load events, so it has dynamic range |
+| `API-FOOTBALL UNAVAILABLE` | price and statistics source | **YES** | added 2027-01-01 after an outage ran five cards unraised; baseline 0 while the account is active |
 | `MODEL SIGNATURE MISSING` | model artefact | **YES** | added 2026-10-12; same baseline. `.sig` absent means UNVERIFIABLE, not verified |
 | scheduled run NEVER EXISTED | schedule | **YES** | added 2026-10-13. A missing run has no row to verdict, so no run-based check could see it |
 | UNPARSEABLE WORKFLOW push on `main` | workflow file | **YES** | added 2026-10-13. GitHub's own signal: a run named by PATH with `conclusion: failure` |
@@ -253,9 +254,12 @@ def test_the_FULL_alarm_surface_is_enumerated_here():
     # the DISPATCHED run's start, and with no dispatched run measured -- or
     # the runs unreadable -- it is UNEVALUATED and alarms, one site for both
     # states. It clears only by measurement.
-    assert len(appends) == 13, (
+    # 13 -> 14 on 2027-01-01 (Stage 56): API-FOOTBALL UNAVAILABLE, on a run
+    # that is green. Classified by `classify_finding`, so an entry in
+    # KNOWN_FINDINGS with a review date quiets it until that date.
+    assert len(appends) == 14, (
         f"the alarm surface changed: {len(appends)} append sites, expected "
-        f"13 (pattern self-test, workflow state, red UNCLASSIFIABLE, run "
+        f"14 (API-Football unavailable, pattern self-test, workflow state, red UNCLASSIFIABLE, run "
         f"verdict, model "
         f"integrity failure, model signature missing, scheduled run never "
         f"existed, UNTRIAGED DIAGNOSED FINDING, unparseable workflow on "

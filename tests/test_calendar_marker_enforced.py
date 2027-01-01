@@ -128,7 +128,7 @@ _UNMARKED = '''import datetime as dt
 
 def test_it():
     today = dt.date.today()
-    assert today < dt.date(2027, 1, 1)
+    assert today < dt.date(2099, 1, 1)
 '''
 
 _MARKED = '''import datetime as dt
@@ -138,7 +138,7 @@ import pytest
 @pytest.mark.calendar
 def test_it():
     today = dt.date.today()
-    assert today < dt.date(2027, 1, 1)
+    assert today < dt.date(2099, 1, 1)
 '''
 
 

@@ -45,6 +45,40 @@ The status below was read on 2026-12-16.
 Each repair is first tested for the freeze path above. Any repair that
 changes no selection output may go early. The rest wait here.
 
+## A2. The Odds API team names that never match (registered 2027-01-01)
+
+**Cause.** `_find_matching_fixture` compares The Odds API's team name with
+the stored name by string similarity (`_team_names_similar`), not through
+the team resolver. Where the two share too little text, the whole fixture's
+prices are dropped. The run logs "games could not be matched"; nothing acts
+on it. Pricing more fixtures changes the slate, so the fix is a cohort event
+and waits here.
+
+**Clubs affected.** A free sweep (2027-01-01, `/events`, 408 upcoming names
+in all 28 priced leagues, 0 credits) and the run logs since 2026-12-17:
+
+| The Odds API says | stored as | league |
+|---|---|---|
+| Queens Park Rangers | QPR | england/championship |
+| Milton Keynes Dons | MK Dons | england/league-one |
+| FC Twente Enschede | FC Twente '65 | netherlands/eredivisie |
+| Standard Liege | St. Liege | belgium/jupiler-pro-league |
+| Celta Fortuna | Celta de Vigo II | spain/laliga2 (logs only) |
+| Universitatea Craiova, FC Kairat, KF Egnatia, Red Star Belgrade | Univ. Craiova, Kairat Almaty, Egnatia Rrogozhine, FK Crvena Zvezda | Conference League (logs only) |
+
+**Fixtures lost**, 2026-11-15 to 2027-01-01, where The Odds API priced the
+league that day and not the fixture:
+* **11 had no price from any feed in `odds`,** so no pick was possible: 7
+  between 2026-11-21 and 2026-12-15, and 4 in s5.27 (Swansea v QPR and
+  Plymouth v MK Dons on 12-29; Watford v QPR and Reading v MK Dons on 01-01).
+* **19 more were priced by API-Football alone,** which hid the failure. The
+  loss is total for these clubs whenever API-Football is out.
+
+**The fix, for the bundle:** resolve both names to team ids with
+`resolve_team(..., create=False)` and match on ids, as football-data.org's
+results path now does; record the names above as former names. Evidence still
+needed: harness replay, and the sweep returning no unmatched name.
+
 ## B. The BTTS / O/U 1.5 candidate (registered 36595ce)
 
 All four checks must pass:

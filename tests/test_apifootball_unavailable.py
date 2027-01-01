@@ -179,3 +179,50 @@ def test_confident_value_makes_NO_leg_where_NO_anchor_exists():
     with_anchor = rows + _rows("TheOddsAPI-pinnacle")
     assert cv.slots(cv.build_sets(with_anchor)[0]) != {}, (
         "the control: the anchor alone turns the slot on")
+
+
+# ── 2027-01-01: the category, the run summary, a refused key ────────────────
+
+@pytest.mark.parametrize("errors, word", [
+    (SUSPENDED["errors"], "account_suspended"),
+    ({"token": "Error/Missing application key. Go to ..."}, "invalid_key"),
+    ({"requests": "You have reached the request limit for the day"}, "daily_quota"),
+    ({"access": "no"}, "access_refused"), ({"bug": "x"}, "other"),
+    (None, "no_usable_answer"), ([], "no_usable_answer")])
+def test_the_CATEGORY_of_a_refusal(errors, word):
+    assert af.unavailable_category(errors) == word
+
+
+def test_an_OUTAGE_names_its_CATEGORY_in_the_run_summary_and_the_audited_line(
+        monkeypatch, capsys, tmp_path):
+    from loguru import logger
+
+    from scripts import ci_audit
+    summary = tmp_path / "s.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    lines = []
+    sink = logger.add(lambda m: lines.append(str(m)), level="ERROR")
+    try:
+        _five_calls(_scraper(SUSPENDED, monkeypatch, run="3001"))
+    finally:
+        logger.remove(sink)
+    assert summary.read_text("utf-8").count("UNAVAILABLE: account_suspended") == 1
+    # the audit reads the line the scraper really writes
+    assert ci_audit.extract("".join(lines))["af_unavailable"] == "account_suspended"
+
+
+@pytest.mark.parametrize("errors", [{"token": "Error/Missing application key."},
+                                    {"requests": "limit for the day"}])
+def test_a_REFUSED_KEY_and_a_USED_QUOTA_stop_at_the_first_answer(monkeypatch, errors):
+    """`token` fell through to a branch that kept asking."""
+    s = _scraper(dict(SUSPENDED, errors=errors), monkeypatch, run="3002")
+    _five_calls(s)
+    assert s.fetch_json.calls == 1
+
+
+def test_the_RATE_and_the_DAILY_CAP_stay_inside_the_free_plan():
+    """10 requests a minute and 100 a day, with the reserve kept back."""
+    import inspect
+    assert af._AF_MIN_REQUEST_GAP_S >= 6.0
+    assert af.APIFootballScraper.BUDGET_RESERVE == 9
+    assert "self._daily_limit = 100" in inspect.getsource(af.APIFootballScraper.__init__)
